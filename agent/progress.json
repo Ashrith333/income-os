@@ -35,6 +35,11 @@
       "status": "done",
       "note": "Manual shift UI and model verify cargo incompatibility, midnight appointment and hard stop, blank cost/range, optional floor/no GPS, and persistent pause/rest/busy/driving behavior. Routing integration is off.",
       "updated": "2026-12-21T20:05:51.790Z"
+    },
+    "R08": {
+      "status": "running",
+      "note": "Local normalized-event book tests pass: source separation, duplicate/correction/conflict ordering, deadline and withdrawal, partial fields unknown. Not yet wired to manual review, paste or replay UI; external adapters still disabled.",
+      "updated": "2026-12-21T20:07:17.130Z"
     }
   }
 }
