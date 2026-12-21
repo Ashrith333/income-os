@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Android API 36 SDK is installed in the cloud. Gradle setup started; native build and install still pending.",
-      "updated": "2026-12-21T18:37:39.149Z"
+      "note": "Offline debug package and APK signature verified for R03 source; app install/launch and permission smoke not verified. Rebuilding with safer public-only cache before any sharing.",
+      "updated": "2026-12-21T18:43:16.916Z"
     },
     "R17": {
       "status": "running",
@@ -20,6 +20,11 @@
       "status": "done",
       "note": "Verified legacy logic/browser and R03 Playwright coverage: per-role choices, local persistence, skip, none, Kannada, distinct capability and zero permission or external calls. Native device review later.",
       "updated": "2026-12-21T18:39:53.088Z"
+    },
+    "R06": {
+      "status": "running",
+      "note": "Public shell cache narrowed to exact static files; guest migration/portable logic still pending.",
+      "updated": "2026-12-21T18:43:16.776Z"
     }
   }
 }
