@@ -18,6 +18,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "IncomeAgent")
 public class IncomeAgentPlugin extends Plugin {
+    // Plugin and listener run in the same app process.
+    static final Object STATE_LOCK = new Object();
     static final String PREFS = "income_agent_pilot";
     static final String CHANNEL = "incomeos_pilot_test";
     static final String TAG = "incomeos_synthetic_test";
@@ -37,18 +39,22 @@ public class IncomeAgentPlugin extends Plugin {
     public void getStatus(PluginCall call) {
         android.content.SharedPreferences p = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSObject r = new JSObject();
-        r.put("enabled", p.getBoolean("enabled", false));
+        synchronized (STATE_LOCK) {
+            r.put("enabled", p.getBoolean("enabled", false));
+            r.put("count", p.getInt("count", 0));
+        }
         r.put("granted", granted());
-        r.put("count", p.getInt("count", 0));
         call.resolve(r);
     }
     @PluginMethod
     public void setEnabled(PluginCall call) {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
-        android.content.SharedPreferences.Editor edit = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit().putBoolean("enabled", enabled);
-        if (!enabled) edit.remove("count");
-        edit.apply();
+        synchronized (STATE_LOCK) {
+            android.content.SharedPreferences.Editor edit = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .edit().putBoolean("enabled", enabled);
+            if (!enabled) edit.remove("count");
+            edit.apply();
+        }
         call.resolve();
     }
     @PluginMethod

@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Offline debug package and APK signature verified for R03 source; app install/launch and permission smoke not verified. Rebuilding with safer public-only cache before any sharing.",
-      "updated": "2026-12-21T18:43:16.916Z"
+      "note": "Debug APK compiled offline, apksigner v2 verified, embedded UI/cache match source. SHA256 ea344064239380cec713dac465eb48b729cda617a3225780ab94bb4dbf2806f7. Device install and notification smoke remain unverified.",
+      "updated": "2026-12-21T18:44:08.379Z"
     },
     "R17": {
       "status": "running",
@@ -25,6 +25,11 @@
       "status": "running",
       "note": "Public shell cache narrowed to exact static files; guest migration/portable logic still pending.",
       "updated": "2026-12-21T18:43:16.776Z"
+    },
+    "R04": {
+      "status": "running",
+      "note": "Native shared lock compiled in debug APK; full fixture/permission/device acceptance remains pending.",
+      "updated": "2026-12-21T18:44:08.450Z"
     }
   }
 }

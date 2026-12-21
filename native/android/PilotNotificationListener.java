@@ -13,9 +13,11 @@ public class PilotNotificationListener extends NotificationListenerService {
     @Override public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null || !getPackageName().equals(sbn.getPackageName())) return;
         if (!IncomeAgentPlugin.TAG.equals(sbn.getTag()) || sbn.getId() != IncomeAgentPlugin.TEST_ID) return;
-        SharedPreferences prefs = getSharedPreferences(IncomeAgentPlugin.PREFS, Context.MODE_PRIVATE);
-        if (!prefs.getBoolean("enabled", false)) return;
-        // No notification body, title, customer identifiers or other app data are accessed.
-        prefs.edit().putInt("count", prefs.getInt("count", 0) + 1).apply();
+        synchronized (IncomeAgentPlugin.STATE_LOCK) {
+            SharedPreferences prefs = getSharedPreferences(IncomeAgentPlugin.PREFS, Context.MODE_PRIVATE);
+            if (!prefs.getBoolean("enabled", false)) return;
+            // No notification body, title, customer identifiers or other app data are accessed.
+            prefs.edit().putInt("count", prefs.getInt("count", 0) + 1).apply();
+        }
     }
 }
