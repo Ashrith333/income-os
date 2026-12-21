@@ -1,0 +1,26 @@
+const { chromium }=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto((process.env.TEST_URL||'http://localhost:8080'));await page.waitForSelector('h1');
+ await page.screenshot({path:'/tmp/income-home.png',fullPage:true});
+ await page.locator('.mobile-nav [data-nav=profile]').click();
+ await page.locator('#name').fill('Ravi');await page.locator('#skills').fill('AC repair, driving');await page.locator('#asset').selectOption('Passenger auto');await page.locator('#target').fill('39000');await page.locator('#profileForm button[type=submit]').click();
+ await page.locator('.mobile-nav [data-nav=today]').click();assert.match(await page.locator('h1').innerText(),/Ravi/);assert.match(await page.locator('.hero').innerText(),/1,500/);
+ await page.locator('.mobile-nav [data-nav=discover]').click();await page.locator('.filter [data-filter="Gig platforms"]').click();assert.equal(await page.locator('article.card').count(),2);await page.locator('[data-save=ride]').click();await page.locator('.filter [data-filter=Saved]').click();assert.equal(await page.locator('article.card').count(),1);
+ await page.locator('.mobile-nav [data-nav=compare]').click();await page.locator('#demoOffers').click();assert.match(await page.locator('.offer.best').innerText(),/Example B/);assert.match(await page.locator('.offer.best').innerText(),/₹300/);assert.match(await page.locator('.offer.best').innerText(),/30 min total/);
+ await page.screenshot({path:'/tmp/income-compare.png',fullPage:true});
+ await page.locator('#platform').fill('Manual service');await page.locator('#gross').fill('500');await page.locator('#cost').fill('100');await page.locator('#pickup').fill('5');await page.locator('#duration').fill('30');await page.locator('#wait').fill('5');await page.locator('#offerForm button[type=submit]').click();assert.match(await page.locator('.offer.best').innerText(),/Manual service/);assert.match(await page.locator('.offer.best').innerText(),/₹600/);
+ await page.locator('.mobile-nav [data-nav=earn]').click();
+ await page.locator('#amount').fill('500');await page.locator('#source').fill('Repair');await page.locator('#ledgerForm button[type=submit]').click();
+ await page.locator('#kind').selectOption('Expense');await page.locator('#amount').fill('100');await page.locator('#source').fill('Fuel');await page.locator('#ledgerForm button[type=submit]').click();assert.match(await page.locator('.cards3').innerText(),/₹400/);
+ await page.locator('.mobile-nav [data-nav=today]').click();assert.match(await page.locator('.hero').innerText(),/₹400/);
+ await page.reload();assert.match(await page.locator('.hero').innerText(),/₹400/);
+ await page.locator('.mobile-nav [data-nav=agent]').click();assert.match(await page.locator('main').innerText(),/Browser \/ iOS mode/);assert.equal(await page.locator('#openSettings').count(),0);
+ assert.deepEqual(errors,[]);
+ const desktop=await browser.newPage({viewport:{width:1280,height:900}});await desktop.goto((process.env.TEST_URL||'http://localhost:8080'));await desktop.screenshot({path:'/tmp/income-desktop.png',fullPage:true});
+ assert.equal(await desktop.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await browser.close();console.log('PASS: profile, goal, saved discovery, ranking, ledger, persistence, platform fallback, responsive layout');
+})().catch(e=>{console.error(e);process.exit(1)});
