@@ -15,7 +15,7 @@ public class PilotNotificationListener extends NotificationListenerService {
         if (!IncomeAgentPlugin.TAG.equals(sbn.getTag()) || sbn.getId() != IncomeAgentPlugin.TEST_ID) return;
         synchronized (IncomeAgentPlugin.STATE_LOCK) {
             SharedPreferences prefs = getSharedPreferences(IncomeAgentPlugin.PREFS, Context.MODE_PRIVATE);
-            if (!prefs.getBoolean("enabled", false)) return;
+            if (!IncomeAgentPlugin.isEnabled(prefs)) return;
             // No notification body, title, customer identifiers or other app data are accessed.
             prefs.edit().putInt("count", prefs.getInt("count", 0) + 1).apply();
         }

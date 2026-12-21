@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Debug APK compiled offline, apksigner v2 verified, embedded UI/cache match source. SHA256 ea344064239380cec713dac465eb48b729cda617a3225780ab94bb4dbf2806f7. Device install and notification smoke remain unverified.",
-      "updated": "2026-12-21T18:44:08.379Z"
+      "note": "Newest debug source compiles offline, v2 verified and embedded public shell exact; SHA256 941b9640ffeadf9e11e87422c48145d0d872054817a847a7671fabfab8bc6b8d. Device install, launch and notification smoke remain unverified.",
+      "updated": "2026-12-21T19:07:49.714Z"
     },
     "R17": {
       "status": "running",
@@ -23,8 +23,8 @@
     },
     "R06": {
       "status": "running",
-      "note": "Portable offer/profile/ledger validation, on-device legacy recovery and JSON export/erase passed mobile Chromium; signed APK rebuilt. Consent versioning and work-state/cost models pending.",
-      "updated": "2026-12-21T19:06:19.418Z"
+      "note": "Portable offer/profile/ledger validation, on-device legacy recovery, JSON export/erase and versioned synthetic consent passed mobile Chromium or bridge mock tests; APK rebuilt. Work-state/cost models and native consent smoke pending.",
+      "updated": "2026-12-21T19:07:49.642Z"
     },
     "R04": {
       "status": "running",

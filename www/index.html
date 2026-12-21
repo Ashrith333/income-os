@@ -22,6 +22,7 @@ const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>';
 const navs=[['today','Home'],['discover','Discover'],['compare','Compare'],['earn','Earnings'],['agent','Agent'],['profile','Profile']];
 const DEFAULT={profile:{name:'',city:'Bengaluru',skills:'',asset:'None',target:35000,days:26,hours:8},ledger:[],offers:[],saved:[],filter:'All',onboarding:{adult:false,language:'en',activeRole:'auto',byRole:{}}};
 const key='income-os-v0.1';
+const SYNTHETIC_CONSENT_VERSION=1;
 const PLATFORM_IDS={
   uber:'Uber',ola:'Ola',rapido:'Rapido',namma:'Namma Yatri',
   swiggy:'Swiggy',zomato:'Zomato',porter:'Porter',other:null
@@ -191,7 +192,15 @@ if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved op
 }
 const a=nativeAgent();if(a){try{if(b.id==='openSettings')await a.openSettings();if(b.id==='sendTest'){const r=await a.sendTest();toast(r.permissionRequired?'Approve notification permission, then tap again.':'Test notification requested. Refresh status in a moment.')}if(b.id==='refreshAgent'||b.id==='sendTest')await refreshAgent()}catch(err){agentError=String(err.message||err);render()}}
 });
-document.addEventListener('change',async e=>{if(e.target.id==='pilotLanguage'){state.onboarding.language=e.target.value==='kn'?'kn':'en';save();render();document.getElementById('pilotLanguage').focus();return}if(e.target.id==='pilotRole'){state.onboarding.activeRole=asChoice(e.target.value,ROLES);save();render();document.getElementById('pilotRole').focus();return}if(e.target.id==='agentConsent'){const a=nativeAgent();if(a){await a.setEnabled({enabled:e.target.checked});await refreshAgent()}}});
+document.addEventListener('change',async e=>{if(e.target.id==='pilotLanguage'){state.onboarding.language=e.target.value==='kn'?'kn':'en';save();render();document.getElementById('pilotLanguage').focus();return}if(e.target.id==='pilotRole'){state.onboarding.activeRole=asChoice(e.target.value,ROLES);save();render();document.getElementById('pilotRole').focus();return}if(e.target.id==='agentConsent'){
+  const a=nativeAgent();
+  if(a){
+    try{
+      await a.setEnabled({enabled:e.target.checked,consentVersion:SYNTHETIC_CONSENT_VERSION});
+      await refreshAgent();
+    }catch(err){agentError=String(err.message||err);render()}
+  }
+}});
 document.addEventListener('submit',e=>{const form=e.target;if(!['offerForm','ledgerForm','profileForm','pilotAgeForm','pilotPlatformsForm'].includes(form.id))return;e.preventDefault();let d=Object.fromEntries(new FormData(form));if(form.id==='pilotAgeForm'){if(d.adult!=='yes'){toast(pilotCopy().selfCheck);return}state.onboarding.adult=true;save();render();document.getElementById('pilotRole').focus();return}if(form.id==='pilotPlatformsForm'){if(savePilotRole(d,e.submitter?.value==='none')){save();render();toast(pilotCopy().saved)}return}let row;
 if(form.id==='offerForm'){
   row=IncomeCore.offer(d,id());if(!row){toast('Check the offer details and try again.');return}

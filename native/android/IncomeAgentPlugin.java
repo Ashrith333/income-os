@@ -6,10 +6,10 @@ import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
-import android.service.notification.NotificationListenerService;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -25,6 +25,17 @@ public class IncomeAgentPlugin extends Plugin {
     static final String TAG = "incomeos_synthetic_test";
     static final int TEST_ID = 9124;
 
+    static final int CONSENT_VERSION = 1;
+
+    static boolean isEnabled(SharedPreferences prefs) {
+        return prefs.getBoolean("enabled", false)
+                && prefs.getInt("consent_version", 0) == CONSENT_VERSION;
+    }
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
     private boolean granted() {
         String setting = Settings.Secure.getString(getContext().getContentResolver(),
                 "enabled_notification_listeners");
@@ -37,11 +48,12 @@ public class IncomeAgentPlugin extends Plugin {
     }
     @PluginMethod
     public void getStatus(PluginCall call) {
-        android.content.SharedPreferences p = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences p = prefs();
         JSObject r = new JSObject();
         synchronized (STATE_LOCK) {
-            r.put("enabled", p.getBoolean("enabled", false));
-            r.put("count", p.getInt("count", 0));
+            r.put("enabled", isEnabled(p));
+            r.put("count", isEnabled(p) ? p.getInt("count", 0) : 0);
+            r.put("requiredConsentVersion", CONSENT_VERSION);
         }
         r.put("granted", granted());
         call.resolve(r);
@@ -49,17 +61,22 @@ public class IncomeAgentPlugin extends Plugin {
     @PluginMethod
     public void setEnabled(PluginCall call) {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        if (enabled && !Integer.valueOf(CONSENT_VERSION).equals(call.getInt("consentVersion"))) {
+            call.reject("Read the current disclosure before enabling the synthetic test."); return;
+        }
         synchronized (STATE_LOCK) {
-            android.content.SharedPreferences.Editor edit = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().putBoolean("enabled", enabled);
-            if (!enabled) edit.remove("count");
+            SharedPreferences p = prefs();
+            SharedPreferences.Editor edit = p.edit().putBoolean("enabled", enabled);
+            if (!enabled || !isEnabled(p)) edit.remove("count");
+            if (enabled) edit.putInt("consent_version", CONSENT_VERSION);
+            else edit.remove("consent_version");
             edit.apply();
         }
         call.resolve();
     }
     @PluginMethod
     public void openSettings(PluginCall call) {
-        if (!getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false)) {
+        if (!isEnabled(prefs())) {
             call.reject("Enable the test after reading the permission disclosure."); return;
         }
         try { getActivity().startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); call.resolve(); }
@@ -67,7 +84,7 @@ public class IncomeAgentPlugin extends Plugin {
     }
     @PluginMethod
     public void sendTest(PluginCall call) {
-        if (!granted() || !getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", false)) {
+        if (!granted() || !isEnabled(prefs())) {
             call.reject("Enable the synthetic test and grant Android notification access first."); return;
         }
         if (Build.VERSION.SDK_INT >= 33 && getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)

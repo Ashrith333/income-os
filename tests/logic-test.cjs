@@ -23,3 +23,17 @@ assert.equal(JSON.parse(storage.get('income-os-v0.1')).ledger.length,2);
 evaluate("go('agent')");assert.match(element('content').innerHTML,/Browser \/ iOS mode/);assert.doesNotMatch(element('content').innerHTML,/id="openSettings"/);
 assert.equal(evaluate('esc("<x>")'),'&lt;x&gt;');
 console.log('PASS: profile and target, discovery filters, synthetic and manual ranking, ledger, local persistence, web fallback, HTML escaping');
+(async()=>{
+  const requests=[];
+  ctx.window.Capacitor={
+    isNativePlatform:()=>true,getPlatform:()=>'android',
+    Plugins:{IncomeAgent:{
+      setEnabled:async input=>requests.push(JSON.parse(JSON.stringify(input))),
+      getStatus:async()=>({enabled:false,granted:false,count:0,requiredConsentVersion:1})
+    }}
+  };
+  await listeners.change({target:{id:'agentConsent',checked:true}});
+  await listeners.change({target:{id:'agentConsent',checked:false}});
+  assert.deepEqual(requests,[{enabled:true,consentVersion:1},{enabled:false,consentVersion:1}]);
+  console.log('PASS: synthetic native bridge sends explicit consent version on opt-in and opt-out');
+})().catch(e=>{console.error(e);process.exitCode=1});
