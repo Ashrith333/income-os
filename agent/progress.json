@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "work": {
+    "R01": {
+      "status": "running",
+      "note": "Cloud baseline: locked install, logic tests and Android scaffold regeneration passed; manifest, further verification and APK build remain pending.",
+      "updated": "2026-12-21T18:32:22.950Z"
+    }
+  }
+}

@@ -1,7 +1,12 @@
-node_modules/
-android/
-ios/
+/node_modules/
+/android/
+/ios/
+/.tool-cache/
 *.apk
 *.aab
+*.jks
+*.keystore
 .env
+.env.*
+!.env.example
 .DS_Store
