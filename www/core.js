@@ -33,12 +33,19 @@
     const inputSource=['manual','paste'].includes(r.inputSource)?r.inputSource:null;
     if (!inputSource&&[platform,gross,cost,pickup,duration,wait].includes(null)) return null;
     const destination=required(r.destination,80),expiry=localTime(r.validUntil);
+    const sourceDetail=object(r.details)?r.details:{};
+    const detail={method:sourceDetail.method==='itemized'?'itemized':'total'};
+    for(const field of ['pickupKm','workKm','repositionKm'])detail[field]=number(sourceDetail[field],0,10000);
+    for(const field of ['deduction','tolls','travel','maintenance','other','assuredBonus'])
+      detail[field]=number(sourceDetail[field],0,100000);
+    const hasDetails=Object.hasOwn(r,'details');
+
     const category=JOBS.includes(r.category)&&r.category!=='any'?r.category:null;
     const onward=number(r.onward,0,1440,true);
     return {id,platform,gross,cost,pickup,duration,wait,demo:r.demo===true,
       ...(category?{category}:{}),...(onward!==null?{onward}:{}),
       ...(inputSource?{inputSource,payBasis:['worker-payout','before-fees'].includes(r.payBasis)?r.payBasis:null,
-        ...(destination?{destination}:{}),...(expiry?{validUntil:expiry}:{})}:{})};
+        ...(destination?{destination}:{}),...(expiry?{validUntil:expiry}:{}),...(hasDetails?{details:detail}:{})}:{})};
   };
   const entry = (r,id) => {
     const source=required(r.source,75), amount=number(r.amount,1,1000000);

@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Offer-review preview built offline, exact embedded UI/model/cache assets and v2 signature verified; SHA256 e3db0007c43cd9500ea925ec1bf32b347db053b6fdee1a668e1953143a8f9d85. Install, launch and Android notification checks remain unverified.",
-      "updated": "2026-12-21T21:07:30.593Z"
+      "note": "Latest private pilot APK built offline, v2 signature and five embedded source assets verified; SHA256 14d69d921e862d4143058e1e844eafbc43b6407a1997cb68024262e5e9b42b5e. No Android install/launch or notification smoke yet.",
+      "updated": "2026-12-21T22:00:55.658Z"
     },
     "R17": {
       "status": "running",

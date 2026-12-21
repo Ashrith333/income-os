@@ -16,6 +16,7 @@
 <div class="shell"><aside class="sidebar"><div class="brand" id="brand"></div><nav class="nav" id="nav"></nav><div class="aside-bottom"><strong>Private by default</strong><br>Profile and earnings are stored on this device. No live platform connection in this prototype.</div></aside><main class="main"><div class="mobile-brand" id="mobileBrand"></div><div id="content"></div></main></div><nav class="mobile-nav" id="mobileNav"></nav><div class="toast hide" id="toast" role="status"></div>
 <script src="./core.js"></script>
 <script src="./offer-events.js"></script>
+<script src="./ride-economics.js"></script>
 <script>
 'use strict';
 const ICONS={logo:'<path d="M4 16 10 10l4 4 6-8M15 6h5v5"/>',today:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>',discover:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',compare:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>',earn:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-4 5h2"/>',agent:'<rect x="5" y="6" width="14" height="14" rx="4"/><path d="M12 3v3M9 12h.01M15 12h.01M9 16h6"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>'};
@@ -168,7 +169,32 @@ const demo=[{platform:'Example A',gross:250,cost:60,pickup:10,duration:35,wait:2
 const shiftState=()=>IncomeCore.normalizeShift(state.shift??{asset:state.profile.asset});
 const shiftLabels={available:'Available',paused:'Paused',busy:'Busy',rest:'Resting',driving:'Driving'};
 const shiftJobLabels=['Any work','Passenger rides','Delivery','Cargo','Local service'];
-const eligibleRideFloor=(o,s)=>s.minRate===null?'':((score(o)>=s.minRate?'Meets':'Below')+' your '+money(s.minRate)+'/hour floor');
+const offerPaise=v=>typeof v==='number'&&Number.isFinite(v)?Math.round(v*100):null;
+const offerMeters=v=>typeof v==='number'&&Number.isFinite(v)?Math.round(v*1000):null;
+function quoteOffer(o,s){
+  const d=o.details??{},price=offerPaise(o.gross),min=o.pickup+o.duration+o.wait;
+  const pickup=offerMeters(d.pickupKm),work=offerMeters(d.workKm),repos=offerMeters(d.repositionKm);
+  if(d.method!=='itemized'){
+    const cost=offerPaise(o.cost),meters=[pickup,work,repos].some(v=>v===null)?null:pickup+work+repos;
+    const net=price===null||cost===null?null:price-cost;
+    return {pay:price,cost,net,perKm:meters&&net!==null?net*1000/meters:null,hoursRate:net===null||!min?null:net*60/min,minutes:min,bonus:0};
+  }
+  const model=IncomeRideEconomics.value({quotedPaise:price,payBasis:o.payBasis,
+    bonusStatus:d.assuredBonus!==null?'assured-extra':'none',bonusPaise:offerPaise(d.assuredBonus),
+    totalDeductionPaise:offerPaise(d.deduction),additionalDeductionPaise:offerPaise(d.deduction),
+    tollsPaise:offerPaise(d.tolls),otherJobCostPaise:offerPaise(d.other),travelPaise:offerPaise(d.travel),
+    maintenancePaise:offerPaise(d.maintenance),energyPaisePerKm:offerPaise(s.cost.energyPerKm),
+    maintenancePaisePerKm:offerPaise(s.cost.maintenancePerKm),pickupMeters:pickup,workMeters:work,repositionMeters:repos,
+    pickupMin:o.pickup,workMin:o.duration,repositionMin:0,expectedWaitMin:o.wait});
+  return {pay:price,cost:model.netPaise===null?null:price+model.assumedBonusPaise-model.netPaise,
+    net:model.netPaise,perKm:model.paisePerKm,hoursRate:model.paisePerHour,minutes:model.cycleMinutes,bonus:model.assumedBonusPaise,
+    missing:model.unknown};
+}
+const eligibleRideFloor=(q,s)=>{
+  if(s.minRate===null)return '';
+  const rate=q.hoursRate/100, gap=Math.max(0,s.minRate-rate);
+  return rate>=s.minRate?'Meets your '+money(s.minRate)+'/hour floor':money(gap)+'/hour below your '+money(s.minRate)+'/hour floor';
+};
 function shift(){
   const s=shiftState();
   const field=(n,label,type,value,extra='')=>'<div class="field"><label for="shift-'+n+'">'+label+'</label><input id="shift-'+n+'" name="'+n+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>';
@@ -190,7 +216,7 @@ function shift(){
     field('energyPerKm','Fuel / charging cost (₹/km)','number',s.cost.energyPerKm,'min="0" max="1000" step="0.01"')+
     field('maintenancePerKm','Maintenance (₹/km)','number',s.cost.maintenancePerKm,'min="0" max="1000" step="0.01"')+
     field('rangeKm','Remaining range (km, optional)','number',s.cost.rangeKm,'min="0" max="2000" step="0.1"')+
-    '</div><p class="field-help">Blank costs are unknown. Cost and range settings are saved for planning; manual offers still use the total cost you enter. Before an appointment, enter onward travel for each offer.</p><div class="button-row"><button class="action" type="submit">Save shift</button><button type="button" class="secondary" id="pauseShift">Pause recommendations</button>'+action('compare','Back to Compare',true).replace('<button ','<button type="button" ')+'</div></form></div>';
+    '</div><p class="field-help">Blank costs are unknown. Itemized offers can use saved rates when all distances are supplied. Before an appointment, enter onward travel for each offer.</p><div class="button-row"><button class="action" type="submit">Save shift</button><button type="button" class="secondary" id="pauseShift">Pause recommendations</button>'+action('compare','Back to Compare',true).replace('<button ','<button type="button" ')+'</div></form></div>';
 }
 let draftOffer=null,editingOffer=null,replayStep=0,expiryTimer;
 const offerInput=(n,l,kind,value,attrs='')=>'<div class="field"><label for="'+n+'">'+l+'</label><input id="'+n+'" name="'+n+'" type="'+kind+'" value="'+esc(value??'')+'" '+attrs+'></div>';
@@ -205,29 +231,29 @@ function checkedOffers(){
     const candidateId=String(i+1),source=o.inputSource==='paste'?'paste':'manual';
     const expiresAt=IncomeCore.istMs(o.validUntil);
     if(expiresAt!==null&&expiresAt<=now){excluded.push({o,reason:'Expired at your stated time'});return}
-    const paise=v=>v===null?null:Math.round(v*100);
+    const q=quoteOffer(o,s);
     lookup.set(candidateId,o);
     book.ingest({candidateId,revision:1,kind:'upsert',eventTime:now,expiresAt,
-      payPaise:paise(o.gross),remainingCostPaise:paise(o.cost),payBasis:o.inputSource?o.payBasis:'before-fees',
+      payPaise:offerPaise(o.gross),remainingCostPaise:q.cost,payBasis:o.inputSource?o.payBasis:'before-fees',
       pickupMin:o.pickup,workMin:o.duration,unpaidMin:o.wait,provider:o.platform,category:o.category,
       destination:o.destination},source);
   });
   const active=book.snapshot(now);
   for(const {event,missing} of active.needsDetails)excluded.push({
-    o:lookup.get(event.candidateId),reason:'Needs details: '+missing.map(k=>offerMissing[k]??k).join(', ')
+    o:lookup.get(event.candidateId),reason:'Needs details: '+missing.flatMap(k=>k==='remainingCostPaise'&&lookup.get(event.candidateId).details?.method==='itemized'? (quoteOffer(lookup.get(event.candidateId),s).missing??['remaining cost']):[offerMissing[k]??k]).filter((x,i,a)=>a.indexOf(x)===i).join(', ')
   });
   for(const event of active.rankable){
     const o=lookup.get(event.candidateId),check=IncomeCore.checkShift(s,o,now);
     if(check.state==='fits')offers.push(o);else excluded.push({o,reason:check.reason});
   }
-  offers.sort((a,b)=>score(b)-score(a));
+  offers.sort((a,b)=>quoteOffer(b,s).hoursRate-quoteOffer(a,s).hoursRate||a.pickup-b.pickup);
   return {s,offers,excluded};
 }
 function shiftStatus(s){
   return '<div class="card row" id="shiftControls"><div><div class="small-label">Shift status</div><strong>'+shiftLabels[s.mode]+'</strong></div><div class="button-row">'+action('shift','Edit shift',true)+(s.mode==='available'?'<button class="secondary" id="pauseShift">Pause recommendations</button>':'')+'</div></div>';
 }
 function offerReview(){
-  const o=draftOffer??{};
+  const o=draftOffer??{},d=o.details??{};
   return '<div class="card"><div class="row"><h3 style="margin:0">'+(editingOffer?'Edit offer':'Add an offer')+'</h3><button class="link-btn" id="demoOffers">Load examples</button></div>'+
     '<details id="pasteDetails"><summary>Paste offer details for review</summary><form id="pasteOfferForm">'+
     '<div class="field"><label for="pasteOfferText">Use one field per line, such as Fare: 180</label><textarea id="pasteOfferText" name="text" rows="4" maxlength="2000" placeholder="Platform: Example&#10;Fare: 180&#10;Pickup: 5"></textarea></div>'+
@@ -241,7 +267,14 @@ function offerReview(){
     offerInput('onward','Travel to next appointment (min)','number',o.onward,'min="0" max="1440" step="1"')+
     offerInput('destination','Drop area (optional)','text',o.destination,'maxlength="80"')+
     offerInput('validUntil','Valid until (India time, optional)','datetime-local',o.validUntil)+
-    '</div><div class="button-row"><button class="action" type="submit">Compare this offer</button>'+
+    '</div><details id="costDetails"'+(d.method==='itemized'?' open':'')+'><summary>Distance and itemized costs</summary>'+
+    '<p class="field-help">Use one cost method. In itemized mode the total cost field above is ignored. For each cost enter zero only if known to be zero. Blank fuel and maintenance can use saved per-km costs only when all distances are known.</p>'+
+    '<div class="field"><label for="costMethod">Cost method</label><select id="costMethod" name="costMethod">'+htmlOptions(['total','itemized'],['Use the total entered above','Use itemized costs'],d.method??'total')+'</select></div><div class="formgrid">'+
+    [['pickupKm','Unpaid pickup distance (km)'],['workKm','Trip distance (km)'],['repositionKm','Other required distance (km)'],
+     ['deduction','Platform fees not already deducted (₹)'],['tolls','Tolls (₹)'],['travel','Fuel or charging (₹)'],['maintenance','Maintenance (₹)'],
+     ['other','Other cost (₹)'],['assuredBonus','Assured bonus not included in quoted pay (₹, optional)']].map(([k,l])=>
+       offerInput(k,l,'number',d[k],'min="0" step="0.01" max="'+(k.endsWith('Km')?10000:100000)+'"')).join('')+
+    '</div></details><div class="button-row"><button class="action" type="submit">Compare this offer</button>'+
     (draftOffer?'<button class="link-btn" type="button" id="cancelOfferEdit">Cancel review</button>':'')+'</div></form></div>';
 }
 function replayView(){
@@ -268,11 +301,16 @@ function offerResults(){
   const controls=o=>(o.demo?'':'<button class="link-btn" data-edit-offer="'+esc(o.id)+'">Edit</button>')+'<button class="link-btn" data-remove-offer="'+esc(o.id)+'">Remove</button>';
   return '<div class="section-head"><h2>Ranked offers</h2><div class="button-row"><button class="link-btn" id="refreshOffers">Refresh</button>'+
     (state.offers.length?'<button class="link-btn" id="clearOffers">Clear all</button>':'')+'</div></div><div class="list">'+
-    (offers.length?offers.map((o,i)=>'<article class="card offer '+(i===0&&score(o)>=0?'best':'')+'"><div class="row"><span class="tag '+(i===0&&score(o)>=0?'green':'')+'">'+
-    (i===0?(score(o)<0?'Highest rate, still at a loss':'Highest estimated net/hour'):'Rank '+(i+1))+'</span><div>'+controls(o)+'</div></div>'+
+    (offers.length?offers.map((o,i)=>{
+      const q=quoteOffer(o,s),loss=q.net<0;
+      return '<article class="card offer '+(i===0&&!loss?'best':'')+'"><div class="row"><span class="tag '+(i===0&&!loss?'green':'')+'">'+
+    (i===0?(loss?'Highest rate, still at a loss':'Highest estimated net/hour'):'Rank '+(i+1))+'</span><div>'+controls(o)+'</div></div>'+
     '<h3>'+esc(o.platform)+(o.demo?' · Demo':'')+'</h3><p class="field-help">'+sourceText(o)+(o.destination?' · '+esc(o.destination):'')+'</p>'+
-    '<div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(score(o)<0?'money-negative':'money-positive')+'">'+money(score(o))+'</div><p class="field-help">'+eligibleRideFloor(o,s)+'</p></div><p>'+(o.pickup+o.duration+o.wait)+' min total</p></div>'+
-    '<div class="metrics"><div><span class="small-label">Quoted pay</span><strong>'+money(o.gross)+'</strong></div><div><span class="small-label">Remaining costs</span><strong>'+money(o.cost)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(o.gross-o.cost)+'</strong></div></div></article>').join(''):
+    '<div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(loss?'money-negative':'money-positive')+'">'+money(q.hoursRate/100)+'</div><p class="field-help">'+eligibleRideFloor(q,s)+'</p></div><p>'+q.minutes+' min total</p></div>'+
+    '<div class="metrics"><div><span class="small-label">Quoted pay</span><strong>'+money(q.pay/100)+'</strong></div><div><span class="small-label">Remaining costs</span><strong>'+money(q.cost/100)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(q.net/100)+'</strong></div></div>'+
+    ((o.details?.pickupKm!=null||q.perKm!=null)?'<p class="field-help">'+(o.details?.pickupKm!=null?esc(o.details.pickupKm)+' km unpaid pickup':'Unpaid pickup distance unknown')+(q.perKm!=null?' · '+money(q.perKm/100)+'/km net':' · Net/km unknown')+'</p>':'')+
+    (q.bonus?'<p class="field-help">Includes '+money(q.bonus/100)+' assured extra bonus.</p>':'')+'</article>';
+    }).join(''):
     '<div class="card empty">'+(state.offers.length?'No saved offer fits these shift settings.':'Add an offer to estimate your take-home per hour.')+'</div>')+'</div>'+
     (excluded.length?'<div class="section-head"><h2>Not ranked</h2></div><div class="list">'+excluded.map(({o,reason})=>'<div class="card row"><div><strong>'+esc(o.platform??'Unnamed offer')+'</strong><p class="sub">'+esc(reason)+'</p></div><div>'+controls(o)+'</div></div>').join('')+'</div>':'');
 }
@@ -346,7 +384,10 @@ if(form.id==='shiftForm'){
 let row;
 if(form.id==='offerForm'){
   const inputSource=draftOffer?.inputSource==='paste'?'paste':'manual';
-  row=IncomeCore.offer({...d,payBasis:d.payBasis??'before-fees',inputSource},editingOffer??id());
+  const detailFields=['pickupKm','workKm','repositionKm','deduction','tolls','travel','maintenance','other','assuredBonus'];
+  const details={method:d.costMethod,...Object.fromEntries(detailFields.map(k=>[k,d[k]]))};
+  const hasDetail=d.costMethod==='itemized'||detailFields.some(k=>typeof d[k]==='string'&&d[k].trim());
+  row=IncomeCore.offer({...d,payBasis:d.payBasis??'before-fees',inputSource,...(hasDetail?{details}:{})},editingOffer??id());
   if(!row||[row.platform,row.gross,row.cost,row.pickup,row.duration,row.wait].every(v=>v===null)){toast('Enter at least one offer detail.');return}
   if(editingOffer)state.offers=state.offers.map(o=>o.id===editingOffer?row:o);else state.offers.push(row);
   draftOffer=null;editingOffer=null;
