@@ -15,6 +15,11 @@
       "status": "running",
       "note": "Pinned PostgreSQL 17.5 test passed empty schema, synthetic seed and role checks. Supabase Auth and PostgREST integration pending.",
       "updated": "2026-12-21T18:37:39.216Z"
+    },
+    "R03": {
+      "status": "done",
+      "note": "Verified legacy logic/browser and R03 Playwright coverage: per-role choices, local persistence, skip, none, Kannada, distinct capability and zero permission or external calls. Native device review later.",
+      "updated": "2026-12-21T18:39:53.088Z"
     }
   }
 }
