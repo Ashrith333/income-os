@@ -6,6 +6,9 @@
 })(globalThis, () => {
   const ASSETS = ['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'];
   const FILTERS = ['All','Jobs','Gig platforms','Local services','Training','Saved'];
+  const JOBS=['any','passenger','delivery','cargo','service'];
+  const MODES=['available','paused','busy','rest','driving'];
+  const ENERGY=['unknown','fuel','electric','human'];
   const CATALOG_IDS = ['ncs','ride','delivery','service','training'];
   const DEFAULT_PROFILE = {name:'',city:'Bengaluru',skills:'',asset:'None',target:35000,days:26,hours:8};
   const object = x => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -28,7 +31,10 @@
       cost=number(r.cost,0,100000), pickup=number(r.pickup,0,100000),
       duration=number(r.duration,1,100000), wait=number(r.wait,0,100000);
     if ([platform,gross,cost,pickup,duration,wait].includes(null)) return null;
-    return {id,platform,gross,cost,pickup,duration,wait,demo:r.demo===true};
+    const category=JOBS.includes(r.category)&&r.category!=='any'?r.category:null;
+    const onward=number(r.onward,0,1440,true);
+    return {id,platform,gross,cost,pickup,duration,wait,demo:r.demo===true,
+      ...(category?{category}:{}),...(onward!==null?{onward}:{})};
   };
   const entry = (r,id) => {
     const source=required(r.source,75), amount=number(r.amount,1,1000000);
@@ -67,6 +73,65 @@
       days:number(p.days,1,31,true)??DEFAULT_PROFILE.days,hours:number(p.hours,1,16,true)??DEFAULT_PROFILE.hours
     };
   };
+  const localTime = v => typeof v==='string' && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v) && date(v.slice(0,10))
+    ? v : '';
+  const istMs = v => localTime(v) ? Date.parse(v+':00+05:30') : null;
+  const normalizeCost = raw => {
+    const r=object(raw)?raw:{};
+    return {energy:ENERGY.includes(r.energy)?r.energy:'unknown',
+      energyPerKm:number(r.energyPerKm,0,1000),maintenancePerKm:number(r.maintenancePerKm,0,1000),
+      rangeKm:number(r.rangeKm,0,2000)};
+  };
+  const normalizeShift = raw => {
+    const r=object(raw)?raw:{};
+    return {
+      asset:ASSETS.includes(r.asset)?r.asset:'None',
+      job:JOBS.includes(r.job)?r.job:'any',mode:MODES.includes(r.mode)?r.mode:Object.hasOwn(r,'mode')?'paused':'available',
+      tools:str(r.tools,120)??'',area:str(r.area,80)??'',direction:str(r.direction,80)??'',
+      minRate:number(r.minRate,0,100000,true),maxPickup:number(r.maxPickup,0,1440,true),
+      end:localTime(r.end),appointment:localTime(r.appointment),buffer:number(r.buffer,0,180,true)??15,
+      cost:normalizeCost(r.cost)
+    };
+  };
+  const assetFits = (asset,category) => {
+    if (category==='cargo')return ['Cargo three-wheeler'].includes(asset);
+    if (category==='passenger')return ['Passenger auto','Car'].includes(asset);
+    return true; // Provider, licence and tool eligibility is not inferred from an asset.
+  };
+  function checkShift(raw,r,now){
+    const shift=normalizeShift(raw);
+    if(shift.mode!=='available')return {state:'paused',reason:shift.mode};
+    if(shift.job!=='any'&&!r.category)return {state:'needs',reason:'Add a work type'};
+    if(shift.job!=='any'&&r.category!==shift.job)return {state:'blocked',reason:'Outside selected work type'};
+    if(r.category&&!assetFits(shift.asset,r.category))return {state:'blocked',reason:'Selected vehicle does not fit this work'};
+    if(shift.maxPickup!==null && r.pickup>shift.maxPickup)return {state:'blocked',reason:'Pickup exceeds your limit'};
+    const end=istMs(shift.end), appointment=istMs(shift.appointment);
+    if(end!==null || appointment!==null){
+      if(!Number.isFinite(now))return {state:'needs',reason:'Current time unavailable'};
+      const finish=now+(r.pickup+r.duration+r.wait)*60000;
+      if(end!==null && finish>end)return {state:'blocked',reason:'Finishes after shift end'};
+      if(appointment!==null){
+        if(finish+shift.buffer*60000>appointment)return {state:'blocked',reason:'Conflicts with next appointment'};
+        const onward=number(r.onward,0,1440,true);
+        if(onward===null)return {state:'needs',reason:'Add travel time to the appointment'};
+        if(finish+(onward+shift.buffer)*60000>appointment)return {state:'blocked',reason:'Conflicts with next appointment'};
+      }
+    }
+    return {state:'fits',reason:''};
+  }
+  const routeCostPaise = (raw,km) => {
+    const distance=number(km,0,10000),c=normalizeCost(raw);
+    if(distance===null || c.energyPerKm===null || c.maintenancePerKm===null)return null;
+    const paise=(c.energyPerKm+c.maintenancePerKm)*distance*100;
+    return Math.round(paise);
+  };
+  const rideValue = r => {
+    const pay=number(r.payPaise,0,1e9,true),cost=number(r.remainingCostPaise,0,1e9,true);
+    const parts=[r.pickupMin,r.workMin,r.unpaidMin].map(v=>number(v,0,100000));
+    const cycleMinutes=parts.includes(null)?null:parts.reduce((s,v)=>s+v,0);
+    const netPaise=pay===null||cost===null?null:pay-cost;
+    return {netPaise,cycleMinutes,ratePaisePerHour:netPaise===null||!cycleMinutes?null:netPaise*60/cycleMinutes};
+  };
   const clean = (raw, defaults, cleanOnboarding) => {
     let x=null,invalid=false;
     if (raw!=null) {
@@ -79,12 +144,13 @@
       offers:list(x.offers,offer,'offer'),
       saved:Array.isArray(x.saved)?[...new Set(x.saved.filter(id=>CATALOG_IDS.includes(id)))]:[],
       filter:FILTERS.includes(x.filter)?x.filter:defaults.filter,
-      onboarding:cleanOnboarding(x.onboarding)
+      onboarding:cleanOnboarding(x.onboarding),
+      ...(Object.hasOwn(x,'shift')?{shift:normalizeShift(x.shift)}:{})
     };
     const repaired=raw!=null && (invalid || Object.entries(x).some(([k,v])=>!Object.hasOwn(state,k)||!same(v,state[k])));
     return {state,repaired};
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?Number(r.amount):-Number(r.amount)),0);
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,entry,normalizeProfile,net,score});
+  return Object.freeze({clean,offer,entry,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
 });

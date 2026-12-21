@@ -22,14 +22,19 @@
       "updated": "2026-12-21T18:39:53.088Z"
     },
     "R06": {
-      "status": "running",
-      "note": "Portable offer/profile/ledger validation, on-device legacy recovery, JSON export/erase and versioned synthetic consent passed mobile Chromium or bridge mock tests; APK rebuilt. Work-state/cost models and native consent smoke pending.",
-      "updated": "2026-12-21T19:07:49.642Z"
+      "status": "done",
+      "note": "Portable offer, profile/vehicle, cost and shift models run offline; mobile tests preserve valid and conflicting legacy data, restore malformed originals, export and erase; exact public shell cache and versioned synthetic consent verified in suite/compile.",
+      "updated": "2026-12-21T20:05:51.646Z"
     },
     "R04": {
       "status": "running",
       "note": "Native shared lock compiled in debug APK; full fixture/permission/device acceptance remains pending.",
       "updated": "2026-12-21T18:44:08.450Z"
+    },
+    "R07": {
+      "status": "done",
+      "note": "Manual shift UI and model verify cargo incompatibility, midnight appointment and hard stop, blank cost/range, optional floor/no GPS, and persistent pause/rest/busy/driving behavior. Routing integration is off.",
+      "updated": "2026-12-21T20:05:51.790Z"
     }
   }
 }

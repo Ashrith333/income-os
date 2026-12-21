@@ -61,13 +61,16 @@ Install Node.js with npm, Android Studio and its supported Android SDK/JDK accor
 
 This generates the Capacitor project, installs the supplied custom native Java plugin and service into its app module, and opens Android Studio. Connect an Android phone in developer mode and choose Run. After web or native edits: npm run android:sync. To produce a signed APK/AAB, use Android Studio's signing and build flows, then complete policy/security review before distribution.
 
-**Important:** The Android SDK and dependencies were not available in the build workspace; these steps have not been executed or device-tested here. The native code is a scaffold that needs native compilation, notification-permission tests, manufacturer-specific testing and review. It is deliberately not a live third-party notification collector. Use the Android Agent tab to exercise the synthetic listener. Because this app is not an accessibility tool, do not add AccessibilityService-based automation or bypass protected content.
+**Important:** An offline debug APK has compiled and passed APK signature and embedded-asset checks. Install, launch, permissions and notification behavior still need device testing. The native code is a scaffold that needs native compilation, notification-permission tests, manufacturer-specific testing and review. It is deliberately not a live third-party notification collector. Use the Android Agent tab to exercise the synthetic listener. Because this app is not an accessibility tool, do not add AccessibilityService-based automation or bypass protected content.
 
 ## iOS companion later
 On a Mac with the required Xcode version, run npm install, npm run ios:setup, npm run ios:open. The shared UI works in browser and is designed for a future iOS wrapper, but no iOS native build has been tested. iOS does not provide generic cross-app notification reading; the Agent screen falls back to manual comparison. Use authorized integrations or explicit sharing for future availability.
 
 ## Data policy
-The web prototype persists only voluntarily supplied profile, ledger, manually entered comparisons and saves in browser localStorage. Do not use it to hold sensitive IDs or bank records. The Android scaffold stores a boolean opt-in and synthetic count in private app preferences; no payload is read. Browser erasure and native disabling are independent of OS-level notification revocation; revoke access in Android Settings as well. No cloud connection, tracking, ads or remote parser updates.
+Guest mode keeps the profile, ledger, manual offers, saved opportunities and shift settings on this device. Profile includes JSON export, erasure and recovery of older malformed data. Do not use the pilot to store IDs or bank records. The Android scaffold stores a versioned opt-in and synthetic count in private app preferences; it reads no notification payload. Erasure and in-app disabling are independent of OS-level notification access, which users can revoke in Android Settings. No hosted accounts, telemetry or live offer source is enabled.
+
+## Manual shift
+Open **Compare → Edit shift**. Select an asset and work type, optionally set a pickup limit, take-home floor, shift end and next appointment. Appointment and end times use India time and include the full date. Enter travel from each offer to the appointment; a missing travel estimate stays unknown. Paused, busy, resting and driving states show no recommendations. Fuel, charging, maintenance and range inputs are saved as assumptions; for now manual offers still use the total cost entered on the offer. No GPS or income floor is required.
 
 ## Implementation reference
 - Capacitor v8 custom Android code: https://capacitorjs.com/docs/v8/android/custom-code
@@ -75,4 +78,4 @@ The web prototype persists only voluntarily supplied profile, ledger, manually e
 - Play Accessibility policy: https://support.google.com/googleplay/android-developer/answer/10964491
 
 ## Tests
-Run `node tests/logic-test.cjs` for the local JavaScript logic and rendered-string checks. Browser interaction suite in `tests/browser-test.cjs` requires Playwright and a working Chromium install; run against the web server at port 8080. Neither browser rendering nor Android/iOS runtime has been validated in this workspace.
+Run `node tests/logic-test.cjs`, `node tests/shift-model.cjs` and `node tests/public-shell-cache.cjs` without network or a database. For the mobile and desktop browser suites, serve `www/` locally, set `TEST_URL` to that origin and provide Playwright plus Chromium (`CHROMIUM_PATH` if installed separately). Run `browser-test.cjs`, `r03-onboarding-browser.cjs`, `local-data-browser.cjs` and `shift-browser.cjs` from `tests/`. These are not substitutes for Android device or iOS runtime tests.
