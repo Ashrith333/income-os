@@ -30,6 +30,34 @@
       certainty:source==='replay'?'fictional':'self-reported'
     };
   }
+  // Only explicitly labelled fields. Unrecognised content is never returned.
+  function parseShared(text){
+    if(typeof text!=='string'||text.length>2000)return {};
+    const fields=new Map([
+      ['platform','platform'],['fare','gross'],['cost','cost'],['pickup','pickup'],['work','duration'],
+      ['wait','wait'],['destination','destination'],['work type','category'],['pay basis','payBasis']
+    ]);
+    const result={},seen=new Set();
+    for(const line of text.split(/\r?\n/)){
+      const at=line.indexOf(':');
+      if(at<1)continue;
+      const field=fields.get(line.slice(0,at).trim().toLowerCase());
+      if(!field)continue;
+      if(seen.has(field)){delete result[field];continue;}
+      seen.add(field);
+      const value=line.slice(at+1).trim();
+      if(['gross','cost','pickup','duration','wait'].includes(field)){
+        if(/^(?:₹\s*)?\d+(?:\.\d{1,2})?$/.test(value)){
+          const v=Number(value.replace(/^₹\s*/,''));if(v<=100000&&!(field==='duration'&&v<1))result[field]=v;
+        }
+      }else if(field==='category'){
+        if(['passenger','cargo','delivery','service'].includes(value.toLowerCase()))result[field]=value.toLowerCase();
+      }else if(field==='payBasis'){
+        if(['before-fees','worker-payout'].includes(value.toLowerCase()))result[field]=value.toLowerCase();
+      }else if(cleaned(value,field==='platform'?60:80))result[field]=value;
+    }
+    return result;
+  }
   function createBook(){
     const known=new Map();
     function ingest(raw,source){
@@ -70,5 +98,5 @@
     }
     return Object.freeze({ingest,snapshot});
   }
-  return Object.freeze({normalize,createBook});
+  return Object.freeze({normalize,parseShared,createBook});
 });

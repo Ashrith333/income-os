@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Newest debug source compiles offline, v2 verified and embedded public shell exact; SHA256 941b9640ffeadf9e11e87422c48145d0d872054817a847a7671fabfab8bc6b8d. Device install, launch and notification smoke remain unverified.",
-      "updated": "2026-12-21T19:07:49.714Z"
+      "note": "Offer-review preview built offline, exact embedded UI/model/cache assets and v2 signature verified; SHA256 e3db0007c43cd9500ea925ec1bf32b347db053b6fdee1a668e1953143a8f9d85. Install, launch and Android notification checks remain unverified.",
+      "updated": "2026-12-21T21:07:30.593Z"
     },
     "R17": {
       "status": "running",
@@ -38,8 +38,8 @@
     },
     "R08": {
       "status": "running",
-      "note": "Local normalized-event book tests pass: source separation, duplicate/correction/conflict ordering, deadline and withdrawal, partial fields unknown. Not yet wired to manual review, paste or replay UI; external adapters still disabled.",
-      "updated": "2026-12-21T20:07:17.130Z"
+      "note": "Manual and explicitly pasted local review, editable partial records, deadline eviction and separate fictional replay pass browser tests; a normalized event book rejects unauthorized sources and handles revisions. Android share-intent handoff and permitted live adapters remain unverified or disabled.",
+      "updated": "2026-12-21T21:07:30.508Z"
     }
   }
 }

@@ -30,11 +30,15 @@
     const platform=required(r.platform,60), gross=number(r.gross,0,100000),
       cost=number(r.cost,0,100000), pickup=number(r.pickup,0,100000),
       duration=number(r.duration,1,100000), wait=number(r.wait,0,100000);
-    if ([platform,gross,cost,pickup,duration,wait].includes(null)) return null;
+    const inputSource=['manual','paste'].includes(r.inputSource)?r.inputSource:null;
+    if (!inputSource&&[platform,gross,cost,pickup,duration,wait].includes(null)) return null;
+    const destination=required(r.destination,80),expiry=localTime(r.validUntil);
     const category=JOBS.includes(r.category)&&r.category!=='any'?r.category:null;
     const onward=number(r.onward,0,1440,true);
     return {id,platform,gross,cost,pickup,duration,wait,demo:r.demo===true,
-      ...(category?{category}:{}),...(onward!==null?{onward}:{})};
+      ...(category?{category}:{}),...(onward!==null?{onward}:{}),
+      ...(inputSource?{inputSource,payBasis:['worker-payout','before-fees'].includes(r.payBasis)?r.payBasis:null,
+        ...(destination?{destination}:{}),...(expiry?{validUntil:expiry}:{})}:{})};
   };
   const entry = (r,id) => {
     const source=required(r.source,75), amount=number(r.amount,1,1000000);

@@ -31,3 +31,7 @@ assert.equal(normalize(make({candidateId:'unsafe id'}),'paste'),null);
 assert.equal(replay.ingest(make({revision:5,eligibility:'ineligible'}),'manual').status,'applied');
 assert.equal(replay.snapshot(10000).rankable.length,0);
 console.log('PASS: simulated/manual event boundaries, corrections, duplicate/conflict ordering, tombstones, expiry, partial data, provider and zero pay');
+const {parseShared}=require('../www/offer-events.js');
+assert.deepEqual(parseShared('Fare: ₹180.50\nPickup: 0\nPlatform: Sample\nPhone: 123\nWork: not sure'),{gross:180.5,pickup:0,platform:'Sample'});
+assert.deepEqual(parseShared('Fare: 1\nFare: 9\nFare: 20\nWait: 5'),{wait:5});
+assert.deepEqual(parseShared('Offer: ₹900 right now; 7 min'),{});

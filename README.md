@@ -32,7 +32,7 @@ See the [52 requirements and dependencies](agent/backlog.json), [32 synthetic de
 
 ## Current prototype · v0.1
 
-The repository currently contains a responsive web prototype and a Capacitor Android scaffold. The ride assistant above is the build plan. Current comparisons use manual or demo offers. The Android notification test counts only the app's own test event. Live third-party feeds, hosted Supabase, Android device validation and a signed release are still pending.
+The repository currently contains a responsive web prototype and a Capacitor Android scaffold. The ride assistant above is the build plan. Current comparisons use manual, explicitly pasted or demo offers. The source label is never live. The Android notification test counts only the app's own test event. Live third-party feeds, hosted Supabase, Android device validation and a signed release are still pending.
 
 The working title and arrow icon are temporary. Preserve CareAhead's navy `#002855`, orange `#F06437` and warm paper `#F7F4F0`.
 
@@ -77,5 +77,8 @@ Open **Compare → Edit shift**. Select an asset and work type, optionally set a
 - NotificationListenerService: https://developer.android.com/reference/android/service/notification/NotificationListenerService
 - Play Accessibility policy: https://support.google.com/googleplay/android-developer/answer/10964491
 
+## Offer review
+Open **Compare → Paste offer details for review** for explicit text with one labelled field per line, for example `Fare: 180`. Edit the extracted fields before saving. Missing payout, costs, travel or pay basis remain unknown and do not rank. User-entered deadlines remove expired offers from ranking; edit the row to correct it. The fictional replay exercises correction, withdrawal and expiry separately from the ledger. Sharing directly to the Android app and platform adapters are not enabled yet.
+
 ## Tests
-Run `node tests/logic-test.cjs`, `node tests/shift-model.cjs` and `node tests/public-shell-cache.cjs` without network or a database. For the mobile and desktop browser suites, serve `www/` locally, set `TEST_URL` to that origin and provide Playwright plus Chromium (`CHROMIUM_PATH` if installed separately). Run `browser-test.cjs`, `r03-onboarding-browser.cjs`, `local-data-browser.cjs` and `shift-browser.cjs` from `tests/`. These are not substitutes for Android device or iOS runtime tests.
+Run `node tests/logic-test.cjs`, `node tests/shift-model.cjs` `node tests/offer-events.cjs`, `node tests/ride-economics.cjs` and `node tests/public-shell-cache.cjs` without network or a database. For the mobile and desktop browser suites, serve `www/` locally, set `TEST_URL` to that origin and provide Playwright plus Chromium (`CHROMIUM_PATH` if installed separately). Run `browser-test.cjs`, `r03-onboarding-browser.cjs`, `local-data-browser.cjs` `shift-browser.cjs` and `offer-review-browser.cjs` from `tests/`. These are not substitutes for Android device or iOS runtime tests.

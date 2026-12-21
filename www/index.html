@@ -15,6 +15,7 @@
 <body>
 <div class="shell"><aside class="sidebar"><div class="brand" id="brand"></div><nav class="nav" id="nav"></nav><div class="aside-bottom"><strong>Private by default</strong><br>Profile and earnings are stored on this device. No live platform connection in this prototype.</div></aside><main class="main"><div class="mobile-brand" id="mobileBrand"></div><div id="content"></div></main></div><nav class="mobile-nav" id="mobileNav"></nav><div class="toast hide" id="toast" role="status"></div>
 <script src="./core.js"></script>
+<script src="./offer-events.js"></script>
 <script>
 'use strict';
 const ICONS={logo:'<path d="M4 16 10 10l4 4 6-8M15 6h5v5"/>',today:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>',discover:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',compare:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>',earn:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-4 5h2"/>',agent:'<rect x="5" y="6" width="14" height="14" rx="4"/><path d="M12 3v3M9 12h.01M15 12h.01M9 16h6"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>'};
@@ -191,17 +192,105 @@ function shift(){
     field('rangeKm','Remaining range (km, optional)','number',s.cost.rangeKm,'min="0" max="2000" step="0.1"')+
     '</div><p class="field-help">Blank costs are unknown. Cost and range settings are saved for planning; manual offers still use the total cost you enter. Before an appointment, enter onward travel for each offer.</p><div class="button-row"><button class="action" type="submit">Save shift</button><button type="button" class="secondary" id="pauseShift">Pause recommendations</button>'+action('compare','Back to Compare',true).replace('<button ','<button type="button" ')+'</div></form></div>';
 }
+let draftOffer=null,editingOffer=null,replayStep=0,expiryTimer;
+const offerInput=(n,l,kind,value,attrs='')=>'<div class="field"><label for="'+n+'">'+l+'</label><input id="'+n+'" name="'+n+'" type="'+kind+'" value="'+esc(value??'')+'" '+attrs+'></div>';
+const offerNumeric=[['gross','Quoted pay (₹)','0'],['cost','Costs not yet deducted (₹)','0'],['pickup','Pickup / travel (min)','0'],['duration','Work time (min)','1'],['wait','Expected unpaid wait (min)','0']];
+const offerMissing={payPaise:'pay',remainingCostPaise:'remaining cost',pickupMin:'pickup time',workMin:'work time',unpaidMin:'wait time',provider:'platform',payBasis:'pay basis'};
+const sourceText=o=>o.demo?'Demo':o.inputSource==='paste'?'Pasted / self-reported':'Manual / self-reported';
 function checkedOffers(){
-  const s=shiftState(),now=Date.now();
-  if(s.mode!=='available')return {s,offers:[],excluded:[]};
-  const checked=state.offers.map(o=>({o,...IncomeCore.checkShift(s,o,now)}));
-  return {s,offers:checked.filter(x=>x.state==='fits').map(x=>x.o).sort((a,b)=>score(b)-score(a)),excluded:checked.filter(x=>x.state!=='fits')};
+  const s=shiftState(),now=Date.now(),offers=[],excluded=[];
+  if(s.mode!=='available')return {s,offers,excluded};
+  const book=IncomeOfferEvents.createBook(),lookup=new Map();
+  state.offers.forEach((o,i)=>{
+    const candidateId=String(i+1),source=o.inputSource==='paste'?'paste':'manual';
+    const expiresAt=IncomeCore.istMs(o.validUntil);
+    if(expiresAt!==null&&expiresAt<=now){excluded.push({o,reason:'Expired at your stated time'});return}
+    const paise=v=>v===null?null:Math.round(v*100);
+    lookup.set(candidateId,o);
+    book.ingest({candidateId,revision:1,kind:'upsert',eventTime:now,expiresAt,
+      payPaise:paise(o.gross),remainingCostPaise:paise(o.cost),payBasis:o.inputSource?o.payBasis:'before-fees',
+      pickupMin:o.pickup,workMin:o.duration,unpaidMin:o.wait,provider:o.platform,category:o.category,
+      destination:o.destination},source);
+  });
+  const active=book.snapshot(now);
+  for(const {event,missing} of active.needsDetails)excluded.push({
+    o:lookup.get(event.candidateId),reason:'Needs details: '+missing.map(k=>offerMissing[k]??k).join(', ')
+  });
+  for(const event of active.rankable){
+    const o=lookup.get(event.candidateId),check=IncomeCore.checkShift(s,o,now);
+    if(check.state==='fits')offers.push(o);else excluded.push({o,reason:check.reason});
+  }
+  offers.sort((a,b)=>score(b)-score(a));
+  return {s,offers,excluded};
 }
 function shiftStatus(s){
   return '<div class="card row" id="shiftControls"><div><div class="small-label">Shift status</div><strong>'+shiftLabels[s.mode]+'</strong></div><div class="button-row">'+action('shift','Edit shift',true)+(s.mode==='available'?'<button class="secondary" id="pauseShift">Pause recommendations</button>':'')+'</div></div>';
 }
-function compare(){const {s,offers,excluded}=checkedOffers();return head('Compare offers','Choose using estimated net income and total time.')+shiftStatus(s)+(s.mode!=='available'?'<div class="note" role="status">Recommendations are off while your shift is '+shiftLabels[s.mode].toLowerCase()+'. <button class="link-btn" data-nav="shift">Change shift availability</button></div>':'<div class="note warning">Manual comparison only. No gig platforms are connected. Example offers are fictional and never count as earnings.</div><div class="card"><div class="row"><h3 style="margin:0">Add an offer</h3><button class="link-btn" id="demoOffers">Load examples</button></div><form id="offerForm"><div class="field" style="margin:14px 0"><label for="platform">Platform or service</label><input id="platform" name="platform" maxlength="60" required placeholder="e.g. AC repair or a ride"></div><div class="formgrid">'+[['gross','Gross pay (₹)','180'],['cost','Estimated costs (₹)','30'],['pickup','Pickup / travel (min)','5'],['duration','Work time (min)','20'],['wait','Expected idle time (min)','5']].map(([n,l,ph])=>'<div class="field"><label for="'+n+'">'+l+'</label><input id="'+n+'" name="'+n+'" type="number" min="'+(n==='duration'?1:0)+'" max="100000" step="1" required placeholder="'+ph+'"></div>').join('')+'<div class="field"><label for="category">Work type (optional)</label><select name="category" id="category">'+htmlOptions(IncomeCore.JOBS,['Not specified',...shiftJobLabels.slice(1)],'any')+'</select></div><div class="field"><label for="onward">Travel to next appointment (min)</label><input id="onward" name="onward" type="number" min="0" max="1440" step="1" placeholder="Leave blank if unknown"></div></div><div class="button-row"><button class="action" type="submit">Compare this offer</button></div></form></div><div class="section-head"><h2>Ranked offers</h2>'+(state.offers.length?'<button class="link-btn" id="clearOffers">Clear all</button>':'')+'</div><div class="list">'+(offers.length?offers.map((o,i)=>'<article class="card offer '+(i===0&&score(o)>=0?'best':'')+'"><div class="row"><span class="tag '+(i===0&&score(o)>=0?'green':'')+'">'+(i===0?(score(o)<0?'Highest rate, still at a loss':'Highest estimated net/hour'):'Rank '+(i+1))+'</span><button class="link-btn" data-remove-offer="'+esc(o.id)+'">Remove</button></div><h3>'+esc(o.platform)+(o.demo?' · Demo':'')+'</h3><div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(score(o)<0?'money-negative':'money-positive')+'">'+money(score(o))+'</div><p class="field-help">'+eligibleRideFloor(o,s)+'</p></div><p>'+(num(o.pickup)+num(o.duration)+num(o.wait))+' min total</p></div><div class="metrics"><div><span class="small-label">Gross</span><strong>'+money(o.gross)+'</strong></div><div><span class="small-label">Cost</span><strong>'+money(o.cost)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(o.gross-o.cost)+'</strong></div></div></article>').join(''):'<div class="card empty">'+(state.offers.length?'No saved offer fits these shift settings.':'Add an offer to estimate your take-home per hour.')+'</div>')+'</div>'+
-  (excluded.length?'<div class="section-head"><h2>Not ranked</h2></div><div class="list">'+excluded.map(({o,reason})=>'<div class="card row"><div><strong>'+esc(o.platform)+'</strong><p class="sub">'+esc(reason)+'</p></div><button class="link-btn" data-remove-offer="'+esc(o.id)+'">Remove</button></div>').join('')+'</div>':''))}
+function offerReview(){
+  const o=draftOffer??{};
+  return '<div class="card"><div class="row"><h3 style="margin:0">'+(editingOffer?'Edit offer':'Add an offer')+'</h3><button class="link-btn" id="demoOffers">Load examples</button></div>'+
+    '<details id="pasteDetails"><summary>Paste offer details for review</summary><form id="pasteOfferForm">'+
+    '<div class="field"><label for="pasteOfferText">Use one field per line, such as Fare: 180</label><textarea id="pasteOfferText" name="text" rows="4" maxlength="2000" placeholder="Platform: Example&#10;Fare: 180&#10;Pickup: 5"></textarea></div>'+
+    '<p class="field-help">Supported fields: platform, fare, cost, pickup, work, wait, destination, work type and pay basis. Remove names, phone numbers, addresses and codes before pasting. Raw text is not saved.</p>'+
+    '<button class="secondary" type="submit">Review pasted details</button></form></details>'+
+    (o.inputSource==='paste'?'<p class="note" role="status">Review pasted details below. Blanks stay unknown. Nothing has been sent or linked.</p>':'')+
+    '<form id="offerForm"><div class="formgrid">'+offerInput('platform','Platform or service','text',o.platform,'maxlength="60"')+
+    '<div class="field"><label for="payBasis">Pay basis</label><select name="payBasis" id="payBasis">'+htmlOptions(['before-fees','worker-payout','unknown'],['Before fees','Payout after included fees','Not specified'],o.payBasis??(o.inputSource?'unknown':'before-fees'))+'</select></div>'+
+    offerNumeric.map(([n,l,minimum])=>offerInput(n,l,'number',o[n], 'min="'+minimum+'" max="100000" step="'+(['gross','cost'].includes(n)?'0.01':'1')+'"')).join('')+
+    '<div class="field"><label for="category">Work type (optional)</label><select name="category" id="category">'+htmlOptions(IncomeCore.JOBS,['Not specified',...shiftJobLabels.slice(1)],o.category??'any')+'</select></div>'+
+    offerInput('onward','Travel to next appointment (min)','number',o.onward,'min="0" max="1440" step="1"')+
+    offerInput('destination','Drop area (optional)','text',o.destination,'maxlength="80"')+
+    offerInput('validUntil','Valid until (India time, optional)','datetime-local',o.validUntil)+
+    '</div><div class="button-row"><button class="action" type="submit">Compare this offer</button>'+
+    (draftOffer?'<button class="link-btn" type="button" id="cancelOfferEdit">Cancel review</button>':'')+'</div></form></div>';
+}
+function replayView(){
+  const b=IncomeOfferEvents.createBook();
+  const base={candidateId:'example',revision:1,eventTime:1000,expiresAt:4000,kind:'upsert',provider:'Fictional ride',
+    payPaise:18000,remainingCostPaise:3000,pickupMin:5,workMin:20,unpaidMin:5,payBasis:'worker-payout'};
+  if(replayStep)b.ingest(base,'replay');
+  if(replayStep>=2){b.ingest({...base,revision:2,payPaise:20000},'replay');b.ingest(base,'replay')}
+  if(replayStep===3)b.ingest({...base,revision:3,kind:'withdraw'},'replay');
+  const {rankable}=b.snapshot(replayStep===4?4000:2000);
+  const label=['Not running','New offer','Updated pay (older update ignored)','Offer withdrawn','Offer expired'][replayStep];
+  return '<div class="card"><h3>Fictional offer replay</h3><p>This demo never enters your saved offers or earnings.</p><p role="status"><strong>'+label+'</strong>'+
+    (replayStep?rankable.length?' · '+money(rankable[0].payPaise/100)+' fictional pay':' · No active replay offers':'')+'</p>'+
+    '<button class="secondary" id="stepReplay">'+(replayStep?'Next replay step':'Start replay')+'</button></div>';
+}
+function compare(){
+  const s=shiftState();
+  const top=head('Compare offers','Choose using estimated net income and total time.')+shiftStatus(s);
+  if(s.mode!=='available')return top+'<div class="note" role="status">Recommendations are off while your shift is '+shiftLabels[s.mode].toLowerCase()+'. <button class="link-btn" data-nav="shift">Change shift availability</button></div>';
+  return top+'<div class="note warning">Estimates only. No gig platforms are connected. Fictional offers never count as earnings.</div>'+offerReview()+'<section id="offerResults">'+offerResults()+'</section>'+replayView();
+}
+function offerResults(){
+  const {s,offers,excluded}=checkedOffers();
+  const controls=o=>(o.demo?'':'<button class="link-btn" data-edit-offer="'+esc(o.id)+'">Edit</button>')+'<button class="link-btn" data-remove-offer="'+esc(o.id)+'">Remove</button>';
+  return '<div class="section-head"><h2>Ranked offers</h2><div class="button-row"><button class="link-btn" id="refreshOffers">Refresh</button>'+
+    (state.offers.length?'<button class="link-btn" id="clearOffers">Clear all</button>':'')+'</div></div><div class="list">'+
+    (offers.length?offers.map((o,i)=>'<article class="card offer '+(i===0&&score(o)>=0?'best':'')+'"><div class="row"><span class="tag '+(i===0&&score(o)>=0?'green':'')+'">'+
+    (i===0?(score(o)<0?'Highest rate, still at a loss':'Highest estimated net/hour'):'Rank '+(i+1))+'</span><div>'+controls(o)+'</div></div>'+
+    '<h3>'+esc(o.platform)+(o.demo?' · Demo':'')+'</h3><p class="field-help">'+sourceText(o)+(o.destination?' · '+esc(o.destination):'')+'</p>'+
+    '<div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(score(o)<0?'money-negative':'money-positive')+'">'+money(score(o))+'</div><p class="field-help">'+eligibleRideFloor(o,s)+'</p></div><p>'+(o.pickup+o.duration+o.wait)+' min total</p></div>'+
+    '<div class="metrics"><div><span class="small-label">Quoted pay</span><strong>'+money(o.gross)+'</strong></div><div><span class="small-label">Remaining costs</span><strong>'+money(o.cost)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(o.gross-o.cost)+'</strong></div></div></article>').join(''):
+    '<div class="card empty">'+(state.offers.length?'No saved offer fits these shift settings.':'Add an offer to estimate your take-home per hour.')+'</div>')+'</div>'+
+    (excluded.length?'<div class="section-head"><h2>Not ranked</h2></div><div class="list">'+excluded.map(({o,reason})=>'<div class="card row"><div><strong>'+esc(o.platform??'Unnamed offer')+'</strong><p class="sub">'+esc(reason)+'</p></div><div>'+controls(o)+'</div></div>').join('')+'</div>':'');
+}
+function scheduleOfferExpiry(){
+  clearTimeout(expiryTimer);
+  if(page!=='compare'||shiftState().mode!=='available')return;
+  const now=Date.now();
+  const nearest=state.offers.reduce((at,o)=>{
+    const candidate=IncomeCore.istMs(o.validUntil);
+    return candidate!==null&&candidate>now?Math.min(at,candidate):at;
+  },Infinity);
+  if(Number.isFinite(nearest))expiryTimer=setTimeout(updateOfferResults,Math.min(2147483647,nearest-now+20));
+}
+function updateOfferResults(){
+  const holder=document.getElementById('offerResults');
+  if(page==='compare'&&holder&&shiftState().mode==='available')holder.innerHTML=offerResults();
+  scheduleOfferExpiry();
+}
 function earn(){let es=state.ledger.filter(x=>x.date===day()),ins=es.filter(x=>x.kind==='Income').reduce((s,x)=>s+x.amount,0),out=es.filter(x=>x.kind==='Expense').reduce((s,x)=>s+x.amount,0);return head('Your earnings','Track actual cash, payouts and work expenses.')+'<div class="grid cards3"><div class="card"><div class="small-label">Today’s income</div><div class="stat">'+money(ins)+'</div></div><div class="card"><div class="small-label">Today’s costs</div><div class="stat">'+money(out)+'</div></div><div class="card"><div class="small-label">Today’s net</div><div class="stat money-positive">'+money(ins-out)+'</div></div></div><div class="section-head"><h2>Add a transaction</h2></div><div class="card"><form id="ledgerForm"><div class="formgrid"><div class="field"><label for="kind">Type</label><select id="kind" name="kind"><option>Income</option><option>Expense</option></select></div><div class="field"><label for="amount">Amount (₹)</label><input id="amount" name="amount" type="number" min="1" max="1000000" required></div><div class="field"><label for="source">Source or expense</label><input id="source" name="source" placeholder="e.g. cash ride, fuel" maxlength="75" required></div><div class="field"><label for="date">Date</label><input id="date" type="date" name="date" value="'+day()+'" required></div></div><div class="button-row"><button class="action" type="submit">Save transaction</button></div></form></div><div class="section-head"><h2>Transaction history</h2><button class="link-btn" id="exportLedger">Export CSV</button></div><div class="card">'+(state.ledger.length?[...state.ledger].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="item row"><div><div class="row-title">'+esc(x.source)+'</div><p class="sub">'+esc(x.date)+' · Self-reported</p></div><div style="text-align:right"><strong class="'+(x.kind==='Income'?'money-positive':'money-negative')+'">'+(x.kind==='Income'?'+':'−')+money(x.amount)+'</strong><br><button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>'}
 function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
 function nativeAgent(){return !!window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'&&window.Capacitor?.Plugins?.IncomeAgent}
@@ -213,18 +302,23 @@ function render(){
   const warning=recoveries.length?'<div class="note warning" role="status">Some older data needed repair. Valid records are still available. <button class="link-btn" id="downloadRecovery">Download original local data</button></div>':'';
   const unavailable=storageUnavailable?'<div class="note warning" role="status">This device could not save or read local data. Export your current session from Profile before closing.</div>':'';
   document.getElementById('content').innerHTML=warning+unavailable+views[page]();
+  scheduleOfferExpiry();
 }
 document.getElementById('brand').innerHTML='<span class="logo">'+svg('logo')+'</span><span>Income OS<small>Personal earning assistant</small></span>';document.getElementById('mobileBrand').innerHTML='<span class="logo">'+svg('logo')+'</span>Income OS';
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.nav){go(d.nav);return}if(d.filter){state.filter=d.filter;save();go('discover');return}if(d.save){state.saved=state.saved.includes(d.save)?state.saved.filter(x=>x!==d.save):[...state.saved,d.save];save();render();return}if(d.removeOffer){state.offers=state.offers.filter(x=>x.id!==d.removeOffer);save();render();return}if(d.deleteEntry){state.ledger=state.ledger.filter(x=>x.id!==d.deleteEntry);save();render();toast('Transaction removed');return}
+if(d.editOffer){const row=state.offers.find(o=>o.id===d.editOffer&&!o.demo);if(row){editingOffer=row.id;draftOffer={...row};render();document.getElementById('platform').focus();}return}
+if(b.id==='cancelOfferEdit'){draftOffer=null;editingOffer=null;render();return}
+if(b.id==='refreshOffers'){updateOfferResults();return}
+if(b.id==='stepReplay'){replayStep=(replayStep+1)%5;render();document.getElementById('stepReplay').focus();return}
 if(b.id==='pauseShift'){state.shift={...shiftState(),mode:'paused'};save();render();return}
 if(b.id==='demoOffers'){state.offers=[...state.offers.filter(x=>!x.demo),...demo.map(x=>({...x,id:id(),demo:true}))];save();render();toast('Fictional offers loaded');}
-if(b.id==='clearOffers'){state.offers=[];save();render()}
+if(b.id==='clearOffers'){state.offers=[];draftOffer=null;editingOffer=null;save();render()}
 if(b.id==='exportLedger'){const csvCell=v=>'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';const csv=['Date,Type,Source,Amount,Evidence',...state.ledger.map(x=>[x.date,x.kind,x.source,x.amount,'Self-reported'].map(csvCell).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='income-os-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 if(b.id==='exportLocal')downloadLocal('income-os-local-data.json','application/json',JSON.stringify(state,null,2));
 if(b.id==='downloadRecovery'&&recoveries.length)downloadLocal('income-os-original-data.json','application/json',JSON.stringify({originalSnapshots:recoveries},null,2));
 if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved opportunities, offers, ledger and recovery data? Downloads you already saved will not be erased.')){
   try{localStorage.removeItem(key);localStorage.removeItem(recoveryKey)}catch{toast('Could not erase all local data on this device.');return}
-  state=structuredClone(DEFAULT);recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
+  state=structuredClone(DEFAULT);draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
   try{await nativeAgent()?.setEnabled({enabled:false})}catch{go('today');toast('Local records erased. Turn off Android notification access in Settings.');return}
   go('today');toast('Local data cleared');
 }
@@ -239,22 +333,30 @@ document.addEventListener('change',async e=>{if(e.target.id==='pilotLanguage'){s
     }catch(err){agentError=String(err.message||err);render()}
   }
 }});
-document.addEventListener('submit',e=>{const form=e.target;if(!['offerForm','ledgerForm','profileForm','pilotAgeForm','pilotPlatformsForm','shiftForm'].includes(form.id))return;e.preventDefault();let d=Object.fromEntries(new FormData(form));if(form.id==='pilotAgeForm'){if(d.adult!=='yes'){toast(pilotCopy().selfCheck);return}state.onboarding.adult=true;save();render();document.getElementById('pilotRole').focus();return}if(form.id==='pilotPlatformsForm'){if(savePilotRole(d,e.submitter?.value==='none')){save();render();toast(pilotCopy().saved)}return}if(form.id==='shiftForm'){
+document.addEventListener('submit',e=>{const form=e.target;if(!['offerForm','ledgerForm','profileForm','pilotAgeForm','pilotPlatformsForm','shiftForm','pasteOfferForm'].includes(form.id))return;e.preventDefault();let d=Object.fromEntries(new FormData(form));if(form.id==='pilotAgeForm'){if(d.adult!=='yes'){toast(pilotCopy().selfCheck);return}state.onboarding.adult=true;save();render();document.getElementById('pilotRole').focus();return}if(form.id==='pilotPlatformsForm'){if(savePilotRole(d,e.submitter?.value==='none')){save();render();toast(pilotCopy().saved)}return}if(form.id==='pasteOfferForm'){
+  const parsed=IncomeOfferEvents.parseShared(d.text);
+  if(!Object.keys(parsed).length){toast('No supported offer fields found. Enter the details manually.');return;}
+  draftOffer={...parsed,inputSource:'paste'};editingOffer=null;render();document.getElementById('platform').focus();return;
+}
+if(form.id==='shiftForm'){
   state.shift=IncomeCore.normalizeShift({...d,cost:{energy:d.energy,energyPerKm:d.energyPerKm,maintenancePerKm:d.maintenancePerKm,rangeKm:d.rangeKm}});
   if(save())toast('Shift saved on this device.');
   go('compare');return;
 }
 let row;
 if(form.id==='offerForm'){
-  row=IncomeCore.offer(d,id());if(!row){toast('Check the offer details and try again.');return}
-  state.offers.push(row);
+  const inputSource=draftOffer?.inputSource==='paste'?'paste':'manual';
+  row=IncomeCore.offer({...d,payBasis:d.payBasis??'before-fees',inputSource},editingOffer??id());
+  if(!row||[row.platform,row.gross,row.cost,row.pickup,row.duration,row.wait].every(v=>v===null)){toast('Enter at least one offer detail.');return}
+  if(editingOffer)state.offers=state.offers.map(o=>o.id===editingOffer?row:o);else state.offers.push(row);
+  draftOffer=null;editingOffer=null;
 }else if(form.id==='ledgerForm'){
   row=IncomeCore.entry(d,id());if(!row){toast('Check the transaction and date, then try again.');return}
   state.ledger.push(row);
 }else{state.profile=IncomeCore.normalizeProfile(d);}
 if(save())toast(form.id==='offerForm'?'Offer added':form.id==='ledgerForm'?'Transaction saved':'Profile saved');
 render()});
-window.addEventListener('focus',()=>{if(page==='agent')refreshAgent()});render();
+window.addEventListener('focus',()=>{if(page==='agent')refreshAgent();if(page==='compare')updateOfferResults()});render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.Capacitor?.isNativePlatform?.()){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script>
 </body>
