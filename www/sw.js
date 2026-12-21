@@ -1,8 +1,8 @@
 'use strict';
 const prefix = 'income-os-public-shell:' + self.registration.scope + ':';
-const cacheName = prefix + '3';
+const cacheName = prefix + '4';
 const legacy = new Set(['income-os-shell-v1', 'income-os-shell-v2']);
-const publicUrls = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png']
+const publicUrls = ['./', './index.html', './core.js', './manifest.webmanifest', './icon-192.png', './icon-512.png']
   .map(path => new URL(path, self.registration.scope).href);
 self.addEventListener('install', event => event.waitUntil((async () => {
   const files = await Promise.all(publicUrls.map(async url => {

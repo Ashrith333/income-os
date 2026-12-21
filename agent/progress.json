@@ -23,8 +23,8 @@
     },
     "R06": {
       "status": "running",
-      "note": "Public shell cache narrowed to exact static files; guest migration/portable logic still pending.",
-      "updated": "2026-12-21T18:43:16.776Z"
+      "note": "Portable offer/profile/ledger validation, on-device legacy recovery and JSON export/erase passed mobile Chromium; signed APK rebuilt. Consent versioning and work-state/cost models pending.",
+      "updated": "2026-12-21T19:06:19.418Z"
     },
     "R04": {
       "status": "running",
