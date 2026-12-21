@@ -1,0 +1,571 @@
+{
+  "version": 1,
+  "baseline": "7c06fa647a2df03b7b68d13ed2688691cc8ba981",
+  "items": [
+    {
+      "id": "R01",
+      "priority": "P0",
+      "title": "Reproducible baseline",
+      "dependsOn": [],
+      "build": "Keep the existing app and palette. Lock dependencies, document the base commit, run regression checks, exclude secrets and fix root-only exclusions for generated folders. Add a secret-free build workflow if authorized.",
+      "accept": "Clean install, Node tests and manifest validation pass. New files under native/android are tracked. Running native sync twice preserves custom source. A checkpoint can be pulled by another session."
+    },
+    {
+      "id": "R02",
+      "priority": "P0",
+      "title": "First Android build",
+      "dependsOn": [
+        "R01"
+      ],
+      "build": "Compile the existing Capacitor shell early on an SDK-capable host or private CI. Keep the self-test in an internal build. Fix plugin registration, bridge and runtime permission behavior. Add a private build artifact with checksum and commit.",
+      "accept": "Record debug APK, signature verification and build log. Launch on an emulator or test phone. Enable the synthetic test, increment once, disable and check zero. Distinguish device and emulator results."
+    },
+    {
+      "id": "R03",
+      "priority": "P0",
+      "title": "Choose existing platforms",
+      "dependsOn": [
+        "R01"
+      ],
+      "build": "Start as guest. Ask which services the driver is already approved on, plus role, vehicle, locality and platform-specific state. Include Uber, Ola, Rapido, Namma Yatri, Swiggy, Zomato, Porter and Other as selectable candidates. Allow several and “none yet”. Include an adult self-attestation before work onboarding and let users leave setup with zero permissions. Keep the initial pilot copy usable in Kannada and English.",
+      "accept": "Save and restore selections by role. Registered, pending verification, currently online, readable and permitted are separate fields. Show actual source capability. Selecting a logo cannot connect an account. “None” reaches a basic guide now and R18 later."
+    },
+    {
+      "id": "R04",
+      "priority": "P0",
+      "title": "Permission and event test harness",
+      "dependsOn": [
+        "R01"
+      ],
+      "build": "Retain the self-test. Add a controlled second test package or emulator fixture, sanitized fake offer stream, ambient-noise fixtures, per-source enablement, explicit shift start, pause, end, revocation and a visible monitoring indicator. Explain device scope at the point of use.",
+      "accept": "Reject every off-list package before content access. Disabling or ending a shift stops processing immediately, clears candidates and works even when OS access remains granted. No raw event content, customer, OTP, identity or unrelated notification enters storage or logs."
+    },
+    {
+      "id": "R05",
+      "priority": "P0",
+      "title": "Verify real-world coverage early",
+      "dependsOn": [
+        "R02",
+        "R04"
+      ],
+      "build": "Start with the two apps most often used together by the pilot cohort. Obtain valid authority for a supervised test before processing any real app. Record per-source coverage, field completeness, decision time and overlapping usable offers using the protocol in section 5.",
+      "accept": "A dated matrix records tested versions, consented devices, denominators, results and blockers. A verified negative result is useful. A synthetic run never qualifies as field evidence. If permission or devices are missing, mark this item blocked and continue on fixtures."
+    },
+    {
+      "id": "R06",
+      "priority": "P0",
+      "title": "Portable logic and local data",
+      "dependsOn": [
+        "R01"
+      ],
+      "build": "Extract validated offer, vehicle, cost and work-state models from the HTML. Preserve the guest ledger and settings across upgrades. Restrict the service worker to versioned public shell assets and clear only its own stale caches. Add local privacy controls, deletion, export and consent versioning before collecting pilot data. Keep usage measurements local unless separately authorized.",
+      "accept": "Migration from populated and malformed v0.1 states causes no silent loss or duplicates. Account, signed URL, API and private responses never enter the shell cache. Ranking tests run without a model, network or database."
+    },
+    {
+      "id": "R07",
+      "priority": "P0",
+      "title": "Vehicle, target and availability",
+      "dependsOn": [
+        "R03",
+        "R06"
+      ],
+      "build": "Let the driver switch active vehicle, job type, tools, energy, fuel or EV cost, maintenance, desired net/hour, preferred direction, maximum pickup and shift end. Include a next fixed appointment, availability, explicit busy, rest and driving states. Require only inputs needed for the active decision. Start with manual inputs, an optional foreground routing adapter, precise estimates only when supported and a typed-area fallback. A GPS grant is never required for manual comparison.",
+      "accept": "A passenger auto cannot receive cargo-only work. Existing commitments block conflicts across midnight. An empty energy estimate stays unknown. The app remains usable without GPS or an income target. Stop or pause is always available."
+    },
+    {
+      "id": "R08",
+      "priority": "P0",
+      "title": "Normalize and compare all current offers",
+      "dependsOn": [
+        "R06"
+      ],
+      "build": "Accept permitted adapter events, explicit text sharing, paste, manual entry and a labeled replay. Normalize source, time, pay basis, pickup, trip, destination, costs, eligibility, deadline and certainty. Show editable review where input needs correction. Keep the latest event per candidate.",
+      "accept": "Replays, corrections, deadlines, withdrawals and out-of-order messages produce the right active set. No source, travel time or fare is invented. A manually typed or demo offer never appears live. Filtering a partial record explains why it cannot compete."
+    },
+    {
+      "id": "R09",
+      "priority": "P0",
+      "title": "Calculate the value of one ride",
+      "dependsOn": [
+        "R07",
+        "R08"
+      ],
+      "build": "Compute incremental net, unpaid pickup, net per total km, effective net/hour and target gap from stated inputs. Include tolls, remaining fees, fuel or charging, maintenance and only assured incremental bonuses. Show cost assumptions and unknowns.",
+      "accept": "All numeric fixtures in section 5 pass, including zero denominators and loss-making work. A daily subscription already paid is counted once in shift economics. A single valid offer returns a useful comparison against the user's floor even when no other offer arrives."
+    },
+    {
+      "id": "R10",
+      "priority": "P0",
+      "title": "Best current option and fallback",
+      "dependsOn": [
+        "R09"
+      ],
+      "build": "Across eligible, selected sources show one recommendation, its main reason, amount kept, total time, effective rate, freshness and runner-up. When only one arrives show whether it meets the user's target. If none works explain why. Use the actual active set instead of waiting for every platform.",
+      "accept": "The lower fare can win. A stale or withdrawn best offer disappears immediately. Missing required fields produce “needs details”. A late change recomputes the result. No payment from a partner influences order and no automatic accept or decline occurs."
+    },
+    {
+      "id": "R11",
+      "priority": "P0",
+      "title": "Android offer feed and glanceable result",
+      "dependsOn": [
+        "R04",
+        "R10"
+      ],
+      "build": "Wire validated local input to the shared decision engine through a native adapter. Build one short in-app result and optional notification or home-screen widget for safe, stationary review. Show coverage and freshness by selected source. Provide user-directed handoff to the original app only where tested. Provide an immediate source kill switch and one-tap pause. Keep platform-independent scoring identical across native and web paths with golden fixtures. Implement a separate versioned parser for each permitted source using sanitized examples of known fields. Keep it disabled until its gate passes. If no source is approved, deliver the adapter contract and replay. Record live integrations as blocked.",
+      "accept": "A fixture reaches the decision output with the web view backgrounded on a supported device. A foreground-only implementation remains partial. Test background delivery, denied alerts, locks, disconnects and restarts. Untested sources stay off. Real use requires R05 evidence and G2 for each source. Manual input stays available."
+    },
+    {
+      "id": "R12",
+      "priority": "P0",
+      "title": "Value at the destination",
+      "dependsOn": [
+        "R10"
+      ],
+      "build": "For each current candidate, show what could follow at its drop area and approximate arrival time. Separate a confirmed job, a currently available timed offer, historical wait and insufficient data. Begin with the driver's own consented local observations and entered commitments. Display sample size, age and uncertainty.",
+      "accept": "A new driver sees “destination history unavailable” and still gets a current-ride result. A destination with longer likely wait can reduce the effective rate. A historical pattern is never shown as a reserved pickup. No double-counted wait or speculative earnings."
+    },
+    {
+      "id": "R13",
+      "priority": "P0",
+      "title": "Two-trip matching and route feasibility",
+      "dependsOn": [
+        "R12"
+      ],
+      "build": "Pair a current trip A with an actual compatible B near its drop. Check conservative arrival, unloading, travel to pickup, earliest/latest pickup, decision deadline, vehicle, energy, capacity, source rules and next commitment. Show empty km, extra wait, combined net, combined effective rate and a separate A-only result.",
+      "accept": "Run every paired-trip case in section 5. At the boundary arrival is feasible. One minute late fails. An ordinary instant B that expires during A cannot be counted. A weaker pair is not promoted merely for having two fares. No simultaneous passenger or cargo service."
+    },
+    {
+      "id": "R14",
+      "priority": "P0",
+      "title": "Recheck at drop-off",
+      "dependsOn": [
+        "R11",
+        "R13"
+      ],
+      "build": "Keep one shift state. Lock the active commitment, defer prompts in motion, monitor permitted updates locally and invalidate a delayed or cancelled link. After confirmed completion and safe availability, recheck actual time, location, B validity and fresh alternatives before handoff.",
+      "accept": "An expired B vanishes even if it once fit. Delayed drop-off causes recomputation. A better valid option can replace an unconfirmed suggestion. A confirmed booking stays protected. Restarting cannot clear a commitment or accept a second job."
+    },
+    {
+      "id": "R15",
+      "priority": "P0",
+      "title": "Shift recap and proof of value",
+      "dependsOn": [
+        "R06",
+        "R09"
+      ],
+      "build": "Record actual ride revenue, cash, UPI, expected payouts, tips, expenses, payment time, empty km, wait and shift duration with quick correction. Preserve the existing ledger and export. Close a shift with actual net/hour, cash available, unresolved costs and observed destination waits. Allow local export and deletion. When enabled by the worker, link coarse drop outcomes to R12 on the device, with an option to forget them. Suppress estimates from tiny samples.",
+      "accept": "₹500 earned less ₹100 expense gives ₹400 net. A later payout does not count twice. Unaccepted offers and estimated savings never enter earnings. Simultaneous online apps do not double-count time. A local deletion also clears related history and scheduled actions."
+    },
+    {
+      "id": "R16",
+      "priority": "P0",
+      "title": "Private driver demo and evidence",
+      "dependsOn": [
+        "R02",
+        "R14",
+        "R15"
+      ],
+      "build": "Integrate the driver journey end to end. Provide private debug APK, responsive web fallback, synthetic replay, worker-facing disclosure, support path and launch notes. Keep live-source eligibility separate from engineering readiness. Instrument local counts for the pilot questions in section 8.",
+      "accept": "All three driver scenarios pass at the appropriate level. Demonstrate permission denied, offline restart, one offer, overlapping offers, uncertain destination, pair accepted by the feasibility rules, cancellation and removal. Include device/OS, commit, logs with test data, known limitations and source coverage. Label internal replay clearly."
+    },
+    {
+      "id": "R17",
+      "priority": "P0",
+      "title": "Supabase development foundation",
+      "dependsOn": [
+        "R01"
+      ],
+      "build": "Run this alongside the Android work. Create checked-in migrations, ownership policies, constraints, indexes, synthetic seeds and tests for profiles, registrations, vehicles, shifts, ledger and consent. Add later tables with their features. A private pilot can remain device-only until sync is approved.",
+      "accept": "An empty local database rebuilds from Git. Tests deny cross-user access to each sensitive operation, forged ownership and role escalation. The app launches and ranks offline without Supabase credentials. Hosted deployment is reported separately."
+    },
+    {
+      "id": "R18",
+      "priority": "P1",
+      "title": "What else can I earn from?",
+      "dependsOn": [
+        "R03",
+        "R06"
+      ],
+      "build": "Show an “Unlock more work” list after setup, on the no-platform path and after a shift. Compare the worker's approved sources, skills, vehicle, documents, hours, budget and area with each verified path. Group into ready now, needs signup, needs a licence or document, needs a vehicle or tool, needs training, unavailable and unknown. Cover immediate, fixed-shift, local service and no-asset pathways. Distinguish missing credentials from missing resources.",
+      "accept": "For each path show exactly what is missing, cost if known, time to activation and first payout if known, and an official next step. Personal status and opportunity readiness are distinct. No platform is portrayed as accepting applicants solely because it has a website."
+    },
+    {
+      "id": "R19",
+      "priority": "P1",
+      "title": "Bengaluru eligibility directory",
+      "dependsOn": [
+        "R18"
+      ],
+      "build": "Maintain city, provider, role and vehicle-specific guides with official source URL, intake status, evidence date, required licence or permit class where verified, vehicle age or category, required papers, commercial-use or rented-vehicle rules, deposits, onboarding fees, kit and training. Display unknowns honestly. Model onboarding, vacancy, shift, service call, remote task and training as different types. Record action, geography, pay unit, payout timing, terms, eligibility, verification and expiry.",
+      "accept": "Start with the R03 shortlist, official transport/licence information, local jobs and home-service paths. A rented bike cannot satisfy a licence, insurance or platform eligibility gap. Unsupported or expired data never produces a green qualification or referral. Show free or no-vehicle alternatives."
+    },
+    {
+      "id": "R20",
+      "priority": "P1",
+      "title": "Activation and rejection recovery",
+      "dependsOn": [
+        "R19"
+      ],
+      "build": "Build step-by-step localized registration, official provider handoff, reminder preferences and a tracker for started, submitted, pending, rejected, corrected, approved and first paid job. Translate known rejection reasons and provide specific fixes.",
+      "accept": "Progress survives return from the external app. User-reported status stays distinct from provider verification. Never store third-party passwords or OTPs. A signup click cannot be counted as a completed activation."
+    },
+    {
+      "id": "R21",
+      "priority": "P1",
+      "title": "Rental and EV affordability",
+      "dependsOn": [
+        "R19",
+        "R15"
+      ],
+      "build": "Compare using an available asset, renting a bike, renting an EV or waiting. Include upfront cash, refundable deposit, rent, distance limits, battery swaps, charging time, insurance, maintenance, missed work, exit terms and downtime. Use worker-editable low/base/high assumptions and incremental work only.",
+      "accept": "The rental fixture in section 5 reconciles. A deposit increases cash needed without being treated as an everyday expense. Existing income lost to extra hours reduces benefit. Suppress confident return claims when local evidence is weak. A negative case recommends no paid upgrade."
+    },
+    {
+      "id": "R22",
+      "priority": "P1",
+      "title": "Rental and EV partner directory",
+      "dependsOn": [
+        "R19",
+        "R21"
+      ],
+      "build": "Add reviewed, current provider listings with inventory status, work-use permission, compatible platforms, area, fees, deposits, refund terms, range, included services, contract period, stock freshness, complaint and source links. Include non-sponsored choices. Start with owner-curated pilot listings. New listings require independent evidence and review. Begin with a read-only curated catalog before any live marketplace.",
+      "accept": "Verified stock and indicative catalog entries look distinct. Unknown permitted use blocks a confident match. Do not send a worker with a missing mandatory licence straight to a paid rental. Stale stock is hidden. A sponsored provider cannot purchase the top organic rank."
+    },
+    {
+      "id": "R23",
+      "priority": "P1",
+      "title": "Partner referral and attribution",
+      "dependsOn": [
+        "R22",
+        "R17"
+      ],
+      "build": "Implement a sandbox “Ask this provider to contact me” flow. Preview recipient, purpose, minimum fields and expiry. Support local click-through with no data transfer. Attribute lead, accepted enquiry, booking, handover, first paid work and cancellation with unique event IDs. Include a partner-side status view and abuse reporting.",
+      "accept": "A decline preserves the product. No worker income, routes or identity documents are forwarded. Duplicate callbacks are harmless. Partners see only approved records for their own organization. Use fictional providers until G3 and G6. No external outreach by the coding agent. Server-side recipient checks and consent receipts are required even in the sandbox. No production switch until R25 and R26 are complete."
+    },
+    {
+      "id": "R24",
+      "priority": "P1",
+      "title": "Guest access and optional sign-in",
+      "dependsOn": [
+        "R06",
+        "R17"
+      ],
+      "build": "Browse and compare immediately as a guest. Add adult self-attestation before work onboarding, dev email sign-in, recovery, session expiry, sign-out and opt-in sync. Offer a preview before importing local data. Leave phone OTP behind a provider flag.",
+      "accept": "Declining sync changes nothing. Import twice yields one copy per item, including after a lost response. Signing out and switching accounts never leaks drafts, balances, files or queued writes. Guest mode works without Supabase configuration."
+    },
+    {
+      "id": "R25",
+      "priority": "P1",
+      "title": "Local-first sync and privacy controls",
+      "dependsOn": [
+        "R15",
+        "R24"
+      ],
+      "build": "Let the worker select records to sync, see pending writes, resolve conflicts, export records and request deletion. Separate local permissions, cloud history, optional research and recipient sharing. Support immediate pause, revoke, queued-write cancellation and account deletion status. Enforce consent on the receiving server as well as on the device.",
+      "accept": "Airplane mode, reconnect, repeated requests and two devices converge. A stale device cannot recreate a deleted record. Revocation stops affected transfers, including queued retries. An offline request clearly distinguishes local erasure from server confirmation."
+    },
+    {
+      "id": "R26",
+      "priority": "P1",
+      "title": "Operator console and trusted employers",
+      "dependsOn": [
+        "R17",
+        "R19"
+      ],
+      "build": "Build a private role-checked console for source verification, employers, moderated job and shift submissions, training, expiry, duplicates, fees, abuse reports, removal, appeal, support and feature flags. Restrict applicant sharing to a user-confirmed purpose.",
+      "accept": "An employer cannot publish their own unreviewed listing or see unrelated applicants. A scam, suspicious upfront fee or expired application link is quarantined. A reviewer can take it down with an audit event. A worker can block or report a source."
+    },
+    {
+      "id": "R27",
+      "priority": "P1",
+      "title": "Worker profile and language",
+      "dependsOn": [
+        "R03",
+        "R06"
+      ],
+      "build": "Support multiple skills, proficiency, self-declared or verified evidence, vehicles, tools, experience, availability windows, radius, area, preferred work, urgency and optional income goal. Provide “no vehicle or tools” and “already registered”. Ship reviewed core strings in English, Kannada, Hindi and Telugu with fallback labels.",
+      "accept": "A driver can add AC servicing independently. A cleaner without an asset can proceed. Users can skip, edit and remove fields. Changing language preserves drafts. Hindi, Kannada and Telugu text wrap on narrow screens. Flag machine translations awaiting human review."
+    },
+    {
+      "id": "R28",
+      "priority": "P1",
+      "title": "Personalized discovery",
+      "dependsOn": [
+        "R19",
+        "R27"
+      ],
+      "build": "Rank within work type by eligibility, distance, schedule, payment timing, preferences, activation delay and evidence quality. Include salary, part-time, side work, no-upfront-fee and no-asset searches. Add saved items, “already on this app”, reasons and missing steps.",
+      "accept": "A laptop cannot satisfy a vehicle gate. A passenger auto does not qualify for cargo-only work. Missing credentials show “check eligibility”. A new user without live data sees useful signup pathways and empty states. A “paid today” filter excludes unknown payout timing."
+    },
+    {
+      "id": "R29",
+      "priority": "P1",
+      "title": "Today and income targets",
+      "dependsOn": [
+        "R15",
+        "R27"
+      ],
+      "build": "Offer Find work and Compare offers on the first screen. Translate month or day goals into remaining net, realistic remaining hours, target per hour and next action. Support a fixed stop time, breaks, hard commitments and optional “money needed today”.",
+      "accept": "₹39,000 over 26 available days gives ₹1,500 per day. With ₹400 net recorded, ₹1,100 remains against that day’s goal. A target met, negative cash flow or zero remaining time produces a clear state without pressure to extend hours."
+    },
+    {
+      "id": "R30",
+      "priority": "P1",
+      "title": "Voice and language assistance",
+      "dependsOn": [
+        "R07",
+        "R15",
+        "R27"
+      ],
+      "build": "Support deliberate push-to-talk for profile capture, goal, availability, simple cash entry, expense and application help. Confirm amount, units and intent before saving. Provide a short spoken summary where safe. Add Tamil as the next locale.",
+      "accept": "“₹250 CNG, ₹180 cash ride” previews two correctly classified entries. Reject ambiguous amounts until clarified. Unsupported speech, no microphone, noisy audio, code-switching and cancelled prompts all have a typed fallback."
+    },
+    {
+      "id": "R31",
+      "priority": "P1",
+      "title": "Android reliability and controls",
+      "dependsOn": [
+        "R11"
+      ],
+      "build": "Measure detection health, startup, recovery, battery use and latency on representative low-cost phones. Explain manufacturer-specific battery settings without making unsupported changes. Harden the source kill switch and signed, versioned data-only parser rules with rollback.",
+      "accept": "Invalid, expired or incompatible configuration fails closed. Broken adapters stop while other flows remain usable. Record device-specific test gaps. No downloaded executable code, hidden monitoring, or one-tap settings promises."
+    },
+    {
+      "id": "R32",
+      "priority": "P1",
+      "title": "Activation and reminders",
+      "dependsOn": [
+        "R07",
+        "R20"
+      ],
+      "build": "Add saved search alerts, check-in reminders, new pathways unlocked, document expiry, callbacks and quiet hours. Rate-limit and collapse duplicates. Add a user-editable application record with corrective action and provider evidence.",
+      "accept": "A reminder respects local time, pauses during work, stops after completion and never sends a message to an employer automatically. A delayed or duplicate status cannot overwrite a newer confirmed state."
+    },
+    {
+      "id": "R33",
+      "priority": "P1",
+      "title": "Offer history and shift review",
+      "dependsOn": [
+        "R10",
+        "R15"
+      ],
+      "build": "When the user records an outcome, compare predicted vs actual cost, time and payout. Show unpaid distance, wait, profitability by source and target gap. Give a privacy-reviewed, optional summary card for user-initiated sharing.",
+      "accept": "An ignored offer produces no earnings or “savings”. An incomplete shift clearly shows missing costs. Sharing excludes precise locations, customer data and identifiers. No automatic WhatsApp posting or contact imports."
+    },
+    {
+      "id": "R34",
+      "priority": "P1",
+      "title": "Measurement and pilot operations",
+      "dependsOn": [
+        "R25",
+        "R26",
+        "R33"
+      ],
+      "build": "Implement opt-in, minimal event measurement, service health, support status, error redaction, feature rollout controls and the outcome measures in section 8. Track systematic misses and differences between supported and unsupported devices.",
+      "accept": "A reviewer can reproduce numerator, denominator and time window from synthetic data. A pilot export contains no notification text, precise travel trail, financial files or personal contacts. An opt-out ends future optional analytics."
+    },
+    {
+      "id": "R35",
+      "priority": "P2",
+      "title": "Verified listings and imports",
+      "dependsOn": [
+        "R26",
+        "R28"
+      ],
+      "build": "Add normalized direct jobs, approved feeds, scheduled refresh, source-specific rate limits, provenance, duplicate management and audit. Distinguish signup paths from supply. Support webhooks and cursor retries. Validate all external links and treat imported text as untrusted data.",
+      "accept": "A repeated webhook cannot duplicate a listing or application. A failed feed expires stale opportunities. Malformed data and embedded instructions cannot trigger actions. A provider can be disabled without deleting the user's history."
+    },
+    {
+      "id": "R36",
+      "priority": "P2",
+      "title": "Expense and payout reconciliation",
+      "dependsOn": [
+        "R15",
+        "R25"
+      ],
+      "build": "Import a user-selected, supported payout statement or CSV. Preview, redact locally, deduplicate, match entries by source reference and evidence, handle partial settlements, reversals and conflicts. Separate self-reported, document-supported and independently verified amounts.",
+      "accept": "Importing the same report twice has no effect. Cash plus platform settlement plus bank credit cannot triple-count one job. User can unmatch and correct. A screenshot alone cannot mint a verified credential."
+    },
+    {
+      "id": "R37",
+      "priority": "P2",
+      "title": "Aggregate demand data",
+      "dependsOn": [
+        "R11",
+        "R34"
+      ],
+      "build": "Only with separate opt-in and source rights, compute coarse area/time/category observations, participating online minutes, unique contributor counts, eligible offers, completion, wait and net-rate distributions. Provide a private aggregation service using synthetic input first.",
+      "accept": "One driver pinging repeatedly cannot satisfy the distinct-participant threshold. Duplicates, app outages, spoofed positions and implausible jumps are flagged. No raw events or individual trails are published. Apply section 5 suppression rules."
+    },
+    {
+      "id": "R38",
+      "priority": "P2",
+      "title": "Demand radar and switching advice",
+      "dependsOn": [
+        "R37"
+      ],
+      "build": "Show rates and demand by area with age, sample coverage, forecast vs observed labels, and a list-first alternative to a map. Offer one optional idle-time suggestion after accounting for travel, cost and likely wait.",
+      "accept": "A high-fare area with insufficient evidence never triggers a move. Repeated exposure is throttled, sparse cells hidden, and no one is sent toward an expensive detour based on gross fare alone."
+    },
+    {
+      "id": "R39",
+      "priority": "P2",
+      "title": "Next-leg and return opportunities",
+      "dependsOn": [
+        "R13",
+        "R37"
+      ],
+      "build": "Estimate destination wait with uncertainty, compatible return loads for cargo users, empty-trip costs, EV range, charging needs and time to the next appointment. Keep the single-offer comparison available. Add re-routing with live traffic only for tested routing providers. Recompute ETA and energy after each change.",
+      "accept": "The user can inspect results with and without the destination adjustment. A low-confidence area has no hidden score boost. Avoid double-counting idle time. A passenger auto never receives an incompatible freight task."
+    },
+    {
+      "id": "R40",
+      "priority": "P2",
+      "title": "Shift planner and sequential work",
+      "dependsOn": [
+        "R14",
+        "R33"
+      ],
+      "build": "Build editable time blocks for recurring jobs, gigs, breaks and rest. Distinguish booked commitments from forecasts. Re-evaluate remaining work after confirmed completion, cancellation or delay. Contracted partner reservations need a separate integration. Support an editable homeward corridor and time-anchored AC repair appointments.",
+      "accept": "An AC appointment survives replanning. The next candidate must still be valid after the previous task ends. A future dispatch is never invented, held or accepted automatically. A missed buffer stops the sequence."
+    },
+    {
+      "id": "R41",
+      "priority": "P2",
+      "title": "Document readiness and credential checks",
+      "dependsOn": [
+        "R20",
+        "R25"
+      ],
+      "build": "Provide optional local image quality, expiry and mismatch checks on explicitly selected items, plus retake, deadline reminders, language help and correction. Use approved credential providers if later authorized.",
+      "accept": "Cancel and process expiry purge temporary copies. No central Aadhaar, bank passbook or ID vault. Unsupported verification stays unknown. User performs KYC, selfie and OTP actions inside the official service."
+    },
+    {
+      "id": "R42",
+      "priority": "P2",
+      "title": "Discovery of training and tools",
+      "dependsOn": [
+        "R19",
+        "R28"
+      ],
+      "build": "Connect relevant skills to verified training, courses, tool requirements, free alternatives, duration, cost, prerequisites, credential issuer, expiry and placement terms. Include related occupations across mobility, trades, cleaning, logistics and staffing.",
+      "accept": "A technician sees relevant training and gaps. Unverified completion stays self-declared. A course does not grant hazardous-work eligibility. Sponsored referrals are labeled, separated from ranking and removable."
+    },
+    {
+      "id": "R43",
+      "priority": "P2",
+      "title": "Income growth and diversification",
+      "dependsOn": [
+        "R33",
+        "R34",
+        "R42"
+      ],
+      "build": "Estimate skill, certification or tool opportunities using local eligible openings and credible completion outcomes. Compare honest cost, unpaid time, prerequisites and payback range. Show dependency on one source and lower-cost alternatives. Include neighborhood skill demand by category and time, activation rates and time to first paid work where sufficiently evidenced.",
+      "accept": "No return estimate from insufficient, stale or biased evidence. Zero or negative incremental benefit shows no positive payback. A paid course cannot outrank a better option because of commission."
+    },
+    {
+      "id": "R44",
+      "priority": "P2",
+      "title": "Self-employment tools",
+      "dependsOn": [
+        "R07",
+        "R15",
+        "R25"
+      ],
+      "build": "Support voluntary direct-job entry, quotes, recurring appointments, payment reminders and shareable receipts for technicians, cleaners, carpenters and similar workers. Use minimum client details and a local-only default.",
+      "accept": "Rescheduling releases the old time slot. Direct work and offline cash appear once in totals. No contact-book scan, silent client message or automatic invoice delivery. A worker can delete client details independently."
+    },
+    {
+      "id": "R45",
+      "priority": "P2",
+      "title": "Additional earning pathways and benefits",
+      "dependsOn": [
+        "R35",
+        "R42"
+      ],
+      "build": "Support vetted remote and digital tasks, field audits, language QA, part-time work, no-asset work and official welfare or training pathways. Show pay basis, schedule, location, accessibility and application conditions.",
+      "accept": "A weekend-only user can filter by pay unit and available time. A government program is labeled separately from paid work. No guaranteed benefits or implied affiliation. Unknown vendors remain unpublished."
+    },
+    {
+      "id": "R46",
+      "priority": "P2",
+      "title": "iPhone companion",
+      "dependsOn": [
+        "R06",
+        "R08",
+        "R25"
+      ],
+      "build": "Package shared screens with Capacitor on a Mac. Implement explicit share-sheet import and own-app notifications where available. Keep Android-only controls hidden. Treat copy, paste and manual entry as fallback.",
+      "accept": "Record separate web and iOS tests. On iOS, confirm imported content before saving and reject unexpected file types. No screen promises passive access to another app's notifications. Simulator evidence precedes device claims."
+    },
+    {
+      "id": "R47",
+      "priority": "P2",
+      "title": "Private work passport",
+      "dependsOn": [
+        "R25",
+        "R36",
+        "R42"
+      ],
+      "build": "Generate a user-selected PDF or short-lived, recipient-scoped view of work period, earnings, expenses, evidence coverage, skills, attendance where supported and correction history. Minimize fields and give revoke and expiry controls. Generate offline PDFs first. Require explicit authorization before any external transmission.",
+      "accept": "Self-reported records cannot appear as verified. A revoked link fails immediately. Explain that already downloaded copies cannot be recalled. A worker may export without selecting a lender or partner."
+    },
+    {
+      "id": "R48",
+      "priority": "P2",
+      "title": "Recruitment and training attribution",
+      "dependsOn": [
+        "R23",
+        "R32",
+        "R35",
+        "R42"
+      ],
+      "build": "Implement consented referral tracking, legitimate first activation or retention evidence, sponsor disclosure, attribution windows, partner-specific reporting, dispute handling and revenue reconciliation in sandbox.",
+      "accept": "A click is not a paid activation. Replayed callbacks never pay twice. Removing payment metadata leaves organic recommendations unchanged. Partners see only the approved minimum."
+    },
+    {
+      "id": "R49",
+      "priority": "P3",
+      "title": "Optional premium plans",
+      "dependsOn": [
+        "R16",
+        "R34"
+      ],
+      "build": "Keep core discovery, application guidance and basic earnings free. Prototype optional daily, weekly or monthly optimization plans with a compliant billing adapter, clear price, renewal, cancellation, refunds and restore. Default all real payments off.",
+      "accept": "Use test entitlements and verified server callbacks. Duplicate, cancelled, expired and refunded purchases behave correctly. No forced subscription to apply and no surprise debits. Confirm store and India-specific billing terms before launch."
+    },
+    {
+      "id": "R50",
+      "priority": "P3",
+      "title": "Authorized partner coordination",
+      "dependsOn": [
+        "R35",
+        "R40"
+      ],
+      "build": "Where a signed partner agreement and supported APIs exist, implement reservation, status, capacity, time windows, service commitments, failure recovery and a worker-confirmed handoff. Handle sequential compatible tasks first.",
+      "accept": "A cancellation, delay or conflicting assignment invalidates the proposal. Duplicate reservation attempts are safe. No passenger and parcel co-loading, autonomous acceptance or cross-platform account control."
+    },
+    {
+      "id": "R51",
+      "priority": "P3",
+      "title": "Workforce insights",
+      "dependsOn": [
+        "R34",
+        "R37",
+        "R43"
+      ],
+      "build": "Create aggregate, privacy-reviewed reports for workforce planning, skill shortages, training outcomes and service coverage where authorized. Separate business customers and give them only their permitted aggregate views.",
+      "accept": "Small or overlapping cohorts and repeated queries cannot expose worker records. Test tenant isolation, exports and disclosure controls. No individual route, raw personal data or notification sale."
+    },
+    {
+      "id": "R52",
+      "priority": "P3",
+      "title": "Optional financial services",
+      "dependsOn": [
+        "R47"
+      ],
+      "build": "Prepare disabled sandbox interfaces for regulated lenders and insurers, optional income evidence and separate, named-recipient consent. Define purposes, expiry, withdrawal, disclosure, comparison, correction and grievance flows. Use authorized financial data rails only where eligible.",
+      "accept": "A user can decline every financial feature without affecting employment access. No inference from monitored phone activity, risk scoring from job refusals, loan decisions, disbursal or insurance binding by the app. Live operation requires gate G8."
+    }
+  ]
+}

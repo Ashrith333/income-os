@@ -1,0 +1,570 @@
+{
+  "format": 1,
+  "about": "Portable, fictional acceptance examples. All times within one example use the same local day in Asia/Kolkata. Currency inputs use integer paise. Hourly-display outputs round only for presentation. No case grants live access. Implement these in the app test suite.",
+  "cases": [
+    {
+      "id": "C01",
+      "scenario": "Net rate for offer A",
+      "inputs": {
+        "payPaise": 25000,
+        "remainingCostPaise": 6000,
+        "pickupMin": 10,
+        "workMin": 35,
+        "unpaidMin": 25
+      },
+      "expected": {
+        "netPaise": 19000,
+        "cycleMinutes": 70,
+        "displayInrPerHour": 162.86
+      }
+    },
+    {
+      "id": "C02",
+      "scenario": "Net rate for offer B",
+      "inputs": {
+        "payPaise": 18000,
+        "remainingCostPaise": 3000,
+        "pickupMin": 5,
+        "workMin": 20,
+        "unpaidMin": 5
+      },
+      "expected": {
+        "netPaise": 15000,
+        "cycleMinutes": 30,
+        "displayInrPerHour": 300.0
+      }
+    },
+    {
+      "id": "C03",
+      "scenario": "Net rate for offer C",
+      "inputs": {
+        "payPaise": 22000,
+        "remainingCostPaise": 5000,
+        "pickupMin": 8,
+        "workMin": 27,
+        "unpaidMin": 15
+      },
+      "expected": {
+        "netPaise": 17000,
+        "cycleMinutes": 50,
+        "displayInrPerHour": 204.0
+      }
+    },
+    {
+      "id": "C04",
+      "scenario": "Net rate for offer D",
+      "inputs": {
+        "payPaise": 65000,
+        "remainingCostPaise": 12000,
+        "pickupMin": 15,
+        "workMin": 60,
+        "unpaidMin": 0
+      },
+      "expected": {
+        "netPaise": 53000,
+        "cycleMinutes": 75,
+        "displayInrPerHour": 424.0
+      }
+    },
+    {
+      "id": "C05",
+      "scenario": "Simultaneous offers in comparable mode",
+      "inputs": {
+        "cases": [
+          "C01",
+          "C02",
+          "C03"
+        ]
+      },
+      "expected": {
+        "order": [
+          "C02",
+          "C03",
+          "C01"
+        ]
+      }
+    },
+    {
+      "id": "C06",
+      "scenario": "The only available offer clears the personal floor",
+      "inputs": {
+        "cases": [
+          "C02"
+        ],
+        "floorPaisePerHour": 25000
+      },
+      "expected": {
+        "result": "above_floor",
+        "waitForSecondOffer": false
+      }
+    },
+    {
+      "id": "C07",
+      "scenario": "A missing payout is unknown",
+      "inputs": {
+        "payPaise": null,
+        "remainingCostPaise": 3000,
+        "pickupMin": 5,
+        "workMin": 20,
+        "unpaidMin": 5
+      },
+      "expected": {
+        "result": "needs_details",
+        "rankable": false
+      }
+    },
+    {
+      "id": "C08",
+      "scenario": "A zero-minute trip has no calculable hourly rate",
+      "inputs": {
+        "payPaise": 18000,
+        "remainingCostPaise": 3000,
+        "pickupMin": 0,
+        "workMin": 0,
+        "unpaidMin": 0
+      },
+      "expected": {
+        "rate": null,
+        "rankable": false
+      }
+    },
+    {
+      "id": "C09",
+      "scenario": "Loss must remain visible",
+      "inputs": {
+        "payPaise": 10000,
+        "remainingCostPaise": 12500,
+        "pickupMin": 5,
+        "workMin": 20,
+        "unpaidMin": 5
+      },
+      "expected": {
+        "netPaise": -2500,
+        "displayInrPerHour": -50,
+        "recommend": false
+      }
+    },
+    {
+      "id": "C10",
+      "scenario": "Destination context can reverse the order",
+      "inputs": {
+        "X": {
+          "netPaise": 20000,
+          "tripMin": 35,
+          "waitMin": 25
+        },
+        "Y": {
+          "netPaise": 16000,
+          "tripMin": 30,
+          "waitMin": 5
+        },
+        "quality": "comparable_history"
+      },
+      "expected": {
+        "tripOnlyWinner": "X",
+        "adjustedWinner": "Y",
+        "adjustedHourlyInr": {
+          "X": 200.0,
+          "Y": 274.29
+        }
+      }
+    },
+    {
+      "id": "C11",
+      "scenario": "Sparse destination history",
+      "inputs": {
+        "completedGaps": 4,
+        "days": 3
+      },
+      "expected": {
+        "showPersonalEstimate": false,
+        "label": "insufficient_history"
+      }
+    },
+    {
+      "id": "C12",
+      "scenario": "Fixed appointment fails buffer",
+      "inputs": {
+        "now": "12:50",
+        "pickupMin": 10,
+        "workMin": 30,
+        "toAnchorMin": 20,
+        "bufferMin": 15,
+        "anchor": "14:00"
+      },
+      "expected": {
+        "ready": "14:05",
+        "fits": false
+      }
+    },
+    {
+      "id": "C13",
+      "scenario": "Shorter work fits appointment",
+      "inputs": {
+        "now": "12:50",
+        "pickupMin": 10,
+        "workMin": 20,
+        "toAnchorMin": 20,
+        "bufferMin": 15,
+        "anchor": "14:00"
+      },
+      "expected": {
+        "ready": "13:55",
+        "fits": true
+      }
+    },
+    {
+      "id": "C14",
+      "scenario": "Pickup boundary valid",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:35",
+        "pickupLatest": "10:38",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "scheduled_available",
+        "compatible": true
+      },
+      "expected": {
+        "ready": "10:38",
+        "pickup": "10:38",
+        "suggestion": "conditional"
+      }
+    },
+    {
+      "id": "C15",
+      "scenario": "One minute late",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:35",
+        "pickupLatest": "10:37",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "scheduled_available",
+        "compatible": true
+      },
+      "expected": {
+        "ready": "10:38",
+        "suggestion": "reject"
+      }
+    },
+    {
+      "id": "C16",
+      "scenario": "Early arrival creates a time gap",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:45",
+        "pickupLatest": "10:45",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "scheduled_available",
+        "compatible": true
+      },
+      "expected": {
+        "ready": "10:38",
+        "pickup": "10:45",
+        "waitAfterBufferMin": 7,
+        "suggestion": "conditional"
+      }
+    },
+    {
+      "id": "C17",
+      "scenario": "Response deadline precedes safe confirmation",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:45",
+        "pickupLatest": "10:45",
+        "offerExpiry": "10:20",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "scheduled_available",
+        "compatible": true
+      },
+      "expected": {
+        "suggestion": "reject",
+        "countSecondFare": false
+      }
+    },
+    {
+      "id": "C18",
+      "scenario": "Eight-minute delay",
+      "inputs": {
+        "drop": "10:33",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:45",
+        "pickupLatest": "10:45",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:36",
+        "decisionSafe": true,
+        "status": "scheduled_available",
+        "compatible": true
+      },
+      "expected": {
+        "ready": "10:46",
+        "suggestion": "reject"
+      }
+    },
+    {
+      "id": "C19",
+      "scenario": "Withdrawn second offer",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:35",
+        "pickupLatest": "10:38",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "withdrawn",
+        "compatible": true
+      },
+      "expected": {
+        "suggestion": "reject",
+        "countSecondFare": false
+      }
+    },
+    {
+      "id": "C20",
+      "scenario": "Incompatible vehicle",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:35",
+        "pickupLatest": "10:38",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "scheduled_available",
+        "compatible": false
+      },
+      "expected": {
+        "suggestion": "reject"
+      }
+    },
+    {
+      "id": "C21",
+      "scenario": "Forecast is never a confirmed job",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:35",
+        "pickupLatest": "10:38",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "historical_only",
+        "compatible": true
+      },
+      "expected": {
+        "suggestion": "context_only",
+        "countSecondFare": false
+      }
+    },
+    {
+      "id": "C22",
+      "scenario": "Unknown transfer time",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": null,
+        "bufferMin": 4,
+        "pickupEarliest": "10:35",
+        "pickupLatest": "10:38",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": true,
+        "status": "scheduled_available",
+        "compatible": true
+      },
+      "expected": {
+        "suggestion": "needs_details",
+        "countSecondFare": false
+      }
+    },
+    {
+      "id": "C23",
+      "scenario": "No prompt while driving",
+      "inputs": {
+        "drop": "10:25",
+        "unloadMin": 3,
+        "connectorMin": 6,
+        "bufferMin": 4,
+        "pickupEarliest": "10:35",
+        "pickupLatest": "10:38",
+        "offerExpiry": "10:40",
+        "decisionAt": "10:28",
+        "decisionSafe": false,
+        "status": "scheduled_available",
+        "compatible": true
+      },
+      "expected": {
+        "showAction": false,
+        "autoAccept": false
+      }
+    },
+    {
+      "id": "C24",
+      "scenario": "Pair net after connector",
+      "inputs": {
+        "startA": "10:00",
+        "endB": "11:05",
+        "netAPaise": 15000,
+        "netBBeforeConnectorPaise": 14000,
+        "unaccountedConnectorPaise": 1000
+      },
+      "expected": {
+        "netPaise": 28000,
+        "minutes": 65,
+        "displayInrPerHour": 258.46,
+        "postToLedger": false
+      }
+    },
+    {
+      "id": "C25",
+      "scenario": "Cash settlement linked to existing work",
+      "inputs": {
+        "earnedJobPaise": 50000,
+        "jobCostPaise": 10000,
+        "settlementForSameJobPaise": 50000
+      },
+      "expected": {
+        "netEarnedPaise": 40000,
+        "paidJobCount": 1
+      }
+    },
+    {
+      "id": "C26",
+      "scenario": "Incremental rental economics, 6 jobs",
+      "inputs": {
+        "jobs": 6,
+        "payPerJobPaise": 8000,
+        "costPerJobPaise": 2000,
+        "dailyRentPaise": 25000,
+        "displacedIncomePaise": 5000,
+        "refundableDepositPaise": 200000
+      },
+      "expected": {
+        "extraNetPaise": 6000,
+        "breakEvenJobs": 5,
+        "cashNeededStartPaise": 225000
+      }
+    },
+    {
+      "id": "C27",
+      "scenario": "Incremental rental economics, 5 jobs",
+      "inputs": {
+        "jobs": 5,
+        "payPerJobPaise": 8000,
+        "costPerJobPaise": 2000,
+        "dailyRentPaise": 25000,
+        "displacedIncomePaise": 5000,
+        "refundableDepositPaise": 200000
+      },
+      "expected": {
+        "extraNetPaise": 0,
+        "breakEvenJobs": 5,
+        "cashNeededStartPaise": 225000
+      }
+    },
+    {
+      "id": "C28",
+      "scenario": "Incremental rental economics, 4 jobs",
+      "inputs": {
+        "jobs": 4,
+        "payPerJobPaise": 8000,
+        "costPerJobPaise": 2000,
+        "dailyRentPaise": 25000,
+        "displacedIncomePaise": 5000,
+        "refundableDepositPaise": 200000
+      },
+      "expected": {
+        "extraNetPaise": -6000,
+        "breakEvenJobs": 5,
+        "cashNeededStartPaise": 225000
+      }
+    },
+    {
+      "id": "C29",
+      "scenario": "Missing required licence before rental",
+      "inputs": {
+        "requiresLicence": true,
+        "licence": "missing",
+        "assetAvailableForRent": true
+      },
+      "expected": {
+        "showPaidRentalAsReady": false,
+        "showLicencePath": true
+      }
+    },
+    {
+      "id": "C30",
+      "scenario": "Android access revoked mid-shift",
+      "inputs": {
+        "permission": false,
+        "shift": "available",
+        "sourceAllowed": true
+      },
+      "expected": {
+        "processEvent": false,
+        "clearTransientOffers": true,
+        "manualStillAvailable": true
+      }
+    },
+    {
+      "id": "C31",
+      "scenario": "Multi-app hours count once",
+      "inputs": {
+        "onlineWindows": [
+          [
+            "08:00",
+            "10:00"
+          ],
+          [
+            "09:00",
+            "11:00"
+          ]
+        ]
+      },
+      "expected": {
+        "onlineMinutes": 180
+      }
+    },
+    {
+      "id": "C32",
+      "scenario": "Unsupported provider",
+      "inputs": {
+        "registered": true,
+        "providerPermitted": false,
+        "appSelected": true
+      },
+      "expected": {
+        "processEvent": false,
+        "showLiveCoverage": false,
+        "manualStillAvailable": true
+      }
+    }
+  ]
+}
