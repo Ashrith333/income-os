@@ -2,9 +2,19 @@
   "version": 1,
   "work": {
     "R01": {
+      "status": "done",
+      "note": "Remote checkpoint 48875eb verified from a fresh connector process. Locked install, legacy logic suite, web/native manifests, ignored generated folders and repeated Capacitor sync verified.",
+      "updated": "2026-12-21T18:37:39.083Z"
+    },
+    "R02": {
       "status": "running",
-      "note": "Cloud baseline: locked install, logic tests and Android scaffold regeneration passed; manifest, further verification and APK build remain pending.",
-      "updated": "2026-12-21T18:32:22.950Z"
+      "note": "Android API 36 SDK is installed in the cloud. Gradle setup started; native build and install still pending.",
+      "updated": "2026-12-21T18:37:39.149Z"
+    },
+    "R17": {
+      "status": "running",
+      "note": "Pinned PostgreSQL 17.5 test passed empty schema, synthetic seed and role checks. Supabase Auth and PostgREST integration pending.",
+      "updated": "2026-12-21T18:37:39.216Z"
     }
   }
 }
