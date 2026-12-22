@@ -68,16 +68,9 @@ public class IncomeAgentPlugin extends Plugin {
         getActivity().runOnUiThread(() -> {
             JSObject result = new JSObject();
             try {
-                Intent incoming = getActivity().getIntent();
-                if (incoming != null && Intent.ACTION_SEND.equals(incoming.getAction())
-                        && "text/plain".equals(incoming.getType())) {
-                    // Remove the launch payload before looking at its text. Do not retain or log it.
-                    getActivity().setIntent(new Intent(getActivity(), getActivity().getClass()));
-                    CharSequence payload = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT);
-                    if (payload != null && payload.length() > 0 && payload.length() <= 2000) {
-                        result.put("text", payload.toString());
-                    }
-                }
+                String text = SharedTextInput.consume(getActivity().getIntent(),
+                        () -> getActivity().setIntent(new Intent(getActivity(), getActivity().getClass())));
+                if (text != null) result.put("text", text);
                 call.resolve(result);
             } catch (RuntimeException invalidInput) {
                 call.reject("Shared text could not be reviewed.");

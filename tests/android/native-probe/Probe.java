@@ -75,6 +75,55 @@ public final class Probe extends Instrumentation {
             ok("actual bound launcher widget cleared and expired estimate rejected");
         }
     }
+    private static final class GuardedIntent extends android.content.Intent {
+        private final java.util.concurrent.atomic.AtomicBoolean cleared;
+        private final boolean readAllowed;
+        int reads;
+        GuardedIntent(String action,String mime,String value,java.util.concurrent.atomic.AtomicBoolean cleared,boolean readAllowed) {
+            super(action);setType(mime);putExtra(EXTRA_TEXT,value);this.cleared=cleared;this.readAllowed=readAllowed;
+        }
+        @Override public CharSequence getCharSequenceExtra(String name) {
+            if(!readAllowed||!cleared.get())throw new AssertionError("payload read before clearing or outside plain share");
+            reads++;
+            return super.getCharSequenceExtra(name);
+        }
+    }
+    private void shareStage() throws Exception {
+        Class<?> type=Class.forName("com.incomeos.pilot.SharedTextInput",true,target.getClassLoader());
+        Method consume=type.getDeclaredMethod("consume",android.content.Intent.class,Runnable.class);
+        consume.setAccessible(true);
+        java.util.concurrent.atomic.AtomicBoolean clearFlag=new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicReference<android.content.Intent> holder=new java.util.concurrent.atomic.AtomicReference<>();
+        Runnable clear=()->{clearFlag.set(true);holder.set(new android.content.Intent());};
+        String sample="Platform: Fixture\nFare: 180\nCost: 30\nPickup: 5\nWork: 20\nWait: 5";
+        GuardedIntent one=new GuardedIntent(android.content.Intent.ACTION_SEND,"text/plain",sample,clearFlag,true);
+        holder.set(one);
+        require(sample.equals(consume.invoke(null,holder.get(),clear)),"valid explicit text was not returned");
+        require(clearFlag.get()&&one.reads==1&&holder.get()!=one,"share not cleared before reading");
+        require(consume.invoke(null,holder.get(),clear)==null&&one.reads==1,"share could be read twice");
+        ok("real Android plain-text Intent consumes once; payload read only after launch envelope cleared");
+        for(String[] bad:new String[][]{
+            {android.content.Intent.ACTION_SEND,"image/png"},
+            {android.content.Intent.ACTION_SEND_MULTIPLE,"text/plain"},
+            {android.content.Intent.ACTION_MAIN,"text/plain"}
+        }){
+            clearFlag.set(false);
+            GuardedIntent invalid=new GuardedIntent(bad[0],bad[1],"Synthetic fixture only",clearFlag,false);
+            holder.set(invalid);
+            require(consume.invoke(null,holder.get(),clear)==null&&invalid.reads==0,"non-plain or non-explicit share read");
+            require(clearFlag.get()!=android.content.Intent.ACTION_MAIN.equals(bad[0]),"share clearing scope mismatch");
+        }
+        for(int length:new int[]{0,2000,2001}){
+            clearFlag.set(false);
+            String body=new String(new char[length]).replace('\0','x');
+            GuardedIntent sized=new GuardedIntent(android.content.Intent.ACTION_SEND,"text/plain",body,clearFlag,true);
+            holder.set(sized);
+            Object returned=consume.invoke(null,holder.get(),clear);
+            require(clearFlag.get()&&sized.reads==1,"length validation before envelope clear");
+            require(length==2000?body.equals(returned):returned==null,"share limit not enforced");
+        }
+        ok("wrong type, multi-share, unrelated action and empty/oversized text rejected");
+    }
     @Override public void onStart() {
         Bundle out=new Bundle(); int result=Activity.RESULT_CANCELED;
         boolean authorized=false;
@@ -85,6 +134,12 @@ public final class Probe extends Instrumentation {
             require(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.FINGERPRINT.contains("emu"),"not a recognized emulator");
             require(android.provider.Settings.Global.getInt(target.getContentResolver(),android.provider.Settings.Global.AIRPLANE_MODE_ON,0)==1,"offline guard");
             String stage=args.getString("stage");
+            if("share".equals(stage)){
+                shareStage();
+                result=Activity.RESULT_OK;
+                out.putString("stream","\nPASS installed share envelope probe\n");
+                return;
+            }
             if("widget".equals(stage)||"widget-clear".equals(stage)){
                 widgetStage(stage);
                 result=Activity.RESULT_OK;
@@ -101,7 +156,8 @@ public final class Probe extends Instrumentation {
             require(manager!=null,"notification manager unavailable");
             authorized=true;
             boolean noise="noise".equals(args.getString("stage"));
-            boolean expectGrant=noise||"granted".equals(args.getString("stage"));
+            boolean revoke="revoke".equals(args.getString("stage"));
+            boolean expectGrant=noise||revoke||"granted".equals(args.getString("stage"));
             require(expectGrant||"denied".equals(args.getString("stage")),"invalid stage");
             require(granted()==expectGrant,"OS permission setup mismatch");
             stop();require(count()==0&&!enabled(),"clear initial state");
@@ -130,6 +186,16 @@ public final class Probe extends Instrumentation {
                 require(count()==1,"single notification count");
                 require(prefs.getLong("fixture_rate",0)==30000L && "C02".equals(prefs.getString("fixture_case","")),"fictional scoring mismatch");
                 ok("actual Android dispatch reached installed listener; C02 rate 30000 paise/hour");
+                if(revoke){
+                    Bundle marker=new Bundle();marker.putString("stream","\nREVOKE_READY\n");sendStatus(1,marker);
+                    long end=SystemClock.elapsedRealtime()+90000L;
+                    do {if(!granted()&&!enabled()&&count()==0)break;SystemClock.sleep(250L);}
+                    while(SystemClock.elapsedRealtime()<end);
+                    require(!granted()&&!enabled()&&count()==0,"actual listener revocation did not clear state");
+                    ownPost();SystemClock.sleep(3500L);require(count()==0,"revoked subsequent notification counted");
+                    ok("actual OS listener revocation cleared enabled flag and count; subsequent notification ignored");
+                    result=Activity.RESULT_OK;out.putString("stream","\nPASS installed listener probe revoke\n");return;
+                }
                 ownPost();SystemClock.sleep(4000);require(count()==1,"duplicate event counted");
                 ok("unarmed repeat ignored");
                 stop();require(!enabled()&&count()==0&&granted(),"disable did not clear while OS grant remains");

@@ -73,3 +73,7 @@ adb uninstall com.incomeos.nativeprobe
 ```
 
 The denied stage asserts no count on an actual self-notification without listener permission. The granted stage arms a synthetic fixture, waits for real OS dispatch to the installed listener, checks one count and the exact C02 result, ignores an unarmed repeat, invokes the production clear routine and tests that later posts remain uncounted while the OS grant remains. It never processes another app's notification or stores its content. Real off-list sender and UI revocation/shift flows still use the main protocols.
+
+### Android shared-intent envelope and real revocation probes
+
+The test-only instrumentation `-e stage share` invokes the installed production `SharedTextInput` helper on real Android Intent objects: the valid plain-text envelope is consumed after the launch intent is cleared; a second attempt returns nothing; wrong MIME, multiple share, unrelated actions, empty and oversized input are rejected. This does not exercise the system chooser or WebView review; those remain separate integration checks. The host-side `tests/android/native-probe/revoke.sh` arms an actual synthetic notification through the installed listener, waits for count one, then revokes the grant with Android's normal shell control on the disposable emulator. It requires actual disabled/zero state after revocation and no subsequent count. No raw notification content is collected. Only run in the verified test-only offline AVD.

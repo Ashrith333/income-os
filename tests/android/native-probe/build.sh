@@ -9,7 +9,7 @@ jar="$ANDROID_HOME/platforms/android-36/android.jar"
 key="${ANDROID_USER_HOME:?Set the disposable Android user directory}/debug.keystore"
 test -f "$key"
 javac --release 17 -classpath "$jar" -d "$out" "$here/Probe.java"
-d8 --lib "$jar" --min-api 26 --output "$out" "$out/com/incomeos/nativeprobe/Probe.class"
+d8 --lib "$jar" --min-api 26 --output "$out" "$out/com/incomeos/nativeprobe/"*.class
 aapt package -F "$out/probe.apk" -M "$here/AndroidManifest.xml" -I "$jar"
 (cd "$out" && aapt add probe.apk classes.dex)
 zipalign -p -f 4 "$out/probe.apk" "$out/aligned.apk"

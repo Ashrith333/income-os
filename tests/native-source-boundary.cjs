@@ -13,9 +13,16 @@ assert.match(method,/!IncomeAgentPlugin\.isEnabled\(prefs\)\s*\|\|\s*!IncomeAgen
 assert.match(method,/pending_at/);
 assert.match(plugin,/if \(!enabled\) \{ stopTest\(getContext\(\)\); call\.resolve\(\); return; \}/);
 const share=plugin.slice(plugin.indexOf('void consumeSharedText'),plugin.indexOf('void discardSharedText'));
-assert.match(share,/Intent\.ACTION_SEND\.equals\(incoming\.getAction\(\)\)/);assert.match(share,/"text\/plain"\.equals\(incoming\.getType\(\)\)/);
-assert.ok(share.indexOf('setIntent(new Intent')<share.indexOf('getCharSequenceExtra'));
-assert.match(share,/payload\.length\(\) <= 2000/);assert.doesNotMatch(share,/Log\.|System\.out/);
+const nativeShare=fs.readFileSync('native/android/SharedTextInput.java','utf8');
+assert.match(share,/SharedTextInput\.consume\(getActivity\(\)\.getIntent\(\)/);
+assert.match(share,/setIntent\(new Intent/);
+assert.match(nativeShare,/Intent\.ACTION_SEND\.equals\(action\)/);
+assert.match(nativeShare,/"text\/plain"\.equals\(incoming\.getType\(\)\)/);
+assert.ok(nativeShare.indexOf('clear.run()')<nativeShare.indexOf('getCharSequenceExtra'));
+assert.match(nativeShare,/MAX_LENGTH = 2000/);
+assert.match(nativeShare,/payload\.length\(\) > MAX_LENGTH/);
+assert.doesNotMatch(share+nativeShare,/Log\.|System\.out/);
+
 assert.doesNotMatch(install,/SYSTEM_ALERT_WINDOW|REQUEST_INSTALL_PACKAGES|QUERY_ALL_PACKAGES|SCHEDULE_EXACT_ALARM|BIND_ACCESSIBILITY_SERVICE/);
 assert.match(install,/android:allowBackup="false"/);
 const x=cases.C32;assert.equal(x.inputs.providerPermitted,false);assert.equal(events.normalize({candidateId:'c32',revision:1,eventTime:1000,kind:'upsert'},'adapter'),null);
