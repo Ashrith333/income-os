@@ -125,9 +125,58 @@ async function offline(){
   assert.match(card,/Offline pilot/);assert.match(card,/Expiry unknown/);
   console.log('PASS offline manual comparison and persisted restart');
 }
+// Exercise the actual guest forms in this debug WebView. Restore the synthetic
+// shift and offers afterwards so this stage can run before or after offline.
+async function decisions(){
+  if(!ws){open();await attach()}
+  const result=await evaluate(`(()=>{
+    const original=state,stored=localStorage.getItem(key),realNow=Date.now;
+    try{
+      let clock=Date.parse('2026-12-22T12:50:00+05:30');
+      Date.now=()=>clock;
+      state=structuredClone(DEFAULT);
+      const fill=(selector,values)=>{
+        const form=document.querySelector(selector);
+        for(const [k,v] of Object.entries(values))form.elements[k].value=v;
+        form.requestSubmit();
+      };
+      const winner=()=>document.querySelector('.offer.best h3')?.innerText;
+      const show=()=>document.querySelector('#offerResults').innerText;
+      go('compare');
+      document.querySelector('#demoOffers').click();
+      fill('#offerForm',{platform:'Estimate',gross:80,cost:30,pickup:10,duration:20,wait:25,onward:20});
+      const demoSeparated=winner()==='Estimate'&&show().includes('Expiry unknown');
+      const first=state.offers[0].recordedAt;
+      fill('#offerForm',{platform:'Timed',gross:50,cost:30,pickup:10,duration:20,wait:25,onward:20,validUntil:'2026-12-22T12:51'});
+      const dated=winner()==='Timed'&&document.querySelectorAll('.offer').length===1;
+      clock+=62000;
+      state=loadState();
+      render();
+      const expired=winner()==='Estimate'&&show().includes('Expired at your stated time');
+      document.querySelector('.offer [data-edit-offer]').click();
+      fill('#offerForm',{gross:180});
+      const entry=loadState().offers.find(x=>x.platform==='Estimate');
+      const preserved=first===clock-62000&&entry.recordedAt===first&&entry.reviewedAt===clock;
+      go('shift');
+      fill('#shiftForm',{appointment:'2026-12-22T13:57',buffer:15});
+      const onward=show().includes('50 min total')&&show().includes('₹180');
+      clock+=62000;
+      updateOfferResults();
+      return {demoSeparated,dated,expired,preserved,onward,blocked:show().includes('Conflicts with next appointment')};
+    }finally{
+      Date.now=realNow;
+      state=original;
+      if(stored===null)localStorage.removeItem(key);else localStorage.setItem(key,stored);
+      draftOffer=null;editingOffer=null;go('compare');
+    }
+  })()`);
+  assert.deepEqual(result,{demoSeparated:true,dated:true,expired:true,preserved:true,onward:true,blocked:true});
+  console.log('PASS WebView capture time on edit, demo and undated separation, expiry and appointment denominator');
+}
 const stage=process.argv[2]||'all';
 try{
   if(stage==='all'||stage==='permissions')await permissions();
+  if(stage==='all'||stage==='decisions')await decisions();
   if(stage==='all'||stage==='offline')await offline();
   if(stage==='all'||stage==='share'){
     shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Platform: Fixture\nFare: 180' -p "+app);
@@ -147,7 +196,7 @@ try{
     await review();
     console.log('PASS separate app → system chooser → Income OS');
   }
-  assert.ok(['permissions','offline','share','all','chooser'].includes(stage));
+  assert.ok(['permissions','offline','share','all','chooser','decisions'].includes(stage));
 }finally{
   disconnect();
   if(['permissions','all'].includes(stage))permission(false);

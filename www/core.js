@@ -162,6 +162,12 @@
     }
     if (!object(x)) x={};
     const state={
+      ...(typeof x.tripOnly==='boolean'?{tripOnly:x.tripOnly}:{}),
+      ...(x.waitHistory?.enabled===true&&x.waitHistory.version===1&&Array.isArray(x.waitHistory.rows)
+        ?{waitHistory:{enabled:true,version:1,rows:x.waitHistory.rows.filter(v=>object(v)&&required(v.area,48)&&
+          ASSETS.includes(v.vehicle)&&JOBS.slice(1).includes(v.job)&&Number.isSafeInteger(v.when)&&
+          v.when>0&&v.when<8e15&&(v.minutes===null||Number.isInteger(v.minutes)&&v.minutes>=0&&v.minutes<=1440))
+          .map(({area,job,vehicle,when,minutes})=>({area,job,vehicle,when,minutes}))}}:{}),
       profile:normalizeProfile(x.profile),
       ledger:list(x.ledger,entry,'transaction'),
       offers:list(x.offers,offer,'offer'),

@@ -25,9 +25,12 @@ adb -s "$ANDROID_SERIAL" install -r android/app/build/outputs/apk/debug/app-debu
 adb -s "$ANDROID_SERIAL" install -g tests/android/sender/sender.apk
 adb -s "$ANDROID_SERIAL" shell 'svc wifi disable; svc data disable; wm dismiss-keyguard'
 node tests/android/pilot-smoke.mjs permissions
+node tests/android/pilot-smoke.mjs decisions
 node tests/android/pilot-smoke.mjs offline
 node tests/android/pilot-smoke.mjs share
 node tests/android/pilot-smoke.mjs chooser
 ```
 
 The runner checks the installed package digest and attaches only to the pilot debug WebView. It uses the AVD shell for OS permission controls. It changes the pilot's notification settings, disables its listener grant after the permission test and keeps synthetic data on the disposable AVD. Discard the AVD after testing. The direct share intent and actual Android chooser are separate checks. A stage is pending until its assertions pass on that build. Never substitute browser mocks for an AVD run.
+
+The decisions stage exercises the guest forms with a synthetic clock in the installed WebView. It checks the original timestamp after editing, separation of dated, undated and demo entries, and the onward travel denominator before an appointment. It restores the previous test state. It does not change Android system time.

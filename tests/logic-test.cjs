@@ -7,6 +7,7 @@ const ctx=vm.createContext({console,structuredClone,Intl,Date,Math,crypto:global
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/core.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/offer-events.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/ride-economics.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/decisions.js'),'utf8'),ctx);
 vm.runInContext(code,ctx);
 const evaluate=s=>vm.runInContext(s,ctx);
 assert.match(element('content').innerHTML,/Make every hour count/);

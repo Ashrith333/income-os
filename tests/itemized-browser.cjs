@@ -19,7 +19,8 @@ const {chromium}=require('playwright');
     for(const [k,v] of Object.entries({platform:'Manual example',gross:'170',cost:'99',pickup:'5',duration:'20',wait:'5',
       pickupKm:'1',workKm:'4',repositionKm:'0',deduction:'0',tolls:'5',other:'0'}))await page.locator('#'+k).fill(v);
     await page.getByRole('button',{name:'Compare this offer'}).click();
-    const card=page.locator('.offer.best');
+    const card=page.locator('.offer');
+    assert.equal(await page.locator('.offer.best').count(),0);
     assert.match(await card.innerText(),/₹300/);
     assert.match(await card.innerText(),/₹50\/hour below your ₹350\/hour floor/);
     assert.match(await card.innerText(),/1 km unpaid pickup · ₹30\/km net/);
@@ -32,6 +33,7 @@ const {chromium}=require('playwright');
     await page.locator('#assuredBonus').fill('25');
     await page.getByRole('button',{name:'Compare this offer'}).click();
     await page.getByText('Includes ₹25 assured extra bonus.').waitFor();
+    assert.equal(await page.locator('.offer.best').count(),1);
     assert.match(await card.innerText(),/Meets your ₹350\/hour floor/);
     await page.getByRole('button',{name:'Edit',exact:true}).click();
     await page.locator('#tolls').fill('');

@@ -17,6 +17,7 @@
 <script src="./core.js"></script>
 <script src="./offer-events.js"></script>
 <script src="./ride-economics.js"></script>
+<script src="./decisions.js"></script>
 <script>
 'use strict';
 const ICONS={logo:'<path d="M4 16 10 10l4 4 6-8M15 6h5v5"/>',today:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>',discover:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',compare:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>',earn:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-4 5h2"/>',agent:'<rect x="5" y="6" width="14" height="14" rx="4"/><path d="M12 3v3M9 12h.01M15 12h.01M9 16h6"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>'};
@@ -195,7 +196,7 @@ function quoteOffer(o,s){
 const eligibleRideFloor=(q,s)=>{
   if(s.minRate===null)return '';
   const rate=q.hoursRate/100, gap=Math.max(0,s.minRate-rate);
-  return rate>=s.minRate?'Meets your '+money(s.minRate)+'/hour floor':money(gap)+'/hour below your '+money(s.minRate)+'/hour floor';
+  return rate>=s.minRate?'Meets your '+money(s.minRate)+'/hour floor':(gap<1?'Under ₹1':money(gap))+'/hour below your '+money(s.minRate)+'/hour floor';
 };
 function shift(){
   const s=shiftState();
@@ -222,9 +223,33 @@ function shift(){
 }
 let draftOffer=null,editingOffer=null,replayStep=0,expiryTimer;
 const offerInput=(n,l,kind,value,attrs='')=>'<div class="field"><label for="'+n+'">'+l+'</label><input id="'+n+'" name="'+n+'" type="'+kind+'" value="'+esc(value??'')+'" '+attrs+'></div>';
-const offerNumeric=[['gross','Quoted pay (₹)','0'],['cost','Costs not yet deducted (₹)','0'],['pickup','Pickup / travel (min)','0'],['duration','Work time (min)','1'],['wait','Expected unpaid wait (min)','0']];
+const offerNumeric=[['gross','Quoted pay (₹)','0'],['cost','Costs not yet deducted (₹)','0'],['pickup','Pickup / travel (min)','0'],['duration','Work time (min)','1'],['wait','Expected unpaid wait (min, optional)','0']];
 const offerMissing={payPaise:'pay',remainingCostPaise:'remaining cost',pickupMin:'pickup time',workMin:'work time',unpaidMin:'wait time',provider:'platform',payBasis:'pay basis'};
 const sourceText=o=>o.demo?'Demo':o.inputSource==='paste'?'Pasted / self-reported':'Manual / self-reported';
+function sourceEligibility(o){
+  if(o.demo)return null;
+  const selected=state.onboarding.byRole[state.onboarding.activeRole];
+  const provider=Object.entries(PLATFORM_IDS).find(([,name])=>name&&name.toLowerCase()===o.platform?.trim().toLowerCase());
+  if(!selected||!o.platform?.trim())return null;
+  const check=IncomeDecisions.policy(selected.platforms[provider?.[0]??'other']);
+  if(!check.allowed)return check.reason;
+  const category={auto:'passenger',cab:'passenger',delivery:'delivery',cargo:'cargo'}[state.onboarding.activeRole];
+  if(category&&o.category!==category)return o.category?'Outside selected role':'Add a work type for this role';
+  return null;
+}
+function waitPanel(){
+  const checked=state.waitHistory?.enabled===true;
+  return '<details class="card" id="waitSettings"><summary>My destination waits</summary>'+
+    '<p>Use your own completed waits to estimate time after the drop. Stored only here. Turning this off erases the observations.</p>'+
+    '<label class="switch"><input type="checkbox" id="waitOptIn" '+(checked?'checked':'')+'> Use local wait history</label>'+
+    (checked?'<form id="waitForm"><p class="field-help">Record one gap from becoming available to the next suitable offer. Exclude breaks and time offline. Use area names only.</p><div class="formgrid">'+
+     offerInput('waitArea','Drop area','text','','required maxlength="48"')+
+     '<div class="field"><label for="waitJob">Work type</label><select id="waitJob" name="waitJob">'+htmlOptions(IncomeCore.JOBS.slice(1),shiftJobLabels.slice(1),shiftState().job)+'</select></div>'+
+     offerInput('waitDate','Available from (IST)','datetime-local','','required')+
+     offerInput('waitMinutes','Minutes until next offer (blank if unfinished)','number','','min="0" max="1440"')+
+     '</div><p class="field-help">Vehicle: '+esc(shiftState().asset)+' · '+state.waitHistory.rows.length+' saved. Enter the same area, start and work type to correct.</p>'+
+     '<button class="secondary" id="saveWait">Save wait</button></form>':'')+'</details>';
+}
 function checkedOffers(){
   const s=shiftState(),now=Date.now(),offers=[],excluded=[];
   if(s.mode!=='available')return {s,offers,excluded};
@@ -238,12 +263,14 @@ function checkedOffers(){
     if(pool(o)==='demo'&&hasPersonal)return;
     if(pool(o)==='expired'){excluded.push({o,reason:'Expired at your stated time'});return}
     if(s.appointment&&o.onward==null){excluded.push({o,reason:'Add travel time to the appointment'});return}
+    const reason=sourceEligibility(o);
+    if(reason){excluded.push({o,reason});return}
     const q=quoteOffer(o,s);
     lookup.set(candidateId,o);
     // Zero is an ordering sentinel for untimed legacy estimates, never shown as a capture.
     const result=book.ingest({candidateId,revision:1,kind:'upsert',eventTime:o.recordedAt??0,expiresAt,
       payPaise:offerPaise(o.gross),remainingCostPaise:q.cost,payBasis:o.inputSource?o.payBasis:'before-fees',
-      pickupMin:o.pickup,workMin:o.duration,unpaidMin:s.appointment?o.onward:o.wait,provider:o.platform,category:o.category,
+      pickupMin:o.pickup,workMin:o.duration,unpaidMin:s.appointment?o.onward:o.wait,allowTripOnly:!s.appointment,provider:o.platform,category:o.category,
       destination:o.destination},source);
     if(result.status==='invalid')excluded.push({o,reason:'Needs details: invalid date or values'});
   });
@@ -258,10 +285,17 @@ function checkedOffers(){
   const group=offers.some(o=>pool(o)==='timed')?'timed':hasPersonal?'estimate':'demo';
   const selected=offers.filter(o=>pool(o)===group);
   for(const o of offers)if(pool(o)!==group)excluded.push({o,reason:'Estimate only · missing deadline or capture time. Compared separately from timed offers.'});
-  selected.sort((a,b)=>quoteOffer(b,s).hoursRate-quoteOffer(a,s).hoursRate||
-    a.pickup+a.duration-b.pickup-b.duration||a.pickup-b.pickup||
-    (b.recordedAt??0)-(a.recordedAt??0)||a.id.localeCompare(b.id));
-  return {s,offers:selected,excluded,group};
+  const rows=selected.map(o=>{
+    const tripMin=o.pickup+o.duration,drop=now+tripMin*60000;
+    const history=IncomeDecisions.history({area:o.destination,vehicle:s.asset,job:o.category,when:drop},
+      state.waitHistory?.enabled&&!o.demo?state.waitHistory.rows:[],now);
+    const waitMin=s.appointment?o.onward:o.wait??history.wait;
+    const q=quoteOffer(o,s);
+    return {o,q,history,drop,id:o.id,recordedAt:o.recordedAt,netPaise:q.net,tripMin,pickup:o.pickup,waitMin};
+  });
+  const adjusted=!!s.appointment||state.tripOnly!==true;
+  const ranked=IncomeDecisions.compare(rows,adjusted,offerPaise(s.minRate));
+  return {s,offers:ranked.map(row=>row.o),ranked,excluded,group};
 }
 function shiftStatus(s){
   return '<div class="card row" id="shiftControls"><div><div class="small-label">Shift status</div><strong>'+shiftLabels[s.mode]+'</strong></div><div class="button-row">'+action('shift','Edit shift',true)+(s.mode==='available'?'<button class="secondary" id="pauseShift">Pause recommendations</button>':'')+'</div></div>';
@@ -309,10 +343,13 @@ function compare(){
   const s=shiftState();
   const top=head('Compare offers','Choose using estimated net income and total time.')+shiftStatus(s);
   if(s.mode!=='available')return top+'<div class="note" role="status">Recommendations are off while your shift is '+shiftLabels[s.mode].toLowerCase()+'. <button class="link-btn" data-nav="shift">Change shift availability</button></div>';
-  return top+'<div class="note warning">Estimates only. No gig platforms are connected. Fictional offers never count as earnings.</div>'+offerReview()+'<section id="offerResults">'+offerResults()+'</section>'+replayView();
+  const choices=state.onboarding.byRole[state.onboarding.activeRole]?.platforms??{};
+  const count=Object.keys(choices).length;
+  return top+'<div class="note warning">No gig platforms are connected. '+count+' selected for this role. Estimates only. Confirm eligibility and availability in the original app.</div>'+
+    '<section id="offerResults" aria-live="polite">'+offerResults()+'</section>'+offerReview()+waitPanel()+replayView();
 }
 function offerResults(){
-  const {s,offers,excluded,group}=checkedOffers();
+  const {s,offers,ranked,excluded,group}=checkedOffers();
   const clock=ms=>new Date(ms+19800000).toISOString().slice(0,16).replace('T',' ');
   const timing=o=>o.demo?'Fictional example only':
     (o.recordedAt?'Recorded '+clock(o.recordedAt)+' IST':'Capture time unknown')+
@@ -322,15 +359,29 @@ function offerResults(){
   const controls=o=>(o.demo?'':'<button class="link-btn" data-edit-offer="'+esc(o.id)+'">Edit</button>')+'<button class="link-btn" data-remove-offer="'+esc(o.id)+'">Remove</button>';
   return '<div class="section-head"><h2>Ranked offers</h2><div class="button-row"><button class="link-btn" id="refreshOffers">Refresh</button>'+
     (state.offers.length?'<button class="link-btn" id="clearOffers">Clear all</button>':'')+'</div></div><div class="list">'+
-    (offers.length?'<p class="field-help" role="status">'+heading+'</p>'+offers.map((o,i)=>{
-      const q=quoteOffer(o,s),loss=q.net<0;
-      return '<article class="card offer '+(i===0&&!loss?'best':'')+'"><div class="row"><span class="tag '+(i===0&&!loss?'green':'')+'">'+
-    (i===0?(loss?'Highest rate, still at a loss':'Highest estimated net/hour'):'Rank '+(i+1))+'</span><div>'+controls(o)+'</div></div>'+
+    (offers.length?'<p class="field-help" role="status">'+heading+'</p>'+
+    (!s.appointment?'<div class="row"><span class="field-help">'+(ranked[0].include?'Wait-adjusted comparison':state.tripOnly?'Trip-only comparison':'Trip only · missing comparable waits')+'</span>'+
+     (ranked.every(x=>x.waitMin!==null)?'<button class="link-btn" id="toggleWait">'+(state.tripOnly?'Include waits':'Ignore waits')+'</button>':'')+'</div>':'')+
+    offers.map((o,i)=>{
+      const row=ranked[i],q={...row.q,hoursRate:row.rate,minutes:row.duration},loss=q.net<0;
+      const h=row.history;
+      const provenance=h.wait==null?'Destination history unavailable'+(h.count?' · '+h.count+' completed':''):
+        'Personal median '+h.wait+' min · '+h.count+' completed across '+h.days+' days · '+clock(h.first).slice(0,10)+' to '+clock(h.last).slice(0,10)+' · uncertain';
+      const context='<p class="field-help">Drop around '+clock(row.drop).slice(11)+' IST · '+money(q.net*60/row.tripMin/100)+'/hour trip only · '+o.pickup+' min pickup</p>'+
+        (!o.demo?'<p class="field-help">'+provenance+(h.censored?' · '+h.censored+' unfinished':'')+
+          (s.appointment?'':o.wait!=null?' · Your wait input '+o.wait+' min':h.wait==null?' · Wait unknown':'')+'</p>':'');
+      const gap=ranked[1]&&i===0?row.rate-ranked[1].rate:null;
+      const reason=gap===null?'':gap===0?'Rates tied. Earlier finish, shorter pickup and fresh input break ties.':
+        (gap<100?'Under ₹1':money(gap/100))+'/hour more than '+esc(ranked[1].o.platform)+' after costs.';
+
+      return '<article class="card offer '+(i===0&&row.recommend?'best':'')+'"><div class="row"><span class="tag '+(i===0&&row.recommend?'green':'')+'">'+
+    (i===0?(loss?'Highest rate, still at a loss':!q.net?'No net income':row.recommend?'Highest estimated net/hour':'Highest rate, below your floor'):'Rank '+(i+1))+'</span><div>'+controls(o)+'</div></div>'+
     '<h3>'+esc(o.platform)+(o.demo?' · Demo':'')+'</h3><p class="field-help">'+sourceText(o)+(o.destination?' · '+esc(o.destination):'')+'</p>'+
     '<p class="field-help">'+timing(o)+(s.appointment?' · Includes '+o.onward+' min onward travel instead of expected wait.':'')+'</p>'+
     '<div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(loss?'money-negative':'money-positive')+'">'+money(q.hoursRate/100)+'</div><p class="field-help">'+eligibleRideFloor(q,s)+'</p></div><p>'+q.minutes+' min total</p></div>'+
     '<div class="metrics"><div><span class="small-label">Quoted pay</span><strong>'+money(q.pay/100)+'</strong></div><div><span class="small-label">Remaining costs</span><strong>'+money(q.cost/100)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(q.net/100)+'</strong></div></div>'+
-    ((o.details?.pickupKm!=null||q.perKm!=null)?'<p class="field-help">'+(o.details?.pickupKm!=null?esc(o.details.pickupKm)+' km unpaid pickup':'Unpaid pickup distance unknown')+(q.perKm!=null?' · '+money(q.perKm/100)+'/km net':' · Net/km unknown')+'</p>':'')+
+    ('<p class="field-help">'+(o.details?.method==='itemized'?'Itemized costs':'Your total cost estimate')+' · '+(o.details?.pickupKm!=null?esc(o.details.pickupKm)+' km unpaid pickup':'Unpaid pickup distance unknown')+(q.perKm!=null?' · '+money(q.perKm/100)+'/km net':' · Net/km unknown')+'</p>')+
+    context+(reason?'<p class="field-help">'+reason+'</p>':'')+
     (q.bonus?'<p class="field-help">Includes '+money(q.bonus/100)+' assured extra bonus.</p>':'')+'</article>';
     }).join(''):
     '<div class="card empty">'+(state.offers.length?'No saved offer fits these shift settings.':'Add an offer to estimate your take-home per hour.')+'</div>')+'</div>'+
@@ -373,6 +424,7 @@ document.getElementById('brand').innerHTML='<span class="logo">'+svg('logo')+'</
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.nav){go(d.nav);return}if(d.filter){state.filter=d.filter;save();go('discover');return}if(d.save){state.saved=state.saved.includes(d.save)?state.saved.filter(x=>x!==d.save):[...state.saved,d.save];save();render();return}if(d.removeOffer){state.offers=state.offers.filter(x=>x.id!==d.removeOffer);save();render();return}if(d.deleteEntry){state.ledger=state.ledger.filter(x=>x.id!==d.deleteEntry);save();render();toast('Transaction removed');return}
 if(d.editOffer){const row=state.offers.find(o=>o.id===d.editOffer&&!o.demo);if(row){editingOffer=row.id;draftOffer={...row};render();document.getElementById('platform').focus();}return}
 if(b.id==='cancelOfferEdit'){draftOffer=null;editingOffer=null;render();return}
+if(b.id==='toggleWait'){state.tripOnly=!state.tripOnly;save();updateOfferResults();return}
 if(b.id==='refreshOffers'){updateOfferResults();return}
 if(b.id==='stepReplay'){replayStep=(replayStep+1)%5;render();document.getElementById('stepReplay').focus();return}
 if(b.id==='reviewSharedText'){
@@ -402,7 +454,11 @@ if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved op
 }
 const a=nativeAgent();if(a){try{if(b.id==='openSettings')await a.openSettings();if(b.id==='sendTest'){const r=await a.sendTest();toast(r.permissionRequired?'Approve notification permission, then tap again.':'Test notification requested. Refresh status in a moment.')}if(b.id==='refreshAgent'||b.id==='sendTest')await refreshAgent()}catch(err){agentError=String(err.message||err);render()}}
 });
-document.addEventListener('change',async e=>{if(e.target.id==='pilotLanguage'){state.onboarding.language=e.target.value==='kn'?'kn':'en';save();render();document.getElementById('pilotLanguage').focus();return}if(e.target.id==='pilotRole'){state.onboarding.activeRole=asChoice(e.target.value,ROLES);save();render();document.getElementById('pilotRole').focus();return}if(e.target.id==='agentConsent'){
+document.addEventListener('change',async e=>{if(e.target.id==='waitOptIn'){
+  if(e.target.checked)state.waitHistory={enabled:true,version:1,rows:[]};else delete state.waitHistory;
+  save();document.getElementById('waitSettings').outerHTML=waitPanel();document.getElementById('waitSettings').open=true;
+  updateOfferResults();return;
+}if(e.target.id==='pilotLanguage'){state.onboarding.language=e.target.value==='kn'?'kn':'en';save();render();document.getElementById('pilotLanguage').focus();return}if(e.target.id==='pilotRole'){state.onboarding.activeRole=asChoice(e.target.value,ROLES);save();render();document.getElementById('pilotRole').focus();return}if(e.target.id==='agentConsent'){
   const a=nativeAgent();
   if(a){
     try{
@@ -411,6 +467,24 @@ document.addEventListener('change',async e=>{if(e.target.id==='pilotLanguage'){s
     }catch(err){agentError=String(err.message||err);render()}
   }
 }});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='waitForm')return;
+  e.preventDefault();
+  if(!state.waitHistory?.enabled||shiftState().mode!=='available')return;
+  const data=Object.fromEntries(new FormData(e.target));
+  const area=data.waitArea.trim(),vehicle=shiftState().asset,job=data.waitJob;
+  const when=IncomeCore.istMs(data.waitDate),minutes=data.waitMinutes===''?null:Number(data.waitMinutes);
+  if(!area||!when||when+(minutes??0)*60000>Date.now()||when<Date.now()-60*86400000){
+    toast('Use a past observation from the last 60 days.');return;
+  }
+  const rows=state.waitHistory.rows.filter(x=>x.when>=Date.now()-60*86400000);
+  const seen=rows.findIndex(x=>x.when===when);
+  const item={area,job,vehicle,when,minutes};
+  if(seen===-1)rows.push(item);else rows[seen]=item;
+  state.waitHistory.rows=rows;save();
+  document.getElementById('waitSettings').outerHTML=waitPanel();document.getElementById('waitSettings').open=true;
+  updateOfferResults();toast('Wait recorded on this device.');
+});
 document.addEventListener('submit',e=>{const form=e.target;if(!['offerForm','ledgerForm','profileForm','pilotAgeForm','pilotPlatformsForm','shiftForm','pasteOfferForm'].includes(form.id))return;e.preventDefault();let d=Object.fromEntries(new FormData(form));if(form.id==='pilotAgeForm'){if(d.adult!=='yes'){toast(pilotCopy().selfCheck);return}state.onboarding.adult=true;save();render();document.getElementById('pilotRole').focus();return}if(form.id==='pilotPlatformsForm'){if(savePilotRole(d,e.submitter?.value==='none')){save();render();toast(pilotCopy().saved)}return}if(form.id==='pasteOfferForm'){
   const parsed=IncomeOfferEvents.parseShared(d.text);
   if(!Object.keys(parsed).length){toast('No supported offer fields found. Enter the details manually.');return;}

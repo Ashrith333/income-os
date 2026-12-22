@@ -22,7 +22,7 @@
     const numeric={};
     for(const f of fields)numeric[f]=integer(raw[f],f==='workMin'?1:0,f.endsWith('Paise')?1e9:100000);
     return {
-      ...meta,...numeric,expiry:expiresAt,provider:cleaned(raw.provider,60),destination:cleaned(raw.destination,80),
+      ...meta,...numeric,...(raw.allowTripOnly===true&&source!=='replay'?{allowTripOnly:true}:{}),expiry:expiresAt,provider:cleaned(raw.provider,60),destination:cleaned(raw.destination,80),
       category:['passenger','delivery','cargo','service'].includes(raw.category)?raw.category:null,
       pickupMeters:integer(raw.pickupMeters,0,10000000),workMeters:integer(raw.workMeters,0,10000000),
       payBasis:['worker-payout','before-fees'].includes(raw.payBasis)?raw.payBasis:null,
@@ -91,6 +91,7 @@
         // Manual snapshots can be estimates without a deadline, never actionable live offers.
         if(event.source==='replay'&&event.expiry===null)missing.push('expiry');
         if(conflict)missing.push('conflicting revision');
+        if(event.allowTripOnly&&missing.length===1&&missing[0]==='unpaidMin')missing.pop();
         if(missing.length)needsDetails.push({event:{...event},missing});
         else rankable.push({...event});
       }

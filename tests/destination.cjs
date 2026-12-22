@@ -1,0 +1,31 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {history,compare,policy}=require('../www/decisions.js');
+const cases=Object.fromEntries(require('../agent/decision-cases.json').cases.map(t=>[t.id,t]));
+const now=Date.parse('2026-12-22T10:00:00+05:30'),day=86400000;
+const base={area:'Central',vehicle:'Passenger auto',job:'passenger',when:now+1800000};
+const data=[1,4,5,6,7].map((days,i)=>({...base,when:base.when-days*day,minutes:[15,35,25,10,30][i]}));
+const h=history(base,data,now);
+assert.equal(h.wait,25);assert.equal(h.count,5);assert.equal(h.days,5);
+assert.equal(history(base,data.slice(0,cases.C11.inputs.completedGaps),now).wait,null);
+assert.equal(history(base,Array(6).fill(data[0]),now).wait,null);
+for(const edit of [{vehicle:'Car'},{area:'Other'},{job:'cargo'},{when:now+4*3600000}]){
+  assert.equal(history({...base,...edit},data,now).wait,null);
+}
+assert.equal(history(base,[...data,{...data[0],minutes:null,when:data[0].when+2000}],now).censored,1);
+assert.equal(history(base,[...data,{...data[0],minutes:1000}],now).count,5);
+const rows=['X','Y'].map(id=>({id,...cases.C10.inputs[id],pickup:5,recordedAt:now}));
+const both=compare(rows,true);assert.equal(both[0].id,cases.C10.expected.adjustedWinner);
+assert.equal(compare(rows,false)[0].id,cases.C10.expected.tripOnlyWinner);
+for(const x of both)assert.equal(Number((x.rate/100).toFixed(2)),cases.C10.expected.adjustedHourlyInr[x.id]);
+assert.equal(compare([rows[0],{...rows[1],waitMin:null}],true)[0].id,'X');
+const abc=cases.C05.inputs.cases.map(id=>{const c=cases[id].inputs;return {id,netPaise:c.payPaise-c.remainingCostPaise,tripMin:c.pickupMin+c.workMin,waitMin:c.unpaidMin,pickup:c.pickupMin}});
+assert.deepEqual(compare(abc,true).map(r=>r.id),cases.C05.expected.order);
+assert.equal(compare([abc[1]],true,25000)[0].floor,cases.C06.expected.result);
+assert.equal(compare([{...abc[0],netPaise:-2500}],true)[0].recommend,false);
+assert.deepEqual(compare([{...abc[0],netPaise:null},{...abc[1],tripMin:0}],true),[]);
+assert.equal(policy({registration:'pending',online:'online'}).allowed,false);
+assert.equal(policy({registration:'approved',online:'offline'}).allowed,false);
+assert.equal(policy({registration:'approved',online:'online'}).allowed,true);
+assert.equal(policy(null).allowed,false);
+console.log('PASS: C05–C11, supported history, insufficient days, censoring, different vehicle, timed source checks');
