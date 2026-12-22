@@ -156,6 +156,14 @@
     for(const k of known)if(['yes','no'].includes(r.answers?.[k]))answers[k]=r.answers[k];
     return {city:str(r.city,80)??'Bengaluru',vehicle:str(r.vehicle,80)??'',provider:str(r.provider,80)??'',role:str(r.role,80)??'',answers};
   }
+  function normalizeActivation(raw){
+    const out={},statuses=['started','submitted','pending','rejected','corrected','approved','first_paid_job'],reasons=['licence','registration','insurance','permit','identity','vehicle','training','intake','fee','unknown'];
+    for(const [id,r] of Object.entries(object(raw)?raw:{}).slice(0,100)){
+      if(!/^[a-z0-9-]{1,48}$/.test(id)||!object(r)||!statuses.includes(r.status)||!Number.isSafeInteger(r.updatedAt)||r.updatedAt<=0||r.updatedAt>=8640000000000000)continue;
+      out[id]={status:r.status,reason:reasons.includes(r.reason)?r.reason:null,updatedAt:r.updatedAt,remindOn:date(r.remindOn)?r.remindOn:'',source:'self-reported'};
+    }
+    return out;
+  }
   const normalizeProfile = raw => {
     const p=object(raw)?raw:{};
     return {
@@ -266,6 +274,7 @@
       ...(Object.hasOwn(x,'readiness')?{readiness:normalizeReadiness(x.readiness)}:{}),
       ...(Object.hasOwn(x,'workProfile')?{workProfile:normalizeWorkProfile(x.workProfile)}:{}),
       ...(Object.hasOwn(x,'directoryProfile')?{directoryProfile:normalizeDirectory(x.directoryProfile)}:{}),
+      ...(Object.hasOwn(x,'activationRecords')?{activationRecords:normalizeActivation(x.activationRecords)}:{}),
       ledger:list(x.ledger,entry,'transaction'),
       ...(Object.hasOwn(x,'recaps')?{recaps:cleanRecaps(x.recaps)}:{}),
       offers:list(x.offers,offer,'offer'),
@@ -279,5 +288,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });

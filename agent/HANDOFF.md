@@ -70,6 +70,12 @@
 - **31 top-level suites (16 Chromium), plus PGlite passed**. New debug APK SHA-256 **114ad4cb0a8dfce95ba42089879bff0cadf4950159951b3944d32d7cac33e8d0**, signed, 11 exact web assets and widget package verified. **8/52 accepted (15.4%), P0 5/17, P1 3/17**. No device, live integration, Production or release changes.
 - Next R20 local provider activation and correction tracker, and R24 local guest/auth workflow if secure disposable Auth/API available. Prioritize R02/R04/R08 actual AVD if legitimate approved image/device becomes available. Run `tests/eligibility-directory.cjs` and `tests/eligibility-directory-browser.cjs` to recheck.
 
+## 12:08 IST continuation checkpoint · 22 December 2026
+
+- Parent `41590d3ccb5dec38d63f4b82a63369925bd4fca0` verified remote. **R20 accepted**: local provider activation tracker for exact directory routes. Localized English/Kannada/Hindi/Telugu registration steps and rejection-code guidance (machine translations flagged), known provider official source links, explicit status transitions started, submitted, pending, rejected, corrected, approved and first paid job, actual receipt acknowledgement. Provider links never change status; all status self-reported, no external signup/accounts, passwords, OTP, IDs or uploads. Explicit local follow-up date only (no background or external notification). Save/remove and reload tested; no first-paid income posted to ledger. Code model and 360px browser `tests/activation.cjs`, `tests/activation-browser.cjs` passed.
+- **33 top-level suites (17 Chromium), plus PGlite passed.** Debug APK signed and checked, 12 exact web assets and widget declarations; SHA-256 **25c00694d07183922bb889445f1899ddd7de0ae65f16264805eb9ddf357abf22**. No actual device/runtime claim. **9/52 accepted (17.3%), P0 5/17, P1 4/17.**
+- Next R24 optional local dev Auth/session/opt-in import; no hosted credentials or deployment. Actual isolated Auth/API binaries unavailable in this VM; prior Astra disposable proof is for base schema only. Continue safe account isolation and duplicate import tests without pretending actual login integration. Prioritize Android device when legitimately available.
+
 ## Resume checks and order
 
 ```sh

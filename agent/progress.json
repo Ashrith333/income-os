@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Real isolated Android environment rechecked: emulator CPU VMX/SVM absent, no system image installed, adb list empty. Signed debug APK SHA256 114ad4cb0a8dfce95ba42089879bff0cadf4950159951b3944d32d7cac33e8d0; exact 11 web assets, widget and signature checks pass. No device gates accepted.",
-      "updated": "2026-12-22T06:33:59.836Z"
+      "note": "Signed debug APK SHA256 25c00694d07183922bb889445f1899ddd7de0ae65f16264805eb9ddf357abf22; 12 exact web assets, widget declarations, signature and selected secret checks pass. No system image or device in current VM (CPU lacks KVM; adb empty). Prior Astra WebView did not pass. Native runtime still open.",
+      "updated": "2026-12-22T06:37:50.439Z"
     },
     "R17": {
       "status": "done",
@@ -75,6 +75,11 @@
       "status": "done",
       "note": "21 source-labelled Bengaluru directory guides across all shortlist providers, local services, vacancy/shift/remote search and training. Current evidence dates and expiry, city coverage vs intake, role/vehicle, papers and legal check links, licence/permit/age/fees/deposit/training/kit/pay scope/terms with explicit unknowns. No verified live opportunity, no referral from public guide. Rented motorbike cannot substitute for licence, insurance, commercial use or role-specific approval. Model and 360px browser, stale/unsupported, provider/role scoped checklist, free/no-vehicle and reset tests passed; full 31 suites + PGlite pass.",
       "updated": "2026-12-22T06:33:59.728Z"
+    },
+    "R20": {
+      "status": "done",
+      "note": "Provider-specific source handoff and localized en/kn/hi/te registration steps, self-reported started/submitted/pending/rejected/corrected/approved/first-paid flow, rejection-code fixes, local-only follow-up date. Click source never changes status; transition and payment confirmation tested, saved status survives reload/switching, no provider verification or password/OTP/identity upload and first-paid does not change ledger. 360px mobile, localization, persistence/reset, 33 full suites + PGlite pass. Actual external provider usage not claimed.",
+      "updated": "2026-12-22T06:37:50.371Z"
     }
   }
 }
