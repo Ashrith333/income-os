@@ -150,6 +150,11 @@
       "status": "done",
       "note": "Disposable actual PostgreSQL/Auth/PostgREST + mobile browser referral acceptance. Distinct version 2 receipt scoped org/listing/referral purpose, server verifies explicit confirmation and current consent/flag/verified listing/block/24h max expiry; decline no data. Opaque id/status only, no names/contact/income/routes/docs to partner. Server transitions lead/accepted enquiry/fictional booking/handover/worker first-paid/cancel, event UUID replay idempotent and changed replay denied; correct org only, revoke/expiry removes partner access. Browser dialog previews recipient/minimal fields/expiry then decline, lead, three partner stages, worker paid and revoke; unrelated org sees none. Existing report/block and real directory source link no transfer. Only synthetic .invalid local server, no actual contact/payment/booking or production activation.",
       "updated": "2026-12-22T09:19:18.565Z"
+    },
+    "R25": {
+      "status": "running",
+      "note": "Partial server foundation only: opt-in fixture migration compiles PGlite and passes real disposable Auth/PostgREST with two independent sessions for one synthetic owner and another owner. Direct ledger writes denied; explicit current v2 consent and epoch, pause/revoke/stale retry, exact duplicate/conflict, owner-scoped tombstone and delete-before-arrival, history deletion, account-deletion requested not confirmed. Same client ID across users isolated. No UI acceptance. Keep staged migration in test fixtures until R24 importer uses sync RPC; then move/copy to real migration and rerun whole account browser, actual two-device UI convergence, offline/local-first controls. No hosted changes.",
+      "updated": "2026-12-22T09:24:37.605Z"
     }
   }
 }

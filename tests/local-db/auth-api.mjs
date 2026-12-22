@@ -154,6 +154,13 @@ try{
     await runAccountBrowser({auth,rest,a:c,b:d,request,smtp,moderation});
   }
 
+  if(process.env.PILOT_SYNC_API==='1'){
+    await db.query(fixtures('20261222092100_consent_ledger_sync.sql'));
+    await db.query("notify pgrst, 'reload schema'");
+    await sleep(1000);
+    const {runSync}=await import('./sync-api.mjs');
+    await runSync({account,api,expect,auth,request});
+  }
 }finally{
   if(db)await db.end().catch(()=>{});
   if(smtp)await smtp.close();
