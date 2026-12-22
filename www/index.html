@@ -172,7 +172,7 @@ const catalog=[
 ];
 function nav(){const n=navs.map(([k,t],i)=>'<button data-nav="'+k+'" class="'+(page===k?'active':'')+'" aria-current="'+(page===k?'page':'false')+'">'+svg(k)+'<span>'+(NAV_COPY[state.onboarding.language]?.[i]??t)+'</span></button>').join('');document.getElementById('nav').innerHTML=n;document.getElementById('mobileNav').innerHTML=n}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>t.classList.add('hide'),3100)}
-function go(p){if(page==='statement'&&p!=='statement')clearStatementDraft();if(page==='review'&&p!=='review'){reviewSelected=null;shareReview=false;}if(page==='voice'&&p!=='voice')cancelVoice();if(p!=='compare')forgetPlan();if(page==='rental'&&p!=='rental')rentalComparison={};if(page==='rentalDirectory'&&p!=='rentalDirectory')rentalDirCriteria={licence:'',insurance:'',platform:''};if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
+function go(p){if(page==='document'&&p!=='document')clearDocumentCheck();if(page==='statement'&&p!=='statement')clearStatementDraft();if(page==='review'&&p!=='review'){reviewSelected=null;shareReview=false;}if(page==='voice'&&p!=='voice')cancelVoice();if(p!=='compare')forgetPlan();if(page==='rental'&&p!=='rental')rentalComparison={};if(page==='rentalDirectory'&&p!=='rentalDirectory')rentalDirCriteria={licence:'',insurance:'',platform:''};if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
 function head(t,sub){return '<div class="top"><div><h1>'+t+'</h1><p class="sub">'+sub+'</p></div><div class="header-right"><span class="tag">Local prototype</span><button aria-label="Edit profile" class="profile-chip" data-nav="profile">'+esc(state.profile.name.trim()[0]?.toUpperCase()||'U')+'</button></div></div>'}
 const action=(page,label,secondary=false)=>'<button class="'+(secondary?'secondary':'action')+'" data-nav="'+page+'">'+label+'</button>';
 const {net,score}=IncomeCore;
@@ -203,7 +203,7 @@ function today(){
  '</div><p class="field-help">Time is capped by your planned hours, hard stop, fixed shift appointment and arrival buffer. Enter commitment travel explicitly, including zero if none. This conservative plan counts down since review; update the remaining minutes after a break. Never work while driving or exceed your own stop.</p><div class="button-row"><button class="action" type="submit">Save today plan</button><button class="secondary" type="button" id="forgetDayPlan">Clear today plan</button>'+action('shift','Shift and appointment settings',true).replace('<button ','<button type="button" ')+'</div></form></details></div>'+
  '<div class="section-head"><h2>What do you want to do?</h2></div><div class="grid"><article class="card"><div class="icon-tile">↗</div><h3>Find more work</h3><p>Explore jobs, gig platforms and local services based on your profile.</p><div class="button-row">'+action('discover','Explore work',true)+'</div></article><article class="card"><div class="icon-tile">⇄</div><h3>Earn more per hour</h3><p>Compare offers by net income, pickup, job and expected waiting time.</p><div class="button-row">'+action('compare','Compare offers',true)+'</div></article><article class="card"><div class="icon-tile">◎</div><h3>Grow your skills</h3><p>Find official training pathways and new earning options.</p><div class="button-row"><button class="secondary" data-filter="Training">Explore training</button></div></article><article class="card"><div class="icon-tile">◉</div><h3>Phone-side agent</h3><p>Check the Android notification test and its privacy controls.</p><div class="button-row">'+action('agent','Agent settings',true)+'</div></article></div><div class="section-head"><h2>Your profile</h2></div><div class="card row"><div><div class="row-title">'+esc(p.city)+'</div><p>'+esc(p.asset)+' · '+(p.skills?esc(p.skills):'Add your skills to personalize discovery')+'</p></div>'+action('profile','Edit',true)+'</div><div class="button-row">'+setupAction()+'</div>';
 }
-function discover(){const filters=['All','Jobs','Gig platforms','Local services','Training','Saved'];const eligible=c=>c.asset==='Any'||['Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car'].includes(state.profile.asset);let entries=catalog.filter(c=>state.filter==='All'||(state.filter==='Saved'?state.saved.includes(c.id):c.type===state.filter));entries.sort((a,b)=>Number(eligible(b))-Number(eligible(a)));return head('Find work','Browse starting points for your earning journey.')+'<div class="button-row">'+action('matches','Find work that fits me')+action('readiness','Unlock more work',true)+action('directory','Bengaluru directory',true)+action('activation','Track registration',true)+action('reminders','Reminders',true)+action('training','Training and tools',true)+action('extraPathways','More work and benefits',true)+'</div><div class="note">These are curated official starting points, not verified vacancies or live assignments. Check eligibility and terms directly with each provider.</div><div class="filter">'+filters.map(f=>'<button class="pill '+(state.filter===f?'active':'')+'" data-filter="'+esc(f)+'">'+f+'</button>').join('')+'</div><div class="grid full-mobile">'+(entries.length?entries.map(c=>'<article class="card"><div class="row"><span class="tag '+(eligible(c)?'green':'amber')+'">'+(eligible(c)?'Explore':'Vehicle may be needed')+'</span><button class="link-btn" data-save="'+c.id+'" aria-label="'+(state.saved.includes(c.id)?'Remove saved':'Save')+'">'+(state.saved.includes(c.id)?'★ Saved':'☆ Save')+'</button></div><h3>'+c.name+'</h3><p>'+c.desc+'</p><div class="button-row"><a class="action" href="'+c.url+'" target="_blank" rel="noopener noreferrer">'+c.label+' ↗</a></div></article>').join(''):'<div class="card empty">No saved opportunities yet.</div>')+'</div>'}
+function discover(){const filters=['All','Jobs','Gig platforms','Local services','Training','Saved'];const eligible=c=>c.asset==='Any'||['Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car'].includes(state.profile.asset);let entries=catalog.filter(c=>state.filter==='All'||(state.filter==='Saved'?state.saved.includes(c.id):c.type===state.filter));entries.sort((a,b)=>Number(eligible(b))-Number(eligible(a)));return head('Find work','Browse starting points for your earning journey.')+'<div class="button-row">'+action('matches','Find work that fits me')+action('readiness','Unlock more work',true)+action('document','Document readiness',true)+action('directory','Bengaluru directory',true)+action('activation','Track registration',true)+action('reminders','Reminders',true)+action('training','Training and tools',true)+action('extraPathways','More work and benefits',true)+'</div><div class="note">These are curated official starting points, not verified vacancies or live assignments. Check eligibility and terms directly with each provider.</div><div class="filter">'+filters.map(f=>'<button class="pill '+(state.filter===f?'active':'')+'" data-filter="'+esc(f)+'">'+f+'</button>').join('')+'</div><div class="grid full-mobile">'+(entries.length?entries.map(c=>'<article class="card"><div class="row"><span class="tag '+(eligible(c)?'green':'amber')+'">'+(eligible(c)?'Explore':'Vehicle may be needed')+'</span><button class="link-btn" data-save="'+c.id+'" aria-label="'+(state.saved.includes(c.id)?'Remove saved':'Save')+'">'+(state.saved.includes(c.id)?'★ Saved':'☆ Save')+'</button></div><h3>'+c.name+'</h3><p>'+c.desc+'</p><div class="button-row"><a class="action" href="'+c.url+'" target="_blank" rel="noopener noreferrer">'+c.label+' ↗</a></div></article>').join(''):'<div class="card empty">No saved opportunities yet.</div>')+'</div>'}
 const demo=[{platform:'Example A',gross:250,cost:60,pickup:10,duration:35,wait:25},{platform:'Example B',gross:180,cost:30,pickup:5,duration:20,wait:5},{platform:'Example C',gross:220,cost:50,pickup:8,duration:27,wait:15}];
 const shiftState=()=>{const s=IncomeCore.normalizeShift(state.shift??{asset:state.profile.asset});return (state.activeCommitment||state.commitmentInvalid)&&s.mode==='available'?{...s,mode:'busy'}:s};
 const shiftLabels={available:'Available',paused:'Paused',busy:'Busy',rest:'Resting',driving:'Driving',ended:'Ended'};
@@ -847,6 +847,27 @@ function earn(){
     (state.ledger.length?[...state.ledger].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="item row"><div><div class="row-title">'+esc(x.source)+'</div><p class="sub">'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(x.method??'Unknown')+' · '+esc(statementEvidence(x))+'</p></div><div style="text-align:right"><strong>'+fmt(x.amount*100)+'</strong><br>'+
     (['Income','Expense'].includes(x.kind)?'<button class="link-btn" data-edit-entry="'+esc(x.id)+'">Correct</button>':'')+'<button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>';
 }
+let documentResult=null,documentMessage='',documentRevision=0,documentTimer,documentBusy=false;
+function clearDocumentCheck(message=''){documentRevision++;clearTimeout(documentTimer);documentResult=null;documentBusy=false;documentMessage=message;}
+const DOC_LABELS={licence:'Driving licence',insurance:'Vehicle insurance',permit:'Commercial permit',training:'Training certificate',other:'Other required document'};
+const DOC_HELP={en:'Check expiry and spelling yourself. Retake a clear image if needed.',kn:'ಮುಕ್ತಾಯ ದಿನಾಂಕ ಮತ್ತು ಹೆಸರನ್ನು ನೀವೇ ಪರಿಶೀಲಿಸಿ. ಅಗತ್ಯವಿದ್ದರೆ ಸ್ಪಷ್ಟ ಚಿತ್ರವನ್ನು ಮರುತೆಗೆದುಕೊಳ್ಳಿ.',hi:'समाप्ति तिथि और नाम स्वयं जाँचें। जरूरत हो तो साफ तस्वीर दोबारा लें।',te:'గడువు తేదీ మరియు పేరును మీరే తనిఖీ చేయండి. అవసరమైతే స్పష్టమైన చిత్రాన్ని మళ్లీ తీసుకోండి.',ta:'காலாவதி தேதியையும் பெயரையும் நீங்களே சரிபார்க்கவும். தேவைப்பட்டால் தெளிவான படத்தை மீண்டும் எடுக்கவும்.'};
+function documentPage(){
+ const r=documentResult,allowed=!accountMode&&!['busy','driving'].includes(shiftState().mode)&&!state.activeCommitment&&!state.commitmentInvalid;
+ const lang=state.workProfile?.lang??state.onboarding.language;
+ return head('Document readiness','Optional local retake hints and self-reported expiry. Not a credential check by an issuer.')+
+ '<div class="card"><p>Do not upload or enter identity numbers, bank details, passwords, selfies or OTPs here. Only select a document image on this device if you choose. JPEG or PNG up to 4 MB. No image preview, file, filename, OCR or extracted text is retained or sent; image is briefly decoded for basic quality then discarded.</p><p>'+esc(DOC_HELP[lang]??DOC_HELP.en)+'</p>'+(lang!=='en'?'<p class="field-help">Draft language help — human review pending; use official instructions.</p>':'')+
+ '<form id="documentCheckForm"><div class="field"><label for="docKind">Generic document type</label><select id="docKind" name="kind">'+htmlOptions(Object.keys(DOC_LABELS),Object.values(DOC_LABELS),r?.kind??'licence')+'</select></div>'+
+ '<div class="field"><label for="docExpiry">Expiry date read by you (optional)</label><input id="docExpiry" name="expiry" type="date" value="'+esc(r?.expiry??'')+'"></div>'+
+ '<div class="field"><label for="docMatch">Does the information match what the official service asks for?</label><select id="docMatch" name="match">'+htmlOptions(['unknown','matches','mismatch'],['Not checked','I checked; appears to match','I found a mismatch'],r?.match??'unknown')+'</select></div>'+
+ '<div class="field"><label for="docImage">Optional JPEG/PNG file</label><input id="docImage" name="image" type="file" accept="image/jpeg,image/png"></div>'+
+ '<div class="button-row"><button class="action" type="submit" '+(!allowed||documentBusy?'disabled':'')+'>Check locally</button><button type="button" class="secondary" id="clearDocumentCheck">Cancel / retake / clear</button></div></form>'+
+ (documentMessage?'<p class="note" id="docMessage">'+esc(documentMessage)+'</p>':'')+'</div>'+
+ (r?'<div class="card" id="docResult"><h3>Temporary check (not verified)</h3><p>Expiry: '+esc({unknown:'Unknown — not provided',past:'Past date reported; review renewal',today:'Expires today (self-reported)',future:'Future date, self-reported'}[r.expiryStatus])+'</p><p>Mismatch: '+esc(r.match==='matches'?'Appears consistent (self-reported)':r.match==='mismatch'?'Mismatch found; check official documents and correct before applying':'Unknown — not checked')+'</p><p>Image: '+esc(r.quality?r.quality.status==='basic-check-passed'?'Basic quality hints passed; legibility and authenticity unverified':'Retake suggested':'Not selected / quality unknown')+'</p>'+
+ (r.quality?.flags??[]).map(x=>'<p class="note">'+esc(x)+'</p>').join('')+
+ '<p>Issuer verification: unknown. Complete identity checks, KYC, selfies, and OTPs with the official provider only. The image is already discarded; this result clears after two minutes or when you leave.</p>'+
+ (r.expiry?'<button class="secondary" id="docReminder" '+(!allowed?'disabled':'')+'>Set generic expiry reminder (7 days before or due now)</button>':'')+
+ action('activation','Official registration guidance',true)+'</div>':'');
+}
 let statementRows=[],statementSource='other',statementMessage='',statementRevision=0;
 function clearStatementDraft(){statementRevision++;statementRows=[];statementMessage='';}
 function statementEvidence(row){
@@ -1003,7 +1024,7 @@ function accountPage(){
 }
 let pilotSnapshot=null,pilotMessage='',pilotBusy=false;
 function resetPrivateDrafts(){
- cancelVoice();clearStatementDraft();reviewDate=null;reviewSelected=null;shareReview=false;
+ cancelVoice();clearStatementDraft();clearDocumentCheck();reviewDate=null;reviewSelected=null;shareReview=false;
  pilotSnapshot=null;pilotMessage='';pilotBusy=false;trainingCategory='all';trainingFree=false;extraFilter={category:'all',payUnit:'all',weekend:false,from:'',until:''};
  draftOffer=null;editingOffer=null;replayStep=0;forgetPlan();workDraft=null;onboardingDraft=null;adultDraft=false;activationId=null;recapDate=null;editEntryId=null;directoryKind='all';directoryRole='all';matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};agentStatus=null;agentError='';clearNativeWidget(true);
 }
@@ -1089,7 +1110,7 @@ async function stopNativeAgentForShift(force=false){
 }
 function agent(){const native=!!nativeAgent(),can=agentCanMonitor();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?(!can?'<div class="note warning">Monitoring paused for this shift. Set work status to Available and explicitly enable the test again.</div>':'')+'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count and fixed fictional decision. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(can&&agentStatus?.enabled?'checked':'')+' '+(!can?'disabled':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!can||!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="backgroundTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Test background fixture</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+(agentStatus?.fixture?.version===1?'<br><strong>Fictional decision: </strong>'+esc(agentStatus.fixture.caseId)+' · '+money(agentStatus.fixture.ratePaisePerHour/100)+'/hour · '+(agentStatus.fixture.backgroundPost?'Background test post':'Foreground test post')+' (not live)':'')+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
 async function refreshAgent(){const a=nativeAgent();if(!a)return;if(!agentCanMonitor()&&!await stopNativeAgentForShift()){if(page==='agent')render();return;}try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError=String(e.message||e)}if(page==='agent')render()}
-const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,rental,rentalDirectory:rentalDirectoryView,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage,voice:voicePage,review:reviewPage,statement:statementPage};
+const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,rental,rentalDirectory:rentalDirectoryView,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage,voice:voicePage,review:reviewPage,statement:statementPage,document:documentPage};
 function render(){
   if(accountMode&&!devAccount.current())leaveDevAccount('Session expired. Guest data restored.');
   nav();
@@ -1151,6 +1172,16 @@ if(b.id==='addSkill'||d.removeSkill!==undefined){
   workDraft=readWorkDraft(f);if(b.id==='addSkill'&&workDraft.skills.length<8)workDraft.skills.push({name:'',level:'',years:''});
   else if(d.removeSkill!==undefined)workDraft.skills.splice(Number(d.removeSkill),1);
   render();return;
+}
+if(page==='document'){
+ if(b.id==='clearDocumentCheck'){clearDocumentCheck('Temporary check cleared. No image retained.');render();return}
+ if(b.id==='docReminder'&&documentResult?.expiry&&!accountMode&&!['busy','driving'].includes(shiftState().mode)){
+  const r=documentResult,due=new Date(Date.parse(r.expiry+'T09:00:00+05:30')-7*86400000).toISOString();
+  const at=new Date(Math.max(Date.parse(due),Date.now()+60000)+19800000).toISOString().slice(0,16);
+  const next=IncomeActivation.upsertReminder(reminderData(),{kind:'document',target:DOC_LABELS[r.kind]+' renewal',at},Date.now());
+  if(next){state.reminders=next;save();documentMessage='Generic local renewal reminder saved. No image or identifying number retained.';}else documentMessage='Reminder not saved; review local reminder capacity.';
+  render();return;
+ }
 }
 if(page==='statement'&&!accountMode){
  if(b.id==='cancelStatement'){clearStatementDraft();render();return}
@@ -1279,7 +1310,7 @@ if(b.id==='exportLocal')downloadLocal('income-os-local-data.json','application/j
 if(b.id==='downloadRecovery'&&recoveries.length)downloadLocal('income-os-original-data.json','application/json',JSON.stringify({originalSnapshots:recoveries},null,2));
 if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved opportunities, offers, ledger and recovery data? Downloads you already saved and unresolved account privacy-request markers are not erased; manage the latter in the optional account.')){
   try{localStorage.removeItem(key);localStorage.removeItem(recoveryKey)}catch{toast('Could not erase all local data on this device.');return}
-  state=structuredClone(DEFAULT);reviewDate=null;reviewSelected=null;shareReview=false;trainingCategory='all';trainingFree=false;extraFilter={category:'all',payUnit:'all',weekend:false,from:'',until:''};matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};activationId=null;onboardingDraft=null;adultDraft=false;workDraft=null;recapDate=null;editEntryId=null;draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
+  state=structuredClone(DEFAULT);clearDocumentCheck();clearStatementDraft();reviewDate=null;reviewSelected=null;shareReview=false;trainingCategory='all';trainingFree=false;extraFilter={category:'all',payUnit:'all',weekend:false,from:'',until:''};matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};activationId=null;onboardingDraft=null;adultDraft=false;workDraft=null;recapDate=null;editEntryId=null;draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
   try{await nativeAgent()?.clearWidgetEstimate?.();await nativeAgent()?.discardSharedText?.();await nativeAgent()?.setEnabled({enabled:false})}catch{go('today');toast('Local records erased. Turn off Android notification access in Settings.');return}
   go('today');toast('Local data cleared');
 }
@@ -1348,6 +1379,31 @@ if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
   if(state.waitHistory?.enabled){delete state.waitHistory.pending;const pending=IncomeCore.waitFromDrop(c,drop);if(pending)state.waitHistory.pending=pending;}
   state.lastDrop=drop;delete state.activeCommitment;delete state.commitmentInvalid;state.shift={...shiftState(),mode:'available',area:drop.area};
   forgetPlan();save();render();toast('Local lock cleared. Review fresh offers from here.');return;
+}
+if(form.id==='documentCheckForm'){
+ e.preventDefault();if(accountMode||['busy','driving'].includes(shiftState().mode)||state.activeCommitment||state.commitmentInvalid)return;
+ const d=Object.fromEntries(new FormData(form)),f=form.elements.image.files?.[0],expiryStatus=IncomeCore.documentExpiry(d.expiry,day());
+ if(!DOC_LABELS[d.kind]||!['unknown','matches','mismatch'].includes(d.match)||expiryStatus==='invalid'){toast('Check date and document type.');return;}
+ clearDocumentCheck();const revision=documentRevision;documentBusy=true;documentMessage='Checking locally…';form.elements.image.value='';render();
+ documentTimer=setTimeout(()=>{if(revision===documentRevision){clearDocumentCheck('Check expired. Retake or select again; no image retained.');render();}},15000);
+ let quality=null,bitmap;
+ try{
+  if(f){
+   if(f.size>4000000||!['image/jpeg','image/png'].includes(f.type))throw Error('Unsupported JPEG/PNG or file too large.');
+   const header=IncomeCore.documentImageHeader(new Uint8Array(await f.slice(0,65536).arrayBuffer()));
+   if(!header||header.type!==f.type)throw Error('Unsupported or unsafe image dimensions / format.');
+   if(revision!==documentRevision||page!=='document')return;
+   bitmap=await createImageBitmap(f,{resizeWidth:128,resizeHeight:128,resizeQuality:'low'});
+   if(revision!==documentRevision||page!=='document')return;
+   const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d',{willReadFrequently:true});
+   ctx.drawImage(bitmap,0,0,128,128);quality=IncomeCore.documentQuality(header,ctx.getImageData(0,0,128,128).data,128,128);
+   ctx.clearRect(0,0,128,128);c.width=c.height=0;
+  }
+  if(revision!==documentRevision||page!=='document')return;
+  clearTimeout(documentTimer);documentBusy=false;documentResult={kind:d.kind,expiry:d.expiry,match:d.match,expiryStatus,quality};documentMessage='Local check complete. Image discarded; verification remains unknown.';render();
+  documentTimer=setTimeout(()=>{if(revision===documentRevision){clearDocumentCheck('Temporary result expired and cleared.');if(page==='document')render();}},120000);
+ }catch{if(revision===documentRevision){clearDocumentCheck('Unsupported or unreadable image. Retake or use date-only review; no image retained.');render();}}
+ finally{bitmap?.close();}return;
 }
 if(form.id==='statementFileForm'){
  e.preventDefault();if(accountMode||['driving','busy'].includes(shiftState().mode)||state.activeCommitment||state.commitmentInvalid)return;
@@ -1507,7 +1563,7 @@ if(form.id==='offerForm'){
 if(save())toast(form.id==='offerForm'?'Offer added':form.id==='ledgerForm'?'Transaction saved':'Profile saved');
 render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='compare')updateOfferResults()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&page==='voice'){cancelVoice();render();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&page==='voice'){cancelVoice();render();}if(document.hidden&&page==='document'){clearDocumentCheck('Temporary check cleared.');render();}});
 window.addEventListener('focus',()=>{if(!agentCanMonitor())void stopNativeAgentForShift();if(accountMode&&!devAccount.current()){leaveDevAccount('Session expired. Guest data restored.');render();return;}if(page==='agent')refreshAgent();if(page==='compare')updateOfferResults()});render();if(!agentCanMonitor())void stopNativeAgentForShift();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.Capacitor?.isNativePlatform?.()){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script>

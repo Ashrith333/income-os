@@ -91,6 +91,47 @@
     const expenses=dayRows.filter(r=>r.kind==='Expense').reduce((a,r)=>a+paise(r),0);
     return {earned,expenses,net:earned-expenses,incoming,cash,upi,bank,unknown,unpaid,invalid,pending,pendingPaise:pending.reduce((a,r)=>a+r.remainingPaise,0)};
   }
+  // Inspect only bounded encoded headers, then sample decoded pixels locally.
+  // These are conservative retake hints, never OCR or credential verification.
+  function documentImageHeader(bytes){
+    if(!bytes||bytes.length<24)return null;
+    const be16=i=>bytes[i]*256+bytes[i+1],be32=i=>bytes[i]*16777216+bytes[i+1]*65536+bytes[i+2]*256+bytes[i+3];
+    let w=0,h=0,type=null;
+    if([137,80,78,71,13,10,26,10].every((x,i)=>bytes[i]===x)&&be32(8)===13&&String.fromCharCode(...bytes.slice(12,16))==='IHDR'){w=be32(16);h=be32(20);type='image/png';}
+    else if(bytes[0]===255&&bytes[1]===216){
+      let i=2;while(i+4<bytes.length){
+        if(bytes[i++]!==255)return null;
+        while(bytes[i]===255)i++;
+        const marker=bytes[i++];if(marker===217||marker===218)break;
+        if(marker===1||marker>=208&&marker<=215)continue;
+        if(i+2>bytes.length)return null;const len=be16(i);
+        if(len<2||i+len>bytes.length)return null;
+        if([192,193,194].includes(marker)){if(len<8)return null;h=be16(i+3);w=be16(i+5);type='image/jpeg';break;}
+        i+=len;
+      }
+    }
+    if(!type||!w||!h||w>8192||h>8192||w*h>25000000)return null;
+    return {width:w,height:h,type};
+  }
+  function documentQuality(header,pixels,width,height){
+    if(!header||!pixels||!Number.isInteger(width)||!Number.isInteger(height)||width<2||height<2||width*height>65536||pixels.length!==4*width*height)return null;
+    const flags=[],gray=new Float32Array(width*height);
+    let sum=0,sum2=0,edge=0,count=0,transparent=0;
+    for(let i=0;i<gray.length;i++){const a=pixels[i*4+3];if(a<250)transparent++;const v=.2126*pixels[i*4]+.7152*pixels[i*4+1]+.0722*pixels[i*4+2];gray[i]=v;sum+=v;sum2+=v*v;}
+    const mean=sum/gray.length,contrast=Math.sqrt(Math.max(0,sum2/gray.length-mean*mean));
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=y*width+x;if(x){edge+=Math.abs(gray[i]-gray[i-1]);count++;}if(y){edge+=Math.abs(gray[i]-gray[i-width]);count++;}}
+    if(Math.min(header.width,header.height)<480||Math.max(header.width,header.height)<640)flags.push('Small image; retake at higher resolution.');
+    if(mean<40)flags.push('Very dark sample; retake with even lighting.');
+    if(mean>235)flags.push('Very bright sample; check glare and overexposure.');
+    if(contrast<12||edge/count<3)flags.push('Low contrast or detail; check focus and legibility.');
+    if(transparent>gray.length*.05)flags.push('Transparent pixels; use an opaque image.');
+    return {flags,status:flags.length?'retake-suggested':'basic-check-passed',verified:false};
+  }
+  function documentExpiry(value,today){
+    if(value===''||value==null)return 'unknown';
+    if(!date(value)||!date(today))return 'invalid';
+    return value<today?'past':value===today?'today':'future';
+  }
   const statementSources=['uber','ola','rapido','namma','swiggy','zomato','porter','other'];
   const statementKinds=['settlement','bank-credit','expense','reversal'];
   const digestText=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -576,5 +617,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,statementCsv,digestStatement,statementStatus,cleanStatementMatches,reconcileStatement,unmatchStatement,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,reviewQuote,reviewActual,reviewRecord,reviewHistory,outcomeDraft,outcomeComparison,summarizeOutcomes,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,documentImageHeader,documentQuality,documentExpiry,statementCsv,digestStatement,statementStatus,cleanStatementMatches,reconcileStatement,unmatchStatement,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,reviewQuote,reviewActual,reviewRecord,reviewHistory,outcomeDraft,outcomeComparison,summarizeOutcomes,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });

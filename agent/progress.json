@@ -175,6 +175,16 @@
       "status": "done",
       "note": "64 CJS + PGlite and fresh actual local Auth/PostgREST/mobile account suites passed. Bounded supported INR CSV, explicit redacted preview, source/job/event hashes, extras/raw identifiers/file not retained. Existing cash/payout/expense and bank credit evidence-only; settlement adds receipt only against pending actual earning, no earnings duplicated. Exact duplicate skipped, changed payload/reference/future/overpay denied. Linked chronological reversal and re-settlement; separate bank movement. Actual 360px synthetic CSV: ₹500 earned less ₹50 cost stays ₹450 net; ₹300 settlement + evidence-only bank credit - ₹100 reversal gives ₹200 bank movement. Reload duplicate, unmatch dependencies/correction, invalid file and cancel passed. Model tests partial/reversal/re-settlement and conflict. Document-supported (selected CSV) vs self-report/evidence mismatch, never independent verification. No real bank account/file/upload or native UI claim.",
       "updated": "2026-12-22T09:54:13.679Z"
+    },
+    "R41": {
+      "status": "done",
+      "note": "66 top-level CJS + PGlite pass. Actual 360px browser synthetic PNG file select, bounded header/pixel decode and local quality retake hints, manual expiry/mismatch unknown or self-reported, generic 7-day renewal reminder, draft-language help, official registration handoff. No OCR/identity number/file/filename/raw image persistence or network; bitmap closed after sampling, file input cleared, explicit cancel/nav/hidden and 120s result expiry, process timeout and malformed/oversized format guards. Actual mobile dark sample, mismatch, future/past date, generic reminder, timer clear, unsupported file and cancellation passed with zero external requests, JPEG/size/contrast header-model tests. Unsupported issuer/credential remains unknown; not KYC/authentication. No actual sensitive document or hosted vault.",
+      "updated": "2026-12-22T09:58:09.791Z"
+    },
+    "R46": {
+      "status": "blocked",
+      "note": "Requires Mac/iOS tooling per backlog; Ashrith explicitly prohibited Mac usage, and authorized isolated Linux Android VM only. Browser/guest fallback exists, no iOS simulator/device evidence. Retry only if a separately authorized suitable isolated iOS environment is available.",
+      "updated": "2026-12-22T09:58:09.858Z"
     }
   }
 }
