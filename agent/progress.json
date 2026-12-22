@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Signed debug APK SHA256 b557d62134da829038dced4829ecff7528da7fe3a784b2f612316497130451e4; 13 source assets verified. API33 Google image offline; AOSP API33 initialized placeholder /data read-only and rebooted. SDK mke2fs formatted isolated test-ext4.img, passed /data mount and init_user0, now blocked at odsign on software CPU (adb offline after 160s). Native gates unverified. Retry longer with same formatted disposable disk; no KVM, no Mac.",
-      "updated": "2026-12-22T06:57:17.341Z"
+      "note": "Latest signed APK SHA256 43cb1a6c7e26768e81d3568c9f8ed0033167864759e29136eff8af0f3cd84480 with 13 exact assets and widget declarations, assembleDebug passed. Isolated AOSP API33 reported sys.boot_completed=1; initial harness stopped at nonexistent phone service before install; corrected and retried. Native runtime gates remain open. Extra Gradle lint/unit-test invocation blocked by uncached dependency, prior pure Java/browser tests pass.",
+      "updated": "2026-12-22T07:10:50.132Z"
     },
     "R17": {
       "status": "done",
@@ -95,6 +95,11 @@
       "status": "done",
       "note": "38 top-level suites incl. 19 mobile browser suites plus PGlite pass. In-app IST reminder inbox: saved route review, check-in, preparation-change review, document expiry, callback, application follow-up, quiet hours, shift/driving/commitment suppression, duplicate/stale event ordering, daily review cap and completed/removed records. Provider source marker self-reported; no background notification or employer message. Registration completion clears follow-up; source review and evidence index validated.",
       "updated": "2026-12-22T07:08:34.269Z"
+    },
+    "R26": {
+      "status": "done",
+      "note": "Real disposable GoTrue/PostgreSQL/PostgREST: independent reviewer, two employers and worker, server role membership, direct table denial, default-off flags, publication review, fee/scam/expired/invalid-link/duplicate quarantine, report/block and takedown audit, appeal/support review, recipient+listing consent and revoke, unrelated applicant denied. Actual local mobile browser employer submit/reviewer publish/worker explicit consent/revoke and account switch. 38 top-level suites plus PGlite. Only synthetic .invalid sources; no hosted or real applicant data.",
+      "updated": "2026-12-22T07:15:55.959Z"
     }
   }
 }

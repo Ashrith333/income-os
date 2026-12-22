@@ -6,6 +6,7 @@ import {PGlite} from '@electric-sql/pglite';
 // behavior for SQL tests; it is not Supabase Auth, token verification or PostgREST.
 const paths = [
   'fixtures/20261221183000_worker_foundation.sql',
+  'fixtures/20261222071100_pilot_moderation.sql',
   'fixtures/seed.sql',
   'fixtures/worker_foundation.sql'
 ];
@@ -28,7 +29,8 @@ try {
   const version = (await db.query('show server_version')).rows[0].server_version;
   await db.exec(files[0]);
   await db.exec(files[1]);
-  const result = await db.exec(files[2]);
+  await db.exec(files[2]);
+  const result = await db.exec(files[3]);
   const tap = result.flatMap(row => row.rows.map(x => x.tap)).filter(Boolean);
   assert.deepEqual(tap,['1..1','ok 1 - worker foundation ownership, constraints and consent']);
   assert.equal((await db.query('select count(*)::int as n from public.consent_events')).rows[0].n,2);

@@ -10,7 +10,7 @@
 @media(max-width:600px){.shell{display:block}.sidebar{display:none}.main{padding:19px 15px 95px}.mobile-brand{display:flex;align-items:center;gap:8px;margin-bottom:22px;font-weight:800;font-size:19px;letter-spacing:-.5px}.mobile-brand .logo{width:30px;height:30px;border-radius:9px}.top{margin-bottom:19px;align-items:start}.top h1{font-size:26px}.top .sub{font-size:13px}.header-right .tag{display:none}.hero{padding:21px;grid-template-columns:1fr;gap:15px;border-radius:18px}.hero h2{font-size:33px}.hero>div:last-child{border-top:1px solid #ffffff24;padding-top:15px}.cards3{grid-template-columns:1fr 1fr}.grid{gap:10px}.card{padding:15px;border-radius:15px}.card h3{font-size:15px}.card p{font-size:13px}.card .stat{font-size:25px}.section-head{margin-top:23px}.section-head h2{font-size:17px}.mobile-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-evenly;z-index:5;background:white;border-top:1px solid var(--line);padding:8px 4px max(9px,env(safe-area-inset-bottom))}.mobile-nav button{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:0;background:transparent;color:var(--muted);font-size:10px;padding:7px 4px;min-width:56px;border-radius:10px}.mobile-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mobile-nav button.active{background:var(--mint);color:var(--brand);font-weight:800}.full-mobile{grid-template-columns:1fr}.toast{bottom:89px;right:12px}.formgrid{gap:9px}.offer .metrics{gap:6px}.offer .metrics div{padding:8px}.offer .metrics strong{font-size:15px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .14s,transform .14s}button:active{transform:scale(.985)}}
 .pilot-language{max-width:22rem;margin:1rem 0}.pilot-platform{min-width:0;border:1px solid var(--line);border-radius:12px;margin:1rem 0 0;padding:.75rem}.pilot-platform legend{font-weight:700;padding:0 .35rem}.pilot-platform select,.pilot-language select{min-width:0;width:100%}.pilot-guide{margin-top:1rem}
-#reminderCreate input,#reminderQuiet input,#reminderCreate select{min-width:0;max-width:100%}#matchType{min-width:0;max-width:100%}[data-match-id]{min-width:0;overflow-wrap:anywhere}[data-match-id] .button-row{flex-wrap:wrap}#activationStatusForm .formgrid,#directoryForm .formgrid,#workProfileForm .formgrid,#readinessForm .formgrid,#recapForm .formgrid,#payoutForm .formgrid,#ledgerForm .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#activationStatusForm select,#directoryForm input,#directoryForm select,#workProfileForm input,#workProfileForm select,#readinessForm input,#readinessForm select,#recapForm input,#payoutForm input,#ledgerForm input,#payoutForm select,#ledgerForm select{min-width:0;max-width:100%}.item.row>div{min-width:0;overflow-wrap:anywhere}.cards3 .stat{overflow-wrap:anywhere}@media(max-width:600px){#recapForm .formgrid,#payoutForm .formgrid{grid-template-columns:minmax(0,1fr)}}
+#pilotListingForm input,#pilotListingForm select,#reminderCreate input,#reminderQuiet input,#reminderCreate select{min-width:0;max-width:100%}#matchType{min-width:0;max-width:100%}[data-match-id]{min-width:0;overflow-wrap:anywhere}[data-match-id] .button-row{flex-wrap:wrap}#activationStatusForm .formgrid,#directoryForm .formgrid,#workProfileForm .formgrid,#readinessForm .formgrid,#recapForm .formgrid,#payoutForm .formgrid,#ledgerForm .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#activationStatusForm select,#directoryForm input,#directoryForm select,#workProfileForm input,#workProfileForm select,#readinessForm input,#readinessForm select,#recapForm input,#payoutForm input,#ledgerForm input,#payoutForm select,#ledgerForm select{min-width:0;max-width:100%}.item.row>div{min-width:0;overflow-wrap:anywhere}.cards3 .stat{overflow-wrap:anywhere}@media(max-width:600px){#recapForm .formgrid,#payoutForm .formgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -171,7 +171,7 @@ const catalog=[
 ];
 function nav(){const n=navs.map(([k,t],i)=>'<button data-nav="'+k+'" class="'+(page===k?'active':'')+'" aria-current="'+(page===k?'page':'false')+'">'+svg(k)+'<span>'+(NAV_COPY[state.onboarding.language]?.[i]??t)+'</span></button>').join('');document.getElementById('nav').innerHTML=n;document.getElementById('mobileNav').innerHTML=n}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>t.classList.add('hide'),3100)}
-function go(p){if(p!=='compare')forgetPlan();if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent()}
+function go(p){if(p!=='compare')forgetPlan();if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
 function head(t,sub){return '<div class="top"><div><h1>'+t+'</h1><p class="sub">'+sub+'</p></div><div class="header-right"><span class="tag">Local prototype</span><button aria-label="Edit profile" class="profile-chip" data-nav="profile">'+esc(state.profile.name.trim()[0]?.toUpperCase()||'U')+'</button></div></div>'}
 const action=(page,label,secondary=false)=>'<button class="'+(secondary?'secondary':'action')+'" data-nav="'+page+'">'+label+'</button>';
 const {net,score}=IncomeCore;
@@ -758,9 +758,11 @@ function accountPage(){
   (accountPreview?'<div class="card"><h3>Import preview</h3><p>'+accountPreview.length+' actual income/expense entries, coarse category, amount and work date. Payout receipts, offer estimates, profiles, documents, recovery snapshots and private descriptions are excluded. Work date is sent with a midnight time marker, not an inferred trip time. Guest data is not removed.</p>'+
    accountPreview.map(r=>'<div class="item">'+esc(r.occurred_at.slice(0,10))+' · '+esc(r.direction)+' · '+esc(r.category)+' · '+money(r.amount_paise/100)+'</div>').join('')+
    '<div class="button-row"><button class="action" id="confirmGuestImport" '+(!accountPreview.length||accountBusy?'disabled':'')+'>Agree and import these entries</button><button class="secondary" id="declineGuestImport" '+(accountBusy?'disabled':'')+'>Decline import</button></div></div>':'')+
-  (accountMessage?'<p class="note">'+esc(accountMessage)+'</p>':'')+action('earn','See account ledger',true);
+  (accountMessage?'<p class="note">'+esc(accountMessage)+'</p>':'')+action('earn','See account ledger',true)+action('console','Private work console',true);
 }
+let pilotSnapshot=null,pilotMessage='',pilotBusy=false;
 function resetPrivateDrafts(){
+ pilotSnapshot=null;pilotMessage='';pilotBusy=false;
  draftOffer=null;editingOffer=null;replayStep=0;forgetPlan();workDraft=null;onboardingDraft=null;adultDraft=false;activationId=null;recapDate=null;editEntryId=null;directoryKind='all';directoryRole='all';matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};agentStatus=null;agentError='';clearNativeWidget(true);
 }
 function leaveDevAccount(message='Signed out. Guest data restored.'){
@@ -777,12 +779,61 @@ function accountLedger(){
    '<div class="card"><strong>Today’s imported net</strong><div class="stat">'+money(sums.net/100)+'</div><p>'+state.ledger.length+' records in this account; no projected income. Payment settlement history is not imported.</p>'+action('account','Manage import',true)+'</div><div class="card">'+
    (state.ledger.length?state.ledger.map(x=>'<div class="item row"><div>'+esc(x.date)+' · '+esc(x.source)+'</div><div>'+esc(x.kind)+' · '+money(x.amount)+'</div></div>').join(''):'<p>No records imported yet.</p>')+'</div>';
 }
+async function loadPilotView(){
+  if(!accountMode||!devAccount.current()||pilotBusy)return;
+  const session=devAccount.current().id;pilotBusy=true;
+  try{const result=await devAccount.pilotAction('pilot_view');if(accountMode&&devAccount.current()?.id===session){pilotSnapshot=result;pilotMessage='';}}
+  catch{if(accountMode&&devAccount.current()?.id===session){pilotSnapshot=null;pilotMessage='Private local console unavailable.';}}
+  finally{if(accountMode&&devAccount.current()?.id===session){pilotBusy=false;if(page==='console')render();}}
+}
+async function pilotDo(action,args,interest=false,withdraw=false){
+  if(!accountMode||!devAccount.current()||pilotBusy)return;
+  const session=devAccount.current().id;pilotBusy=true;
+  try{
+    if(interest)await devAccount.interest(args,true,withdraw);
+    else await devAccount.pilotAction(action,args);
+    if(accountMode&&devAccount.current()?.id===session){
+      pilotSnapshot=await devAccount.pilotAction('pilot_view');pilotMessage='Local test action recorded.';
+    }
+  }catch{if(accountMode&&devAccount.current()?.id===session)pilotMessage='Local test action rejected by server.';}
+  finally{if(accountMode&&devAccount.current()?.id===session){pilotBusy=false;render();}}
+}
+function workConsole(){
+  const intro=head('Private work console','Synthetic local moderation and applicant-interest testing only.');
+  if(!accountMode||!devAccount.current())return intro+'<p class="note">Sign in to a disposable local account. No public or production console.</p>'+action('account','Account',true);
+  const d=pilotSnapshot;
+  if(!d)return intro+'<p class="note">'+esc(pilotMessage||'Loading role-checked local console…')+'</p><button class="secondary" id="pilotRefresh">Refresh</button>';
+  const list=(name)=>Array.isArray(d[name])?d[name]:[];
+  const label=(x)=>esc(x??'');
+  const btn=(action,id,text)=>'<button class="secondary" data-pilot-action="'+action+'" data-pilot-id="'+label(id)+'">'+text+'</button>';
+  const disabled=pilotBusy?' disabled':'';
+  const ownOrgs=list('orgs').filter(o=>o.can_submit);
+  const listings=list('listings');
+  return intro+'<p class="note">Only fictional .invalid sources and synthetic members. Nothing is published publicly or sent outside the disposable server. Role checks are enforced by the database, not this page.</p>'+
+  '<div class="button-row"><span class="tag">'+(d.reviewer?'Reviewer':d.employer?'Employer':'Worker')+'</span><button class="secondary" id="pilotRefresh">Refresh</button></div>'+
+  (pilotMessage?'<p class="note">'+label(pilotMessage)+'</p>':'')+
+  (d.reviewer?'<div class="card"><h3>Source verification and feature flags</h3>'+list('orgs').map(o=>'<div class="item">'+label(o.name)+' · '+(o.verified?'Verified synthetic source':'Unreviewed')+' '+btn(o.verified?'unverify':'verify',o.id,o.verified?'Revoke verification':'Verify synthetic source')+'</div>').join('')+
+     ['listing-submissions','application-interest'].map(k=>'<div class="item">'+label(k)+' · '+(d.flags?.[k]?'On':'Off')+' '+btn(d.flags?.[k]?'flag-off':'flag-on',k,d.flags?.[k]?'Disable':'Enable')+'</div>').join('')+'</div>':'')+
+  (d.employer&&ownOrgs.length?'<form class="card" id="pilotListingForm"><h3>Submit fictional listing for review</h3><div class="field"><label for="pilotOrg">Organization</label><select id="pilotOrg" name="org">'+ownOrgs.map(o=>'<option value="'+label(o.id)+'">'+label(o.name)+'</option>').join('')+'</select></div>'+
+   '<div class="field"><label for="pilotTitle">Fictional listing title</label><input id="pilotTitle" name="title" required maxlength="100"></div>'+
+   '<div class="field"><label for="pilotKind">Kind</label><select id="pilotKind" name="kind"><option>job</option><option>shift</option><option>training</option></select></div>'+
+   '<div class="field"><label for="pilotLink">Synthetic HTTPS .invalid link</label><input id="pilotLink" name="link" type="url" required maxlength="300"></div>'+
+   '<div class="field"><label for="pilotFee">Upfront fee (₹)</label><input id="pilotFee" name="fee" type="number" step="0.01" min="0" max="100000" value="0" required></div>'+
+   '<div class="field"><label for="pilotExpires">Expires (IST)</label><input id="pilotExpires" name="expires" type="datetime-local" required></div><label class="switch"><input type="checkbox" name="flagged"> Known suspicious / scam fixture</label><button class="action" type="submit"'+disabled+'>Submit for review</button></form>':'')+
+  '<div class="card"><h3>Listings</h3>'+(listings.length?listings.map(l=>'<article class="item" data-pilot-listing="'+label(l.id)+'"><strong>'+label(l.title)+'</strong> · '+label(l.status)+'<p>'+label(l.org_name)+' · '+label(l.kind)+' · fee '+money(l.fee_paise/100)+' · '+label(l.reason)+'</p><p>'+label(l.link)+'</p>'+
+   '<div class="button-row">'+(d.reviewer?btn('publish',l.id,'Publish synthetic')+btn('quarantine',l.id,'Quarantine')+btn('remove',l.id,'Remove'):'')+
+   (l.own_org&&['quarantined','removed'].includes(l.status)?btn('appeal',l.id,'Request review'):'')+
+   (l.status==='published'&&!l.own_org?btn('report',l.id,'Report suspicious')+btn('block',l.org_id,'Block source')+btn('interest',l.id,'Share fictional interest'):'')+'</div></article>').join(''):'<p>No visible listings.</p>')+'</div>'+
+  '<div class="card"><h3>Application interests</h3>'+ (list('interests').length?list('interests').map(i=>'<div class="item" data-pilot-interest="'+label(i.id)+'">Fictional interest · '+label(i.listing_id)+(i.own?btn('withdraw',i.id,'Revoke sharing'):'')+'</div>').join(''):'<p>No consented interests visible.</p>')+'</div>'+
+  '<div class="card"><h3>Blocked sources</h3>'+list('blocks').map(id=>'<div class="item">'+label(id)+' '+btn('unblock',id,'Unblock')+'</div>').join('')+'<button class="secondary" data-pilot-action="support" data-pilot-id="privacy">Local privacy support request</button></div>'+
+  (d.reviewer?'<div class="card"><h3>Review evidence</h3><p>Reports '+list('reports').length+' · appeals '+list('appeals').length+' · support '+list('support').length+'</p>'+list('reports').map(x=>'<div class="item">Report · '+label(x.reason)+' · '+label(x.listing_id)+'</div>').join('')+list('appeals').map(x=>'<div class="item">Appeal · '+label(x.reason)+' · '+label(x.status)+' · '+label(x.listing_id)+(x.status==='open'?btn('review-appeal',x.listing_id,'Mark reviewed'):'')+'</div>').join('')+list('support').map(x=>'<div class="item">Support · '+label(x.reason)+' · '+label(x.status)+(x.status==='open'?btn('review-support',x.id,'Mark reviewed'):'')+'</div>').join('')+list('audit').map(x=>'<div class="item">'+label(x.action)+' · '+label(x.reason)+' · '+label(x.listing_id??x.org_id??'flag')+'</div>').join('')+'</div>':'');
+}
 function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="button-row">'+action('workProfile','Add work skills and availability')+action('account','Optional developer account',true)+'</div>'+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
 function clearNativeWidget(force=false){if(!force&&!widgetPublished)return;widgetPublished=false;try{nativeAgent()?.clearWidgetEstimate?.().catch(()=>{})}catch{}}
 function nativeAgent(){return !!window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'&&window.Capacitor?.Plugins?.IncomeAgent}
 function agent(){const native=!!nativeAgent();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count and fixed fictional decision. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(agentStatus?.enabled?'checked':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="backgroundTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Test background fixture</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+(agentStatus?.fixture?.version===1?'<br><strong>Fictional decision: </strong>'+esc(agentStatus.fixture.caseId)+' · '+money(agentStatus.fixture.ratePaisePerHour/100)+'/hour · '+(agentStatus.fixture.backgroundPost?'Background test post':'Foreground test post')+' (not live)':'')+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
 async function refreshAgent(){const a=nativeAgent();if(!a)return;try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError=String(e.message||e)}if(page==='agent')render()}
-const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,workProfile,directory,activation,matches,reminders,account:accountPage};
+const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,workProfile,directory,activation,matches,reminders,console:workConsole,account:accountPage};
 function render(){
   if(accountMode&&!devAccount.current())leaveDevAccount('Session expired. Guest data restored.');
   nav();
@@ -792,7 +843,23 @@ function render(){
   scheduleOfferExpiry();
 }
 document.getElementById('brand').innerHTML='<span class="logo">'+svg('logo')+'</span><span>Income OS<small>Personal earning assistant</small></span>';document.getElementById('mobileBrand').innerHTML='<span class="logo">'+svg('logo')+'</span>Income OS';
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.matchSave||d.matchRegistered){
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.id==='pilotRefresh'){loadPilotView();return;}
+if(d.pilotAction&&accountMode&&pilotSnapshot){
+ const a=d.pilotAction,id=d.pilotId,listing=pilotSnapshot.listings?.find(x=>x.id===id),org=pilotSnapshot.orgs?.find(x=>x.id===id),interest=pilotSnapshot.interests?.find(x=>x.id===id&&x.own);
+ if(['verify','unverify'].includes(a)&&org)await pilotDo('pilot_review_source',{p_org:id,p_verified:a==='verify'});
+ else if(['flag-on','flag-off'].includes(a)&&['listing-submissions','application-interest'].includes(id))await pilotDo('pilot_flag',{p_code:id,p_enabled:a==='flag-on'});
+ else if(['publish','quarantine','remove'].includes(a)&&listing)await pilotDo('pilot_moderate',{p_listing:id,p_action:a});
+ else if(a==='report'&&listing)await pilotDo('pilot_report',{p_listing:id,p_reason:'scam'});
+ else if(a==='block'&&pilotSnapshot.listings?.some(x=>x.org_id===id))await pilotDo('pilot_block',{p_org:id,p_block:true});
+ else if(a==='unblock'&&pilotSnapshot.blocks?.includes(id))await pilotDo('pilot_block',{p_org:id,p_block:false});
+ else if(a==='appeal'&&listing)await pilotDo('pilot_appeal',{p_listing:id,p_reason:'review-requested'});
+ else if(a==='review-appeal'&&pilotSnapshot.appeals?.some(x=>x.listing_id===id))await pilotDo('pilot_review_appeal',{p_listing:id});
+ else if(a==='review-support'&&pilotSnapshot.support?.some(x=>x.id===id))await pilotDo('pilot_review_support',{p_id:id});
+ else if(a==='support')await pilotDo('pilot_support_request',{p_reason:'privacy'});
+ else if(a==='interest'&&listing&&confirm('Share only a fictional application-interest identifier with '+listing.org_name+' for this listing? No name, phone, income or documents are shared.'))await pilotDo(null,listing,true);
+ else if(a==='withdraw'&&interest&&confirm('Revoke recipient access to this application interest?'))await pilotDo(null,{id:interest.listing_id,org_id:interest.org_id},true,true);
+ return;
+}if(d.matchSave||d.matchRegistered){
  const route=d.matchSave||d.matchRegistered;if(!IncomeDirectory.records.some(r=>r.id===route))return;
  const set=IncomeCore.normalizeDiscovery(state.discovery),field=d.matchSave?'saved':'registered';
  set[field]=set[field].includes(route)?set[field].filter(x=>x!==route):[...set[field],route];
@@ -955,6 +1022,12 @@ if(form.id==='devSignInForm'){
   try{const session=await devAccount.signIn(email,password);enterDevAccount(session);const rows=await devAccount.listLedger();if(accountMode&&devAccount.current()?.id===session.id)state.ledger=rows;}
   catch{if(accountMode&&!devAccount.current())leaveDevAccount('Local sign-in expired.');else accountMessage='Local sign-in or account ledger could not be loaded. Check the test account and retry.';}
   finally{accountBusy=false;render();}return;
+}
+if(form.id==='pilotListingForm'){
+ e.preventDefault();if(!accountMode||!pilotSnapshot||pilotBusy)return;
+ const d=Object.fromEntries(new FormData(form)),org=pilotSnapshot.orgs?.find(x=>x.id===d.org&&x.can_submit),expires=IncomeCore.istMs(d.expires),fee=Math.round(Number(d.fee)*100);
+ if(!org||expires===null||!Number.isSafeInteger(fee)||fee<0||fee>10000000||!/^https:\/\/[^/]+[.]invalid(?:\/|$)/.test(d.link)){toast('Use only synthetic .invalid listing data.');return;}
+ await pilotDo('pilot_submit_listing',{p_org:org.id,p_title:d.title,p_kind:d.kind,p_link:d.link,p_fee:fee,p_expires:new Date(expires).toISOString(),p_flagged:d.flagged==='on'});return;
 }
 if(form.id==='reminderCreate'||form.id==='reminderQuiet'){
  e.preventDefault();const d=Object.fromEntries(new FormData(form)),A=IncomeActivation;

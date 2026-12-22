@@ -121,7 +121,22 @@
       }
       ensure(g);return {imported,existing,conflicts};
     }
-    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger});
+    const PILOT_ACTIONS=new Set(['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support']);
+    async function pilotAction(action,args={}){
+      if(!PILOT_ACTIONS.has(action))throw Error('Unknown local console action.');
+      const g=generation,s=ensure(g);
+      const result=await request(cfg.rest+'/rpc/'+action,'POST',args,s.token,g);ensure(g);return result;
+    }
+    async function interest(listing,confirmed,withdraw=false){
+      if(confirmed!==true)return false;
+      if(!uuid.test(listing?.id??'')||!uuid.test(listing?.org_id??''))throw Error('Invalid synthetic listing or recipient.');
+      const g=generation,s=ensure(g),recipient=listing.org_id+'_'+listing.id;
+      const receipt=await request(cfg.rest+'/rpc/record_worker_consent','POST',{p_purpose:'share',p_notice_version:1,p_decision:withdraw?'revoke':'grant',p_recipient:recipient,p_client_mutation_id:cryptoObj.randomUUID()},s.token,g);
+      ensure(g);
+      if(withdraw)return true;
+      return await request(cfg.rest+'/rpc/pilot_share_interest','POST',{p_listing:listing.id,p_receipt:receipt,p_confirmed:true},s.token,g);
+    }
+    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger,pilotAction,interest});
   }
   return Object.freeze({config,create,preview,deterministicUuid});
 });

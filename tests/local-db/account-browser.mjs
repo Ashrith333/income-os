@@ -9,8 +9,8 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
 const allowedAuth=new Set(['/auth/token','/auth/recover','/auth/logout','/auth/verify','/auth/user']);
-const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent']);
-export async function runAccountBrowser({auth,rest,a,b,request,smtp}){
+const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent',...['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_share_interest'].map(n=>'/rest/rpc/'+n)]);
+export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation}){
   const {chromium}=require('playwright');
   const files=resolve('www');let failNextInsert=false,proxyWrites=0;
   const server=createServer(async(req,res)=>{
@@ -99,6 +99,33 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp}){
     await login({...b,password:newPassword});
     await p.click('#devSignOut');await p.locator('#devEmail').waitFor();
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),guestKey),guest);
+    if(moderation){
+      const openConsole=async()=>{await p.click('[data-nav=console]');await p.getByRole('heading',{name:'Listings',exact:true}).waitFor({timeout:15000});};
+      const signOut=async()=>{await openAccount();await p.click('#devSignOut');await p.locator('#devEmail').waitFor();};
+      await login(moderation.employer);await openConsole();
+      await p.fill('#pilotTitle','Browser fictional listing');await p.fill('#pilotLink','https://a.example.invalid/browser-fixture');
+      await p.fill('#pilotExpires',new Date(Date.now()+19800000+2*86400000).toISOString().slice(0,16));await p.click('#pilotListingForm .action');
+      const card=()=>p.locator('[data-pilot-listing]').filter({hasText:'Browser fictional listing'});
+      await card().waitFor({timeout:15000});assert.match(await card().innerText(),/submitted/);
+      assert.equal(await card().locator('[data-pilot-action=publish]').count(),0);
+      await signOut();await login(moderation.worker);await openConsole();assert.equal(await card().count(),0);
+      await signOut();await login(moderation.reviewer);await openConsole();await card().locator('[data-pilot-action=publish]').click();
+      await card().getByText('published',{exact:false}).waitFor({timeout:15000});
+      await signOut();await login(moderation.worker);await openConsole();
+      await p.locator('[data-pilot-listing]').filter({hasText:'Browser fictional listing'}).waitFor();
+      p.once('dialog',x=>x.accept());await card().locator('[data-pilot-action=interest]').click();
+      await p.locator('[data-pilot-interest]').filter({has:p.locator('[data-pilot-action=withdraw]')}).last().waitFor({timeout:15000});
+      const listingId=await card().getAttribute('data-pilot-listing');
+      await signOut();await login(moderation.other);await openConsole();assert.equal(await p.locator('[data-pilot-interest]').filter({hasText:listingId}).count(),0);
+      await signOut();await login(moderation.employer);await openConsole();await p.locator('[data-pilot-interest]').filter({hasText:listingId}).waitFor({timeout:15000});
+      await signOut();await login(moderation.worker);await openConsole();
+      p.once('dialog',x=>x.accept());await p.locator('[data-pilot-interest]').filter({hasText:listingId}).locator('[data-pilot-action=withdraw]').click();
+      await p.getByText('Local test action recorded.',{exact:true}).waitFor({timeout:15000});
+      await signOut();await login(moderation.employer);await openConsole();assert.equal(await p.locator('[data-pilot-interest]').filter({hasText:listingId}).count(),0);
+      await signOut();
+      assert.equal(await p.evaluate(k=>localStorage.getItem(k),guestKey),guest);
+      console.log('PASS local mobile moderation console: employer submit, reviewer publish, worker opt-in and revoke, unrelated applicant isolated, no guest writes');
+    }
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
     assert.equal((await remoteRows(a)).length,2);assert.equal((await remoteRows(b)).length,0);
     console.log('PASS real loopback Auth + PostgREST mobile browser: decline no writes, import/lost response/retry exactly two entries, account isolation, no guest persistence change, expiry, sign-out and disposable SMTP recovery');
