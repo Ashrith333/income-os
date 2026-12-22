@@ -16,6 +16,15 @@ try{
  assert.match(await p.locator('[data-rental-case=high]').innerText(),/₹60 extra net/);
  assert.match(await result(),/₹1,180/);assert.match(await result(),/Break-even extra jobs: 4/);
  assert.equal(await p.locator('#rentalResult a').getAttribute('href'),'https://sarathi.parivahan.gov.in/');
+ await p.getByText('Capacity and extra costs',{exact:true}).click();
+ for(const [k,v] of Object.entries({rentalExtraMinutes:180,rentalJobMinutes:30,rentalChargeMinutes:30,rentalDownMinutes:30,rentalJobKm:10,rentalDistanceLimit:30,rentalDays:10,rentalFixed:20,rentalUpfront:100,rentalExit:60}))await p.fill('#'+k,String(v));
+ await p.selectOption('#rentalDistanceBasis','limited');await p.click('#rentalForm .action');
+ assert.match(await result(),/Known capacity cap: 3 jobs\/day/);
+ assert.match(await p.locator('[data-rental-case=high]').innerText(),/Jobs used: 3 of 5/);
+ assert.match(await p.locator('[data-rental-case=high]').innerText(),/-₹96 extra net/);
+ assert.match(await result(),/₹1,300/);
+ await p.selectOption('#rentalAsset','bike');await p.click('#rentalForm .action');
+ assert.match(await result(),/Rental bike:.*base extra net/);assert.match(await result(),/Rental EV:.*base extra net/);
  await p.fill('#rentalJobsHigh','2');assert.equal(await p.locator('#rentalResult').innerText(),'');
  await p.click('#rentalForm .action');assert.match(await result(),/Needs details/);
  await p.fill('#rentalJobsHigh','5');await p.fill('#rentalDeposit','');await p.click('#rentalForm .action');assert.match(await result(),/Needs details/);

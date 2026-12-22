@@ -92,6 +92,36 @@
       contributionPaise:contribution,depositExpensePaise:0,
       guidance:extraNetPaise<=0?'Do not pay for the upgrade on these assumptions.':'Positive illustrative scenario only; validate actual cost, work availability and eligibility before paying.'};
   }
+  function rentalDetails(raw={}){
+    const whole=(k,max)=>Number.isSafeInteger(raw[k])&&raw[k]>=0&&raw[k]<=max;
+    const required=['extraMinutes','minutesPerJob','chargeMinutes','downMinutes','metersPerJob','fixedOperatingPaise','upfrontFeePaise','exitFeePaise','plannedDays'];
+    const missing=required.filter(k=>!whole(k,['fixedOperatingPaise','upfrontFeePaise','exitFeePaise'].includes(k)?100000000:k==='metersPerJob'?10000000:k==='plannedDays'?365:1440));
+    if(raw.minutesPerJob===0)missing.push('minutesPerJob');
+    if(raw.metersPerJob===0)missing.push('metersPerJob');
+    if(raw.plannedDays===0)missing.push('plannedDays');
+    if(!['limited','unlimited'].includes(raw.distanceBasis))missing.push('distanceBasis');
+    if(raw.distanceBasis==='limited'&&!whole('distanceLimitMetres',100000000))missing.push('distanceLimitMetres');
+    const canTime=['extraMinutes','minutesPerJob','chargeMinutes','downMinutes'].every(k=>!missing.includes(k)),
+      timeCap=canTime?Math.max(0,Math.floor((raw.extraMinutes-raw.chargeMinutes-raw.downMinutes)/raw.minutesPerJob)):null;
+    const canDistance=raw.distanceBasis==='limited'&&!missing.includes('distanceLimitMetres')&&!missing.includes('metersPerJob');
+    const distanceCap=canDistance?Math.floor(raw.distanceLimitMetres/raw.metersPerJob):null;
+    const caps=[timeCap,distanceCap].filter(v=>v!==null);
+    const feeKnown=['fixedOperatingPaise','upfrontFeePaise','exitFeePaise','plannedDays'].every(k=>!missing.includes(k));
+    const dailyExtras=feeKnown?raw.fixedOperatingPaise+Math.ceil((raw.upfrontFeePaise+raw.exitFeePaise)/raw.plannedDays):null;
+    return {missing:[...new Set(missing)],capJobs:caps.length?Math.min(...caps):null,timeCap,distanceCap,dailyExtras,
+      extraUpfrontPaise:feeKnown?raw.upfrontFeePaise+raw.fixedOperatingPaise:null,exitFeePaise:feeKnown?raw.exitFeePaise:null};
+  }
+  function detailedRental(raw,details){
+    const requestedJobs=raw.jobs;
+    const jobs=Number.isSafeInteger(requestedJobs)&&details.capJobs!==null?Math.min(requestedJobs,details.capJobs):requestedJobs;
+    const dailyRentPaise=Number.isSafeInteger(raw.dailyRentPaise)&&details.dailyExtras!==null?raw.dailyRentPaise+details.dailyExtras:raw.dailyRentPaise;
+    const result=rentalScenario({...raw,jobs,dailyRentPaise});
+    if(result.status!=='scenario-only')return result;
+    return {...result,requestedJobs,jobs,capacityKnown:details.missing.length===0,
+      cashNeededStartPaise:details.extraUpfrontPaise===null?result.cashNeededStartPaise:raw.refundableDepositPaise+raw.dailyRentPaise+details.extraUpfrontPaise,
+      unenteredCosts:details.dailyExtras===null,exitFeePaise:details.exitFeePaise,
+      guidance:result.extraNetPaise<=0?'Do not pay for the upgrade on these assumptions.':details.missing.length?'Incomplete illustration — do not pay until missing costs and limits are confirmed.':result.guidance};
+  }
   function rentalGate(raw={}){
     const missing=[],unknown=[];
     if(raw.requiresLicence===true){
@@ -106,5 +136,5 @@
   function rentalScenarios(raw={}){
     return Object.fromEntries(['low','base','high'].map(k=>[k,rentalScenario(raw[k])]));
   }
-  return Object.freeze({assess,evaluatePath,rentalScenario,rentalScenarios,rentalGate,paths:Object.freeze(paths),statuses:Object.freeze(statuses)});
+  return Object.freeze({assess,evaluatePath,rentalScenario,rentalScenarios,rentalDetails,detailedRental,rentalGate,paths:Object.freeze(paths),statuses:Object.freeze(statuses)});
 });

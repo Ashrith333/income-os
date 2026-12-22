@@ -135,6 +135,11 @@
       "status": "done",
       "note": "All C14-C24 paired cases in pairs.cjs pass plus actual pairs-browser and driver-journeys: 10:38 feasible, one minute late fail, stale/instant/withdrawn rejected, range/capacity/route/shift/appointment/decision gates, separate A-only and combined net/rate, empty km/wait, weaker pair not promoted. Only explicit manually entered conditional previews; no booking or concurrent work. Confirmed future booking/recheck remains R14.",
       "updated": "2026-12-22T09:06:58.961Z"
+    },
+    "R21": {
+      "status": "done",
+      "note": "All C26-C29 rental fixtures passed; actual mobile UI now compares available asset/bike/EV options to no-spend baseline without saving quote, low/base/high jobs capped by known time/distance including charging or swap and other downtime; extra fixed insurance/maintenance/fees, upfront/exit allocation, lost existing income, refundable deposit cash only. Unknown costs/limits explicitly incomplete and no readiness claim; negative case discourages paid upgrade, licence/stock/work-use/insurance/terms gates. Tested 360px rental-browser, rental-economics and readiness-browser. No actual provider quote/availability or payment.",
+      "updated": "2026-12-22T09:11:53.801Z"
     }
   }
 }

@@ -17,3 +17,11 @@ assert.equal(R.rentalGate({requiresLicence:false,assetAvailableForRent:true,work
 assert.equal(R.rentalGate({requiresLicence:true,licence:'verified',assetAvailableForRent:true,workUseVerified:true,insuranceVerified:false,platformCompatible:true,termsVerified:true}).showPaidRentalAsReady,false);
 const scenarios=R.rentalScenarios({low:cases.C28.inputs,base:cases.C27.inputs,high:cases.C26.inputs});assert.equal(scenarios.low.extraNetPaise,-6000);assert.equal(scenarios.base.extraNetPaise,0);assert.equal(scenarios.high.extraNetPaise,6000);
 console.log('PASS C26–C29 rental scenario math, deposit cash only, displacement cost, no paid upgrade on negative, licence/insurance/terms gates');
+const details=R.rentalDetails({extraMinutes:180,minutesPerJob:30,chargeMinutes:30,downMinutes:30,metersPerJob:10000,distanceBasis:'limited',distanceLimitMetres:30000,fixedOperatingPaise:2000,upfrontFeePaise:10000,exitFeePaise:6000,plannedDays:10});
+assert.deepEqual(details.missing,[]);assert.equal(details.timeCap,4);assert.equal(details.distanceCap,3);assert.equal(details.capJobs,3);assert.equal(details.dailyExtras,3600);
+const expanded=R.detailedRental({jobs:5,payPerJobPaise:10000,costPerJobPaise:4000,dailyRentPaise:18000,displacedIncomePaise:6000,refundableDepositPaise:100000},details);
+assert.equal(expanded.jobs,3);assert.equal(expanded.requestedJobs,5);assert.equal(expanded.extraNetPaise,-9600);assert.equal(expanded.breakEvenJobs,5);assert.equal(expanded.cashNeededStartPaise,130000);assert.equal(expanded.exitFeePaise,6000);
+assert.equal(R.rentalDetails({...details,minutesPerJob:0}).capJobs,null);
+const unknown=R.detailedRental(cases.C26.inputs,R.rentalDetails({}));
+assert.equal(unknown.unenteredCosts,true);assert.match(unknown.guidance,/Incomplete illustration/);
+console.log('PASS explicit time/distance caps, charging/downtime, fixed operating, amortized upfront/exit, deposit and unknowns');

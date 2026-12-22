@@ -171,7 +171,7 @@ const catalog=[
 ];
 function nav(){const n=navs.map(([k,t],i)=>'<button data-nav="'+k+'" class="'+(page===k?'active':'')+'" aria-current="'+(page===k?'page':'false')+'">'+svg(k)+'<span>'+(NAV_COPY[state.onboarding.language]?.[i]??t)+'</span></button>').join('');document.getElementById('nav').innerHTML=n;document.getElementById('mobileNav').innerHTML=n}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>t.classList.add('hide'),3100)}
-function go(p){if(p!=='compare')forgetPlan();if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
+function go(p){if(p!=='compare')forgetPlan();if(page==='rental'&&p!=='rental')rentalComparison={};if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
 function head(t,sub){return '<div class="top"><div><h1>'+t+'</h1><p class="sub">'+sub+'</p></div><div class="header-right"><span class="tag">Local prototype</span><button aria-label="Edit profile" class="profile-chip" data-nav="profile">'+esc(state.profile.name.trim()[0]?.toUpperCase()||'U')+'</button></div></div>'}
 const action=(page,label,secondary=false)=>'<button class="'+(secondary?'secondary':'action')+'" data-nav="'+page+'">'+label+'</button>';
 const {net,score}=IncomeCore;
@@ -615,6 +615,7 @@ function readiness(){
       '<p class="field-help">Public information checked '+esc(p.evidence.checked)+'; reconfirm directly.</p><a class="action" href="'+p.url+'" target="_blank" rel="noopener noreferrer">Official requirements ↗</a>'+
       (p.next?'<p><a href="'+p.next+'" target="_blank" rel="noopener noreferrer">Official registration ↗</a></p>':'')+'</article>').join('')+'</div>';
 }
+let rentalComparison={};
 function rental(){
  const choices=(id,label,options,labels)=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label><select id="'+id+'" name="'+id+'">'+htmlOptions(options,labels,'')+'</select></div>';
  const gateChoices=[['requiresLicence','Is a driving licence required?'],['assetAvailableForRent','Vehicle availability confirmed?'],['workUseVerified','Commercial work use explicitly allowed?'],['insuranceVerified','Insurance covers work use?'],['platformCompatible','Platform accepts this vehicle?'],['termsVerified','Full costs, distance, downtime and exit terms (if applicable) checked?']];
@@ -627,7 +628,11 @@ function rental(){
     amount('rentalPay','Pay per additional job (₹)')+amount('rentalCost','Cost per extra job (₹; energy, fees, wear)')+
     amount('rentalRent','Daily rent / fixed extra cost (₹)')+amount('rentalDisplaced','Existing income lost (₹/day)')+
     amount('rentalDeposit','Refundable deposit (₹)')+jobs+
-   '</div><p class="field-help">Reduce the extra jobs for charging, battery swaps, travel, downtime and distance limits. Include any additional fixed insurance or maintenance in daily cost; do not count fees twice.</p>'+
+   '</div><details class="card"><summary>Capacity and extra costs</summary><p class="field-help">Enter verified amounts, or leave unknown. An incomplete scenario is not ready to spend. Use 0 only for a confirmed zero cost.</p><div class="formgrid">'+
+    [['rentalExtraMinutes','Extra work time (minutes/day)',1440,'1'],['rentalJobMinutes','Minutes per additional job including travel',1440,'1'],['rentalChargeMinutes','Charging / battery swap time (min/day)',1440,'1'],['rentalDownMinutes','Other downtime (min/day)',1440,'1'],['rentalJobKm','Distance per extra job (km)',10000,'0.01'],['rentalDistanceLimit','Daily distance limit (km)',100000,'0.01'],['rentalDays','Planned days before exit',365,'1']].map(([id,label,max,step])=>offerInput(id,label,'number','','min="0" max="'+max+'" step="'+step+'"')).join('')+
+    choices('rentalDistanceBasis','Distance limit',['','limited','unlimited'],['Unknown','Known limit','Confirmed no limit'])+
+    amount('rentalFixed','Extra daily insurance / maintenance / swap fees (₹)')+amount('rentalUpfront','Non-refundable upfront fee (₹)')+amount('rentalExit','Exit cost at planned end (₹)')+
+   '</div><p class="field-help">Extra job count is capped by known time/distance. Additional fees are allocated over planned days; deposit is returned only if terms are met. Include variable energy in job cost, not twice.</p></details>'+
    '<h3>Check before spending</h3><div class="formgrid">'+gateChoices.map(([id,label])=>choices(id,label,['','yes','no'],['Unknown','Yes','No'])).join('')+
    choices('licence','Required licence status',['','verified','missing'],['Unknown','Verified','Missing'])+
    '</div><button class="action" type="submit">Compare three cases</button></form><div id="rentalResult" class="list" aria-live="polite"></div>'+action('readiness','Back to zero-spend pathways',true);
@@ -637,16 +642,23 @@ function renderRentalResult(form){
  const num=(k,integer=false)=>d[k]!==''&&/^\d+(?:\.\d{1,2})?$/.test(d[k]??'')?Number(d[k])*(integer?1:100):null;
  const paise=k=>{const v=num(k);return v===null?null:Math.round(v);};
  const common={payPerJobPaise:paise('rentalPay'),costPerJobPaise:paise('rentalCost'),dailyRentPaise:paise('rentalRent'),displacedIncomePaise:paise('rentalDisplaced'),refundableDepositPaise:paise('rentalDeposit')};
- const scenarios=IncomeWorkReadiness.rentalScenarios(Object.fromEntries(['Low','Base','High'].map(k=>[k.toLowerCase(),{...common,jobs:num('rentalJobs'+k,true)}])));
+ const metres=k=>{const v=num(k,true);return v===null?null:Math.round(v*1000)};
+ const details=IncomeWorkReadiness.rentalDetails({extraMinutes:num('rentalExtraMinutes',true),minutesPerJob:num('rentalJobMinutes',true),chargeMinutes:num('rentalChargeMinutes',true),downMinutes:num('rentalDownMinutes',true),metersPerJob:metres('rentalJobKm'),distanceBasis:d.rentalDistanceBasis,distanceLimitMetres:metres('rentalDistanceLimit'),fixedOperatingPaise:paise('rentalFixed'),upfrontFeePaise:paise('rentalUpfront'),exitFeePaise:paise('rentalExit'),plannedDays:num('rentalDays',true)});
+ const scenarios=Object.fromEntries(['Low','Base','High'].map(k=>[k.toLowerCase(),IncomeWorkReadiness.detailedRental({...common,jobs:num('rentalJobs'+k,true)},details)]));
  const yn=k=>d[k]==='yes'?true:d[k]==='no'?false:null;
  const gate=IncomeWorkReadiness.rentalGate({requiresLicence:yn('requiresLicence'),licence:d.licence,...Object.fromEntries(['assetAvailableForRent','workUseVerified','insuranceVerified','platformCompatible','termsVerified'].map(k=>[k,yn(k)]))});
  const valid=d.rentalAsset&&Object.values(scenarios).every(r=>r.status==='scenario-only')&&num('rentalJobsLow',true)<=num('rentalJobsBase',true)&&num('rentalJobsBase',true)<=num('rentalJobsHigh',true);
  const out=document.getElementById('rentalResult');
  if(!valid){out.innerHTML='<p class="note warning">Needs details: enter all costs and ordered whole-number low/base/high job counts. Use 0 only for confirmed zero costs.</p>';return;}
- const gateText=gate.showPaidRentalAsReady?'Checklist self-reported complete; no provider or income verified.':'Not ready to spend: '+[...gate.missing,...gate.unknown].join(', ');
- out.innerHTML='<p class="note '+(gate.showPaidRentalAsReady?'':'warning')+'">'+esc(gateText)+'</p>'+
+ const complete=gate.showPaidRentalAsReady&&details.missing.length===0;
+ const gateText=complete?'Checklist self-reported complete; no provider or income verified.':'Not ready to spend: '+[...gate.missing,...gate.unknown,...(details.missing.length?['Capacity or extra costs still unknown']:[])].join(', ');
+ const names={bike:'Rental bike',ev:'Rental EV',available:'Available asset'};
+ rentalComparison[d.rentalAsset]={name:names[d.rentalAsset],base:scenarios.base.extraNetPaise,complete};
+ out.innerHTML='<p class="note '+(complete?'':'warning')+'">'+esc(gateText)+'</p>'+
+ '<p class="field-help">'+(details.capJobs===null?'Capacity unknown':('Known capacity cap: '+details.capJobs+' jobs/day'))+' · '+(details.dailyExtras===null?'Extra fees not included in the illustration':('Extra daily fees including allocated upfront/exit: '+money(details.dailyExtras/100)+' · End fee '+money(details.exitFeePaise/100)))+'</p>'+
  (gate.showLicencePath?'<p class="card"><a href="https://sarathi.parivahan.gov.in/" target="_blank" rel="noopener noreferrer">Official driving licence route ↗</a></p>':'')+
- '<div class="grid full-mobile">'+Object.entries(scenarios).map(([k,r])=>'<article class="card" data-rental-case="'+k+'"><span class="tag">'+k+' case · estimate only</span><h3>'+money(r.extraNetPaise/100)+' extra net / day</h3><p>Break-even extra jobs: '+(r.breakEvenJobs??'Not possible on these assumptions')+'</p><p>Cash needed at start: '+money(r.cashNeededStartPaise/100)+' (refundable deposit is not a daily expense).</p><p>'+esc(r.guidance)+'</p></article>').join('')+'</div>'+
+ '<div class="grid full-mobile">'+Object.entries(scenarios).map(([k,r])=>'<article class="card" data-rental-case="'+k+'"><span class="tag">'+k+' case · estimate only</span><h3>'+money(r.extraNetPaise/100)+' extra net / day</h3><p>Break-even extra jobs: '+(r.breakEvenJobs??'Not possible on these assumptions')+'</p><p>Jobs used: '+r.jobs+(r.requestedJobs!==r.jobs?' of '+r.requestedJobs+' (limited by time/distance)':'')+'</p><p>Cash needed at start: '+money(r.cashNeededStartPaise/100)+(r.unenteredCosts?' before unknown fees':'')+' (refundable deposit is not a daily expense).</p><p>'+esc(r.guidance)+'</p></article>').join('')+'</div>'+
+ '<div class="card"><h3>Options checked this visit</h3>'+Object.values(rentalComparison).map(r=>'<div class="item">'+esc(r.name)+': '+money(r.base/100)+' base extra net/day'+(r.complete?' · self-reported':' · incomplete')+'</div>').join('')+'</div>'+
  '<p class="card">Current work / waiting: ₹0 incremental net and no new rental spend. Positive scenarios are not promises; if the low case is negative, preserve your existing work until the uncertainty is resolved.</p>';
 }
 let matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};
