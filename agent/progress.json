@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "No system image/device in current VM; official SDK manager manifest retrieval failed. Prior Astra builds installed but runtime assertions unfinished. Current signed debug APK SHA256 daf9cefd8945cee69304eeef74da196bab276c6dc9571ea107eed9587d0d64ea; 10 embedded assets exact, widget resources/non-exported receiver verified; no overlay or exact-alarm permission. Native launch, launcher widget, permission, offline, actual Share sheet still unverified.",
-      "updated": "2026-12-22T06:14:13.408Z"
+      "note": "Current signed debug APK SHA256 c50b48b9d8c156603d024ec68b69d0b28a2f0b361c2b2c90d34d48e68b192c0b. 10 exact web assets, widget packaging and permissions checks pass. No installed SDK system image in this VM, SDK manifest retrieval failed. Earlier Astra WebView never passed. Native runtime, widget, permission and actual share/background gates pending.",
+      "updated": "2026-12-22T06:18:32.592Z"
     },
     "R17": {
       "status": "done",
@@ -28,8 +28,8 @@
     },
     "R04": {
       "status": "running",
-      "note": "API 33 disposable AVD protocol in tests/android. Sender compiled and signed separately. Access loss and disconnect clear diagnostics in pilot code. Device denial, revocation and off-list receipt still require evidence.",
-      "updated": "2026-12-22T05:29:17.235Z"
+      "note": "Consent version 2 required for fixed fictional decision diagnostic; own-package plus tag/ID filters before any content, single armed post prevents duplicate callback count, disable/revoke clears pending and results. New delayed background synthetic stage and Java golden C01-C03/C05 matched JS. Actual AVD permission/post/revoke/background test remains pending.",
+      "updated": "2026-12-22T06:18:32.518Z"
     },
     "R07": {
       "status": "done",
@@ -63,8 +63,8 @@
     },
     "R11": {
       "status": "ready",
-      "note": "Partial Android launcher widget: explicit parked user shares only a positive recent timed estimate; at most five minutes from capture, with visible deadline, pickup, net/hour and source; no demo, stale, untimed, active ride or driving. Tap opens app; state changes clear; inexact expiry refresh may lag so absolute deadline always shown. Mocked UI and native compile/package checks pass. Native launcher/background feed, source rights, R04/R10 prerequisites remain open.",
-      "updated": "2026-12-22T06:14:13.444018+00:00"
+      "note": "Partial Android launcher widget: explicit parked user shares only a positive recent timed estimate; at most five minutes from capture, with visible deadline, pickup, net/hour and source; no demo, stale, untimed, active ride or driving. Tap opens app; state changes clear; inexact expiry refresh may lag so absolute deadline always shown. Mocked UI and native compile/package checks pass. Native launcher/background feed, source rights, R04/R10 prerequisites remain open. Added separate fixed fictional C01-C03/C05 native scoring and delayed self-notification test; matches shared JS cases in pure Java. No real background device evidence. Consent v2.",
+      "updated": "2026-12-22T06:18:32.623649+00:00"
     }
   }
 }

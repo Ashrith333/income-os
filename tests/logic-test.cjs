@@ -33,11 +33,11 @@ console.log('PASS: profile and target, discovery filters, synthetic and manual r
     isNativePlatform:()=>true,getPlatform:()=>'android',
     Plugins:{IncomeAgent:{
       setEnabled:async input=>requests.push(JSON.parse(JSON.stringify(input))),
-      getStatus:async()=>({enabled:false,granted:false,count:0,requiredConsentVersion:1})
+      getStatus:async()=>({enabled:false,granted:false,count:0,requiredConsentVersion:2})
     }}
   };
   await listeners.change({target:{id:'agentConsent',checked:true}});
   await listeners.change({target:{id:'agentConsent',checked:false}});
-  assert.deepEqual(requests,[{enabled:true,consentVersion:1},{enabled:false,consentVersion:1}]);
+  assert.deepEqual(requests,[{enabled:true,consentVersion:2},{enabled:false,consentVersion:2}]);
   console.log('PASS: synthetic native bridge sends explicit consent version on opt-in and opt-out');
 })().catch(e=>{console.error(e);process.exitCode=1});

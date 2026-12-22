@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -25,7 +27,7 @@ public class IncomeAgentPlugin extends Plugin {
     static final String TAG = "incomeos_synthetic_test";
     static final int TEST_ID = 9124;
 
-    static final int CONSENT_VERSION = 1;
+    static final int CONSENT_VERSION = 2;
 
     static boolean isEnabled(SharedPreferences prefs) {
         return prefs.getBoolean("enabled", false)
@@ -116,6 +118,14 @@ public class IncomeAgentPlugin extends Plugin {
             r.put("enabled", isEnabled(p));
             r.put("count", isEnabled(p) ? p.getInt("count", 0) : 0);
             r.put("requiredConsentVersion", CONSENT_VERSION);
+            if(isEnabled(p)&&access&&p.getInt("fixture_version",0)==SyntheticRideDecision.VERSION){
+                JSObject f=new JSObject();
+                f.put("version",SyntheticRideDecision.VERSION);
+                f.put("caseId",p.getString("fixture_case",""));
+                f.put("ratePaisePerHour",p.getLong("fixture_rate",0));
+                f.put("backgroundPost",p.getBoolean("fixture_background",false));
+                r.put("fixture",f);
+            }
         }
         call.resolve(r);
     }
@@ -129,7 +139,8 @@ public class IncomeAgentPlugin extends Plugin {
         synchronized (STATE_LOCK) {
             SharedPreferences p = prefs();
             SharedPreferences.Editor edit = p.edit().putBoolean("enabled", enabled);
-            if (!enabled || !isEnabled(p)) edit.remove("count");
+            if (!enabled || !isEnabled(p)) edit.remove("count").remove("pending_at").remove("pending_background")
+                .remove("fixture_version").remove("fixture_case").remove("fixture_rate").remove("fixture_background").remove("background_token");
             if (enabled) edit.putInt("consent_version", CONSENT_VERSION);
             else edit.remove("consent_version");
             edit.putBoolean("had_grant", granted(getContext()));
@@ -155,22 +166,44 @@ public class IncomeAgentPlugin extends Plugin {
             getActivity().runOnUiThread(() -> getActivity().requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9124));
             JSObject r = new JSObject(); r.put("permissionRequired", true); call.resolve(r); return;
         }
-        NotificationManager manager = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) { call.reject("Notifications unavailable."); return; }
-        if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(
-                new NotificationChannel(CHANNEL, "Income OS synthetic test", NotificationManager.IMPORTANCE_LOW));
-        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
-                ? new Notification.Builder(getContext(), CHANNEL) : new Notification.Builder(getContext());
-        Notification notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+        if(!postFixture(false)){call.reject("Test unavailable or already pending."); return;}
+        JSObject r = new JSObject(); r.put("permissionRequired", false); call.resolve(r);
+    }
+    @PluginMethod
+    public void sendBackgroundTest(PluginCall call) {
+        // Test only: no service, polling, external provider or notification content.
+        // The synthetic post is delayed until the operator puts the app in background.
+        if(!isEnabled(prefs())||!granted(getContext())||
+                (Build.VERSION.SDK_INT>=33&&getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)){
+            call.reject("Enable the synthetic test and Android alerts first.");return;
+        }
+        String token=java.util.UUID.randomUUID().toString();
+        synchronized(STATE_LOCK){prefs().edit().putString("background_token",token).apply();}
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            synchronized(STATE_LOCK){
+                if(!token.equals(prefs().getString("background_token","")))return;
+                prefs().edit().remove("background_token").apply();
+                if(getActivity()!=null&&!getActivity().isFinishing()&&!getActivity().hasWindowFocus())postFixture(true);
+            }
+        },5000);
+        call.resolve();
+    }
+    private boolean postFixture(boolean background) {
+        NotificationManager manager=(NotificationManager)getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+        if(manager==null)return false;
+        synchronized(STATE_LOCK){
+            SharedPreferences p=prefs();
+            if(!granted(getContext())||!isEnabled(p)||!manager.areNotificationsEnabled())return false;
+            long now=System.currentTimeMillis(),pending=p.getLong("pending_at",0);
+            if(pending>0&&now-pending>=0&&now-pending<30000)return false;
+            if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(new NotificationChannel(CHANNEL,"Income OS synthetic test",NotificationManager.IMPORTANCE_LOW));
+            Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(getContext(),CHANNEL):new Notification.Builder(getContext());
+            Notification notification=builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("Income OS test").setContentText("Synthetic permission check — not a real offer")
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build();
-        synchronized (STATE_LOCK) {
-            if (!granted(getContext()) || !isEnabled(prefs()) || !manager.areNotificationsEnabled()) {
-                call.reject("Notification access or alerts are off."); return;
-            }
-            prefs().edit().putBoolean("had_grant", true).apply();
-            manager.notify(TAG, TEST_ID, notification);
+            p.edit().putBoolean("had_grant",true).putLong("pending_at",now).putBoolean("pending_background",background).apply();
+            try{manager.notify(TAG,TEST_ID,notification);return true;}
+            catch(RuntimeException e){p.edit().remove("pending_at").remove("pending_background").apply();return false;}
         }
-        JSObject r = new JSObject(); r.put("permissionRequired", false); call.resolve(r);
     }
 }

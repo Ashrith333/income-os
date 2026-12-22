@@ -173,10 +173,31 @@ async function decisions(){
   assert.deepEqual(result,{demoSeparated:true,dated:true,expired:true,preserved:true,onward:true,blocked:true});
   console.log('PASS WebView capture time on edit, demo and undated separation, expiry and appointment denominator');
 }
+async function backgroundFixture(){
+  open();await attach();await nav('agent');
+  await evaluate('window.Capacitor.Plugins.IncomeAgent.setEnabled({enabled:false})');
+  permission(true);shell('pm grant '+app+' android.permission.POST_NOTIFICATIONS');
+  await evaluate('window.Capacitor.Plugins.IncomeAgent.setEnabled({enabled:true,consentVersion:2})');
+  await gate({granted:true,enabled:true,count:0});
+  await evaluate('window.Capacitor.Plugins.IncomeAgent.sendBackgroundTest()');
+  disconnect();shell('input keyevent HOME');
+  await until(()=>!shell('dumpsys window |grep mCurrentFocus || true').includes(app),'launcher focus');
+  await until(()=>{
+    // Debug-only, disposable own-app preferences: verify receipt while WebView is not foregrounded.
+    const x=shell('run-as '+app+' cat shared_prefs/income_agent_pilot.xml');
+    return /name="fixture_background" value="true"/.test(x)&&/name="fixture_rate" value="30000"/.test(x)&&x.includes('>C02<');
+  },'background fixture decision');
+  open();await attach();
+  assert.deepEqual((await status()).fixture,{version:1,caseId:'C02',ratePaisePerHour:30000,backgroundPost:true});
+  await evaluate('window.Capacitor.Plugins.IncomeAgent.setEnabled({enabled:false})');
+  assert.equal((await status()).fixture,undefined);
+  console.log('PASS background self-notification produces isolated fictional decision and disable clears it');
+}
 const stage=process.argv[2]||'all';
 try{
   if(stage==='all'||stage==='permissions')await permissions();
   if(stage==='all'||stage==='decisions')await decisions();
+  if(stage==='background'){if(ws)disconnect();await backgroundFixture();}
   if(stage==='all'||stage==='offline')await offline();
   if(stage==='all'||stage==='share'){
     shell("am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Platform: Fixture\nFare: 180' -p "+app);
@@ -196,8 +217,8 @@ try{
     await review();
     console.log('PASS separate app → system chooser → Income OS');
   }
-  assert.ok(['permissions','offline','share','all','chooser','decisions'].includes(stage));
+  assert.ok(['permissions','offline','share','all','chooser','decisions','background'].includes(stage));
 }finally{
   disconnect();
-  if(['permissions','all'].includes(stage))permission(false);
+  if(['permissions','all','background'].includes(stage))permission(false);
 }

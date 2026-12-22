@@ -45,6 +45,12 @@
 - 5/52 accepted, 5/17 P0. R11 is partial, not claimed/accepted because R04 & R10 are incomplete. Next: actual Android emulator gate and launcher checks; if unavailable, proceed source-reviewed adapter contract and other safe local P0 enhancements and independent R24/R27. Keep one writer, verify remote before push, no Production/PR/release.
 - Owner asked for status every five minutes. Scheduler refused >2 runs per hour; continuation now active every **30 minutes** starting 12:00 IST, with additional messages during active work. Stop on owner's cancellation.
 
+## Fifth Toxxy checkpoint · 22 December 2026, 11:49 IST
+
+- Parent `dd1d90a622c77cb4aa659b7ded09d2218524e0ce` widget APK was delivered privately. Additional isolated **fictional background fixture**: consent v2, exact own-package/tag/ID filter, one armed delivery per requested self-notification, no raw content access, pure Java C01–C03/C05 verified against shared JS golden examples. Agent diagnostic reports C02 / ₹300/hour only as fictional. Opt-out/revocation clears pending and fixture state; delayed test token invalidated on disable. New `node tests/android/pilot-smoke.mjs background` stage checks own synthetic diagnostic while launcher is focused; not yet run on device. No external source or live recommendation.
+- **27 top-level suites (14 Chromium + pure Java golden suite) and PGlite passed**. Set JAVA_HOME to trusted local JDK21 for `tests/native-fixture.cjs`. Offline Android sync and build passed; signed APK SHA-256 **c50b48b9d8c156603d024ec68b69d0b28a2f0b361c2b2c90d34d48e68b192c0b** and 10 exact assets checked. No runtime acceptance. P0 5/17; overall 5/52.
+- Next: legitimate isolated Android runtime with system image; run permissions, decisions, offline, share, chooser and background stages on matching hash, then launcher widget. Continue independent acceptance work (R18, R27, R24) while blocked. Do not claim new requirement completion without gate evidence.
+
 ## Resume checks and order
 
 ```sh
