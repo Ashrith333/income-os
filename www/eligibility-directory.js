@@ -112,7 +112,7 @@
     if(entry.intake==='closed')return stop('unavailable','Intake closed');
     const missing=[],unknown=[],selfReported=[];
     const vehicle=worker.vehicle;
-    if(entry.motor&&entry.vehicle){
+    if((entry.motor||entry.vehicle==="Bicycle")&&entry.vehicle){
       const vehicleMatches=Array.isArray(entry.compatibleVehicles)?entry.compatibleVehicles.includes(vehicle):entry.vehicle===vehicle;
       if(!vehicle)unknown.push('Matching vehicle');
       else if(!vehicleMatches)missing.push('Matching vehicle');
@@ -130,5 +130,82 @@
       return {status:'check',reasons:['Local intake and full eligibility are not independently verified'],selfReported,referral:false};
     return {status:'qualified',reasons:[],referral:true};
   }
-  return Object.freeze({records:Object.freeze(records),eligibility,types:Object.freeze(TYPES),labels,allChecks:Object.freeze(allChecks)});
+  const workType=e=>({Cab:'passenger',Auto:'passenger',Delivery:'delivery',Cargo:'cargo','Local service':'service',Jobs:'salary','Fixed shift':'part-time','Remote or home work':'side',Training:'training'})[e.role]||'other';
+  const vehicleRequired=e=>e.motor||e.vehicle==='Bicycle';
+  const searchKinds=['vacancy','shift','remote_task','training'];
+  const isSearch=e=>searchKinds.includes(e.kind);
+  const knownZeroSearch=e=>e.provider==='NCS'&&isSearch(e); // portal fee only; employer terms unknown
+  const cleanNumber=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max?v:null;
+  const toMinute=v=>typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)?Number(v.slice(0,2))*60+Number(v.slice(3)):null;
+  function fitsTime(w,e){
+    const from=toMinute(w.from),until=toMinute(w.until),start=toMinute(e.start),end=toMinute(e.end);
+    if([from,until,start,end].some(x=>x===null)||from===until||start===end)return null;
+    const wd=(until-from+1440)%1440,es=(start-from+1440)%1440,ed=(end-start+1440)%1440;
+    return es+ed<=wd;
+  }
+  function rank(entries,worker={},filters={},now=Date.now()){
+    // Exact vehicle categories only. No matching based on tool/laptop ownership
+    // or on a passenger auto's ability to carry goods.
+    const vehicles=Array.isArray(worker.vehicles)?worker.vehicles:[];
+    const available=vehicles.includes('None')?[]:vehicles;
+    const anyVehicle=vehicles.length>0;
+    const pref=Array.isArray(worker.preferred)?worker.preferred:[];
+    const saved=Array.isArray(filters.saved)?filters.saved:[];
+    const registered=Array.isArray(filters.registered)?filters.registered:[];
+    const distanceRadius=cleanNumber(worker.radius,0,200);
+    const rows=[];
+    for(const e of entries){
+      const type=workType(e),required=vehicleRequired(e);
+      const match=required?available.find(v=>(e.compatibleVehicles??[e.vehicle]).includes(v)):null;
+      // An exact separately declared rental/specialized asset can assist preparation,
+      // except when a detailed worker profile explicitly says no vehicle.
+      const checked=worker.directoryVehicle;
+      const rentalMatch=required&&!match&&!vehicles.includes('None')&&(!anyVehicle||String(e.vehicle).includes('Rented')||String(e.vehicle).includes('Partner-owned')||String(e.vehicle).includes('Commercial pickup'))&&checked===e.vehicle?checked:null;
+      const declared=match||rentalMatch;
+      const result=eligibility(e,{city:worker.city,vehicle:required?(declared||((anyVehicle||checked)?'None or incompatible vehicle':'')):null,provider:worker.provider,role:worker.role,answers:worker.answers},now);
+      // Unknown distance or schedule is not evidence of a match. Only structured
+      // evidence on the particular route can affect ranking or a paid-today filter.
+      const verifiedFacts=e.factsVerified===true&&result.status!=='stale'&&result.status!=='unknown'&&result.status!=='outside';
+      const km=verifiedFacts?cleanNumber(e.distanceKm,0,5000):null;
+      const time=verifiedFacts?fitsTime(worker,e):null;
+      const today=verifiedFacts&&e.paidToday===true&&e.intake==='verified-open'&&result.referral;
+      const activation=verifiedFacts?cleanNumber(e.activationDays,0,365):null;
+      const feeZero=verifiedFacts&&e.upfrontFeePaise===0;
+      const assetFree=verifiedFacts&&e.noAssetRequired===true&&!required;
+      if(filters.type&&filters.type!=='all'&&type!==filters.type)continue;
+      if(filters.savedOnly&&!saved.includes(e.id))continue;
+      if(filters.paidToday&&!today)continue;
+      if(filters.noFee&&!feeZero&&!knownZeroSearch(e))continue;
+      if(filters.noAsset&&!assetFree&&!(isSearch(e)&&!required))continue;
+      if(filters.hideRegistered&&registered.includes(e.id))continue;
+      const reasons=[],missing=[],unknown=[];
+      const skills=Array.isArray(worker.skills)?worker.skills:[];
+      const skillMatch=e.id==='uc-service'&&skills.some(s=>['ac servicing','ac service training','ac repair','air conditioning repair'].includes(String(s?.name??'').trim().toLowerCase()));
+      if(skillMatch)reasons.push('Declared AC service skill (training and provider approval still required)');
+      if(declared)reasons.push('Matching declared vehicle (not verified)');
+      if(required&&!declared)(anyVehicle||checked?missing:unknown).push('Matching vehicle');
+      if(pref.includes(type))reasons.push('Preferred work type');
+      if(registered.includes(e.id))reasons.push('Already registered (self-reported)');
+      if(isSearch(e))reasons.push('Official search or training route, not a job');
+      if(km===null)unknown.push('Exact work location and travel distance');
+      else if(distanceRadius!==null&&km>distanceRadius)missing.push('Outside your travel radius');
+      else reasons.push('Published distance '+km+' km');
+      if(time===null)unknown.push('Actual work schedule');
+      else if(time===false)missing.push('Outside your available hours');
+      else reasons.push('Schedule fits declared hours');
+      if(!today)unknown.push('First payout timing');
+      if(activation===null)unknown.push('Activation delay');
+      if(!feeZero&&!knownZeroSearch(e))unknown.push('Total upfront cost');
+      if(knownZeroSearch(e))reasons.push('Official search/application portal is free; employer terms unknown');
+      if(e.localCoverage==='service-advertised')reasons.push('Local service advertised; intake unconfirmed');
+      const unsafe=['stale','outside','unavailable','unknown'].includes(result.status);
+      const gaps=[...new Set([...missing,...(result.status==='missing'?result.reasons:[])])];
+      if(filters.paidToday&&gaps.length)continue;
+      const checks=[...new Set([...unknown,...(result.status==='check'?result.reasons:[]),...(result.unknown??[])])];
+      const rankScore=(unsafe?-10000:0)+(gaps.length?-1000:0)+(result.referral?100:0)+(declared?25:0)+(pref.includes(type)?12:0)+(skillMatch?9:0)+(time===true?8:0)+(km!==null&&distanceRadius!==null&&km<=distanceRadius?5:0)+(today?10:0)+(feeZero||knownZeroSearch(e)?3:0)+(activation!==null?Math.max(0,10-activation):0)+(e.localCoverage==='service-advertised'?2:0)-checks.length;
+      rows.push({entry:e,type,status:unsafe?result.status:gaps.length?'missing':result.referral?'qualified':'check',reasons,missing:gaps,unknown:checks,rankScore,registered:registered.includes(e.id),saved:saved.includes(e.id),today,referral:result.referral&&!unsafe&&!gaps.length});
+    }
+    return rows.sort((a,b)=>b.rankScore-a.rankScore||a.entry.id.localeCompare(b.entry.id));
+  }
+  return Object.freeze({records:Object.freeze(records),eligibility,rank,workType,types:Object.freeze(TYPES),labels,allChecks:Object.freeze(allChecks)});
 });

@@ -1,0 +1,28 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const p=await browser.newPage({viewport:{width:360,height:800}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.clock.install({time:Date.parse('2026-12-22T12:00:00+05:30')});await p.goto(process.env.TEST_URL);
+ const open=async()=>{await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=matches]');};
+ await open();assert.equal(await p.locator('[data-match-id]').count(),21);
+ assert.equal(await p.getByText('Verified eligibility',{exact:true}).count(),0);
+ await p.check('[data-match-filter=paidToday]');assert.equal(await p.locator('[data-match-id]').count(),0);
+ assert.match(await p.locator('#content').innerText(),/No verified matches/);
+ await p.uncheck('[data-match-filter=paidToday]');await p.check('[data-match-filter=noAsset]');
+ assert.equal(await p.locator('[data-match-id]').count(),4);
+ await p.check('[data-match-filter=noFee]');assert.equal(await p.locator('[data-match-id]').count(),3);
+ await p.click('[data-match-save=ncs-remote]');await p.click('[data-match-registered=ncs-remote]');
+ await p.check('[data-match-filter=savedOnly]');assert.equal(await p.locator('[data-match-id]').count(),1);
+ await p.check('[data-match-filter=hideRegistered]');assert.equal(await p.locator('[data-match-id]').count(),0);
+ await p.reload();await open();assert.match(await p.locator('[data-match-id=ncs-remote]').innerText(),/Already registered \(self-reported\)/);
+ await p.check('[data-match-filter=savedOnly]');assert.equal(await p.locator('[data-match-id]').count(),1);
+ await p.uncheck('[data-match-filter=savedOnly]');await p.selectOption('#matchType','cargo');
+ assert.equal(await p.locator('[data-match-id]').count(),1);
+ await p.click('[data-nav=workProfile]');await p.check('[name=workVehicle][value="Passenger auto"]');await p.click('#workProfileForm .action');
+ await open();await p.selectOption('#matchType','cargo');assert.match(await p.locator('[data-match-id=porter-truck]').innerText(),/Missing preparation/);
+ await p.selectOption('#matchType','passenger');assert.match(await p.locator('[data-match-id=namma-auto]').innerText(),/Matching declared vehicle/);
+ assert.match(await p.locator('[data-match-id=namma-auto]').innerText(),/Check eligibility/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(errors,[]);console.log('PASS mobile personalized discovery filters, guest empty states, saved/registered reload, cargo/passenger vehicle gates');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

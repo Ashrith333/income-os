@@ -85,6 +85,11 @@
       "status": "done",
       "note": "Real disposable local GoTrue 2.200.0/PostgREST 16.8/PostgreSQL 17.10: mobile browser synthetic sign-in, SMTP recovery, one-time token, expiry/sign-out, consent decline no writes, import lost response/retry exactly two entries, two users isolated and no guest persistence changed. Guest without config; opt-in coarse ledger subset only, no automatic sync; phone OTP disabled. 34 top-level suites plus PGlite pass.",
       "updated": "2026-12-22T06:52:11.245Z"
+    },
+    "R28": {
+      "status": "done",
+      "note": "36 top-level suites plus PGlite pass including discovery.cjs and discovery-browser.cjs. Exact vehicle gates (laptop cannot satisfy motor/cycle, passenger auto not cargo), source-local intake and credential checks, time/radius and payment verified synthetic fixture, source expiry, saved and self-reported registered choices, work type and no-fee/no-asset search paths; unknown paid-today excluded, no real live job/referral claim.",
+      "updated": "2026-12-22T07:03:50.442Z"
     }
   }
 }
