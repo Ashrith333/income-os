@@ -71,6 +71,7 @@ try{
   await db.query(fixtures('20261221183000_worker_foundation.sql'));
   await db.query(fixtures('20261222071100_pilot_moderation.sql'));
   await db.query(fixtures('20261222072200_fixture_import_receipts.sql'));
+  await db.query(fixtures('20261222091500_sandbox_referrals.sql'));
   await db.query(fixtures('seed.sql'));
   await db.query(fixtures('worker_foundation.sql'));
   console.log('PostgreSQL migration, seed and role assertions passed');
@@ -145,6 +146,8 @@ try{
   console.log('PASS: 2 real local sessions, owner CRUD, foreign keys, cross-account and anonymous denials, role and consent restrictions');
   const {runModeration}=await import('./moderation-api.mjs');
   const moderation=await runModeration({db,account,api,expect});
+  const {runReferrals}=await import('./referral-api.mjs');
+  await runReferrals({db,api,expect,moderation});
   if(process.env.PILOT_ACCOUNT_BROWSER==='1'){
     const {runAccountBrowser}=await import('./account-browser.mjs');
     const c=await account(),d=await account();

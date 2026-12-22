@@ -885,10 +885,11 @@ function accountLedger(){
    '<div class="card"><strong>Today’s imported net</strong><div class="stat">'+money(sums.net/100)+'</div><p>'+state.ledger.length+' records in this account; no projected income. Payment settlement history is not imported.</p>'+action('account','Manage import',true)+'</div><div class="card">'+
    (state.ledger.length?state.ledger.map(x=>'<div class="item row"><div>'+esc(x.date)+' · '+esc(x.source)+'</div><div>'+esc(x.kind)+' · '+money(x.amount)+'</div></div>').join(''):'<p>No records imported yet.</p>')+'</div>';
 }
+async function readPilotSnapshot(){const [view,referrals]=await Promise.all([devAccount.pilotAction('pilot_view'),devAccount.pilotAction('pilot_referral_view')]);return {...view,referrals};}
 async function loadPilotView(){
   if(!accountMode||!devAccount.current()||pilotBusy)return;
   const session=devAccount.current().id;pilotBusy=true;
-  try{const result=await devAccount.pilotAction('pilot_view');if(accountMode&&devAccount.current()?.id===session){pilotSnapshot=result;pilotMessage='';}}
+  try{const result=await readPilotSnapshot();if(accountMode&&devAccount.current()?.id===session){pilotSnapshot=result;pilotMessage='';}}
   catch{if(accountMode&&devAccount.current()?.id===session){pilotSnapshot=null;pilotMessage='Private local console unavailable.';}}
   finally{if(accountMode&&devAccount.current()?.id===session){pilotBusy=false;if(page==='console')render();}}
 }
@@ -897,9 +898,11 @@ async function pilotDo(action,args,interest=false,withdraw=false){
   const session=devAccount.current().id;pilotBusy=true;
   try{
     if(interest)await devAccount.interest(args,true,withdraw);
+    else if(action==='referral-consent')await devAccount.referral(args,true,withdraw);
+    else if(action==='referral-transition')await devAccount.referralEvent(args.id,args.kind,true);
     else await devAccount.pilotAction(action,args);
     if(accountMode&&devAccount.current()?.id===session){
-      pilotSnapshot=await devAccount.pilotAction('pilot_view');pilotMessage='Local test action recorded.';
+      pilotSnapshot=await readPilotSnapshot();pilotMessage='Local test action recorded.';
     }
   }catch{if(accountMode&&devAccount.current()?.id===session)pilotMessage='Local test action rejected by server.';}
   finally{if(accountMode&&devAccount.current()?.id===session){pilotBusy=false;render();}}
@@ -929,8 +932,13 @@ function workConsole(){
   '<div class="card"><h3>Listings</h3>'+(listings.length?listings.map(l=>'<article class="item" data-pilot-listing="'+label(l.id)+'"><strong>'+label(l.title)+'</strong> · '+label(l.status)+'<p>'+label(l.org_name)+' · '+label(l.kind)+' · fee '+money(l.fee_paise/100)+' · '+label(l.reason)+'</p><p>'+label(l.link)+'</p>'+
    '<div class="button-row">'+(d.reviewer?btn('publish',l.id,'Publish synthetic')+btn('quarantine',l.id,'Quarantine')+btn('remove',l.id,'Remove'):'')+
    (l.own_org&&['quarantined','removed'].includes(l.status)?btn('appeal',l.id,'Request review'):'')+
-   (l.status==='published'&&!l.own_org?btn('report',l.id,'Report suspicious')+btn('block',l.org_id,'Block source')+btn('interest',l.id,'Share fictional interest'):'')+'</div></article>').join(''):'<p>No visible listings.</p>')+'</div>'+
+   (l.status==='published'&&!l.own_org?btn('report',l.id,'Report suspicious')+btn('block',l.org_id,'Block source')+btn('interest',l.id,'Share fictional interest')+(!list('referrals').some(r=>r.own&&r.active&&r.listing_id===l.id)?btn('referral-start',l.id,'Ask fictional provider to contact me'):''):'')+'</div></article>').join(''):'<p>No visible listings.</p>')+'</div>'+
   '<div class="card"><h3>Application interests</h3>'+ (list('interests').length?list('interests').map(i=>'<div class="item" data-pilot-interest="'+label(i.id)+'">Fictional interest · '+label(i.listing_id)+(i.own?btn('withdraw',i.id,'Revoke sharing'):'')+'</div>').join(''):'<p>No consented interests visible.</p>')+'</div>'+
+  '<div class="card"><h3>Fictional referral status</h3><p>No external contact. Only the opaque referral identifier, listing, purpose, status and expiry are visible to the reviewed recipient while consent remains active.</p>'+
+  (list('referrals').length?list('referrals').map(r=>'<div class="item" data-pilot-referral="'+label(r.id)+'"><strong>'+label(r.status)+'</strong> · '+label(r.listing_id)+'<p>'+ (r.active?'Active until '+label(r.expires_at):'Expired or revoked; recipient access off')+'</p><div class="button-row">'+
+   (r.own?((r.active&&r.status==='handover')?btn('referral-first-paid',r.id,'Confirm fictional first paid work'):'')+(r.active?btn('referral-revoke',r.id,'Revoke referral sharing'):'')+(!['cancelled','first-paid'].includes(r.status)?btn('referral-cancelled',r.id,'Cancel fictional referral'):''):
+   (r.active?(r.status==='lead'?btn('referral-accepted',r.id,'Accept fictional enquiry'):r.status==='accepted'?btn('referral-booking',r.id,'Record fictional booking'):r.status==='booking'?btn('referral-handover',r.id,'Record fictional handover'):''):''))+
+   '</div></div>').join(''):'<p>No consented referral visible.</p>')+'</div>'+
   '<div class="card"><h3>Blocked sources</h3>'+list('blocks').map(id=>'<div class="item">'+label(id)+' '+btn('unblock',id,'Unblock')+'</div>').join('')+'<button class="secondary" data-pilot-action="support" data-pilot-id="privacy">Local privacy support request</button></div>'+
   (d.reviewer?'<div class="card"><h3>Review evidence</h3><p>Reports '+list('reports').length+' · appeals '+list('appeals').length+' · support '+list('support').length+'</p>'+list('reports').map(x=>'<div class="item">Report · '+label(x.reason)+' · '+label(x.listing_id)+'</div>').join('')+list('appeals').map(x=>'<div class="item">Appeal · '+label(x.reason)+' · '+label(x.status)+' · '+label(x.listing_id)+(x.status==='open'?btn('review-appeal',x.listing_id,'Mark reviewed'):'')+'</div>').join('')+list('support').map(x=>'<div class="item">Support · '+label(x.reason)+' · '+label(x.status)+(x.status==='open'?btn('review-support',x.id,'Mark reviewed'):'')+'</div>').join('')+list('audit').map(x=>'<div class="item">'+label(x.action)+' · '+label(x.reason)+' · '+label(x.listing_id??x.org_id??'flag')+'</div>').join('')+'</div>':'');
 }
@@ -970,6 +978,10 @@ if(d.pilotAction&&accountMode&&pilotSnapshot){
  else if(a==='support')await pilotDo('pilot_support_request',{p_reason:'privacy'});
  else if(a==='interest'&&listing&&confirm('Share only a fictional application-interest identifier with '+listing.org_name+' for this listing? No name, phone, income or documents are shared.'))await pilotDo(null,listing,true);
  else if(a==='withdraw'&&interest&&confirm('Revoke recipient access to this application interest?'))await pilotDo(null,{id:interest.listing_id,org_id:interest.org_id},true,true);
+ else if(a==='referral-start'&&listing&&confirm('Fictional contact request to '+listing.org_name+' for '+listing.title+'. Recipient sees referral ID, listing, purpose, status and expiry (maximum 24 hours, or earlier listing expiry). No name, phone, income, routes or documents. No real contact or booking. Continue?'))await pilotDo('referral-consent',listing);
+ else if(a==='referral-revoke'){const r=pilotSnapshot.referrals?.find(x=>x.id===id&&x.own);if(r&&confirm('Revoke this fictional referral recipient’s access?'))await pilotDo('referral-consent',{id:r.listing_id,org_id:r.org_id},false,true);}
+ else if(['referral-accepted','referral-booking','referral-handover','referral-first-paid','referral-cancelled'].includes(a)&&pilotSnapshot.referrals?.some(r=>r.id===id)&&confirm('Record only a fictional '+a.slice(9)+' status? Nothing is booked, paid or sent outside the local test server.'))await pilotDo('referral-transition',{id,kind:a.slice(9)});
+
  return;
 }if(d.trainingComplete){
  if(!IncomeDirectory.trainingRecords.some(x=>x.id===d.trainingComplete))return;

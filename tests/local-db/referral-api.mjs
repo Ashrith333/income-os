@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+// Synthetic ordinary Auth sessions on the same disposable server, never production.
+export async function runReferrals({db,api,expect,moderation}){
+ const {worker,employer,other,reviewer,org,org2}=moderation;
+ const rpc=(u,name,body={},status=200)=>expect(api(u,'rpc/'+name,'POST',body),status);
+ const view=u=>rpc(u,'pilot_referral_view');
+ const listing=await rpc(employer,'pilot_submit_listing',{p_org:org,p_title:'Fictional referral fixture',p_kind:'shift',p_link:'https://a.example.invalid/referral-fixture',p_fee:0,p_expires:new Date(Date.now()+86400000).toISOString(),p_flagged:false});
+ await rpc(reviewer,'pilot_moderate',{p_listing:listing,p_action:'publish'});
+ const recipient=org+'_'+listing+'_r';
+ const consent=(r=recipient,decision='grant',version=2)=>rpc(worker,'record_worker_consent',{p_purpose:'share',p_notice_version:version,p_decision:decision,p_recipient:r,p_client_mutation_id:randomUUID()});
+ const start=(receipt,event=randomUUID(),confirm=true,status=200)=>rpc(worker,'pilot_referral_start',{p_listing:listing,p_receipt:receipt,p_confirmed:confirm,p_event:event},status);
+ const transition=(u,id,kind,event=randomUUID(),status=200)=>rpc(u,'pilot_referral_event',{p_referral:id,p_kind:kind,p_event:event,p_confirmed:true},status);
+ await expect(api(worker,'pilot_referrals'),403);await expect(api(employer,'pilot_referral_events'),403);
+ await rpc(null,'pilot_referral_view',{},[401,403]);
+ const wrong=await consent(org2+'_'+listing+'_r');await start(wrong,randomUUID(),true,403);
+ const wrongVersion=await consent(recipient,'grant',1);await start(wrongVersion,randomUUID(),true,403);
+ let receipt=await consent();
+ await rpc(reviewer,'pilot_flag',{p_code:'application-interest',p_enabled:false});await start(receipt,randomUUID(),true,403);
+ await rpc(reviewer,'pilot_flag',{p_code:'application-interest',p_enabled:true});
+ await start(receipt,randomUUID(),false,403);assert.deepEqual(await view(worker),[]);assert.deepEqual(await view(employer),[]);
+ const event=randomUUID(),id=await start(receipt,event);
+ assert.equal(await start(receipt,event),id);assert.equal(await start(receipt),id);
+ const partner=(await view(employer))[0];
+ assert.deepEqual(Object.keys(partner).sort(),['active','expires_at','id','listing_id','org_id','own','purpose','status'].sort());
+ assert.equal(partner.status,'lead');assert.equal(partner.own,false);assert.equal(partner.purpose,'fictional-contact-interest');
+ assert.ok(Date.parse(partner.expires_at)<=Date.now()+86400000);assert.deepEqual(await view(other),[]);assert.deepEqual(await view(reviewer),[]);
+ await transition(other,id,'accepted',randomUUID(),403);await transition(worker,id,'accepted',randomUUID(),403);
+ await transition(employer,id,'handover',randomUUID(),400);
+ const accept=randomUUID();await transition(employer,id,'accepted',accept);assert.equal(await transition(employer,id,'accepted',accept),'accepted');
+ await transition(employer,id,'booking',accept,400);await transition(employer,id,'booking');await transition(employer,id,'handover');
+ await transition(employer,id,'first-paid',randomUUID(),403);await transition(worker,id,'first-paid');
+ assert.equal((await view(worker))[0].status,'first-paid');assert.equal((await view(employer))[0].status,'first-paid');
+ assert.equal((await db.query('select count(*)::int n from public.pilot_referral_events where referral_id=$1',[id])).rows[0].n,5);
+ await consent(recipient,'revoke');assert.deepEqual(await view(employer),[]);assert.equal((await view(worker))[0].active,false);
+ await transition(employer,id,'cancelled',randomUUID(),403);
+ receipt=await consent();const cancelId=await start(receipt);assert.notEqual(cancelId,id);
+ await transition(worker,cancelId,'cancelled');assert.deepEqual(await view(employer),[]);
+ receipt=await consent();const expiryId=await start(receipt);
+ await db.query("update public.pilot_referrals set expires_at=now()-interval '1 second' where id=$1",[expiryId]);
+ assert.deepEqual(await view(employer),[]);await transition(employer,expiryId,'accepted',randomUUID(),403);
+ assert.equal((await view(worker)).find(x=>x.id===expiryId).active,false);
+ console.log('PASS actual local referral consent scope, decline, own organization, idempotent events, transition/expiry/revoke/cancel and no worker data exposed');
+}

@@ -147,9 +147,9 @@
       "updated": "2026-12-22T09:14:32.163Z"
     },
     "R23": {
-      "status": "running",
-      "note": "Implementation in progress",
-      "updated": "2026-12-22T09:15:03.483Z"
+      "status": "done",
+      "note": "Disposable actual PostgreSQL/Auth/PostgREST + mobile browser referral acceptance. Distinct version 2 receipt scoped org/listing/referral purpose, server verifies explicit confirmation and current consent/flag/verified listing/block/24h max expiry; decline no data. Opaque id/status only, no names/contact/income/routes/docs to partner. Server transitions lead/accepted enquiry/fictional booking/handover/worker first-paid/cancel, event UUID replay idempotent and changed replay denied; correct org only, revoke/expiry removes partner access. Browser dialog previews recipient/minimal fields/expiry then decline, lead, three partner stages, worker paid and revoke; unrelated org sees none. Existing report/block and real directory source link no transfer. Only synthetic .invalid local server, no actual contact/payment/booking or production activation.",
+      "updated": "2026-12-22T09:19:18.565Z"
     }
   }
 }
