@@ -53,3 +53,23 @@ The synthetic listener disclosure is consent version 2; version 1 cannot process
 ### Offline native/WebView reference diagnostic
 
 If the pilot's process fails inside the platform WebView or the emulator continually restarts system services, build the independent fixture with `bash tests/android/webview-control/build.sh`. On the same **unlocked disposable AVD only** (verified name, qemu marker and airplane mode), install the signed `tests/android/webview-control/control.apk`. Launch `com.incomeos.webviewcontrol/.Control` and check its native label. Force-stop only this fixture and launch it with action `com.incomeos.webviewcontrol.WEBVIEW`; observe its minimal inline HTML and any crash record. It has no internet permission, custom WebView bridge, or Income OS code. A failing reference helps isolate a platform issue; a working reference redirects diagnosis to the pilot. Neither result substitutes for the pilot acceptance tests. Keep the raw crash minidumps out of Git.
+
+### Installed native listener fallback probe (test-only; no UI credit)
+
+When an emulator can run Android services but its WebView cannot render, this optional instrumentation exercises the *packaged production listener* without opening the product activity. The probe is not part of the app, uses the disposable debug signing key, and has no production hooks. It directly initializes fictional consent preferences, so it **does not** prove consent UX, source switching, shift-end wiring, actual Share sheet or native widget. Keep all those device gates open. Only run with the exact current debug APK, a verified disposable emulator, airplane mode on, user unlocked and no real data; guard checks must pass. First `bash tests/android/native-probe/build.sh` (set ANDROID_USER_HOME to the isolated SDK user home). Verify both signatures match, install probe, grant the target app POST_NOTIFICATIONS on API 33+, and use the explicit controlled listener grants below. Never use the probe on a personal device or upload the probe or signing key. Check the emitted PASS lines, not exit code alone.
+
+```sh
+test "$(adb emu avd name | head -1 | tr -d '\r')" = "$INCOME_TEST_AVD"
+test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+test "$(adb shell settings get global airplane_mode_on | tr -d '\r')" = 1
+adb install -r tests/android/native-probe/native-probe.apk
+adb shell pm grant com.incomeos.pilot android.permission.POST_NOTIFICATIONS
+adb shell cmd notification disallow_listener com.incomeos.pilot/.PilotNotificationListener
+adb shell am instrument -w -e disposable yes -e stage denied com.incomeos.nativeprobe/.Probe
+adb shell cmd notification allow_listener com.incomeos.pilot/.PilotNotificationListener
+adb shell am instrument -w -e disposable yes -e stage granted com.incomeos.nativeprobe/.Probe
+adb shell cmd notification disallow_listener com.incomeos.pilot/.PilotNotificationListener
+adb uninstall com.incomeos.nativeprobe
+```
+
+The denied stage asserts no count on an actual self-notification without listener permission. The granted stage arms a synthetic fixture, waits for real OS dispatch to the installed listener, checks one count and the exact C02 result, ignores an unarmed repeat, invokes the production clear routine and tests that later posts remain uncounted while the OS grant remains. It never processes another app's notification or stores its content. Real off-list sender and UI revocation/shift flows still use the main protocols.

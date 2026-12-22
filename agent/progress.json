@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Independent API36 reference no-network app reproduces SIGTRAP 5 at exact same libwebviewchromium.so PC 0x249c840 / BuildId 3fed08901ee0e6620bf486e4e9e34fba0a577d62 after native control Status OK. API36 stopped. Latest signed 13 exact assets APK SHA256 5343458231d4070c13b74e20616a7e9e0ecec77bc3f5dbb9293f000cb794e9e4 built and shared private preview. Alternate cached API33 360x800 SwiftShader direct runtime booting, will keep screen awake, verify install and visible launch before permissions. No device pass.",
-      "updated": "2026-12-22T08:24:13.154Z"
+      "note": "API33 alternate direct SwiftShader AVD reached boot=1, RUNNING_UNLOCKED, stable system_server/WebView and airplane mode. Newest exact installed digest 5343458231d4070c13b74e20616a7e9e0ecec77bc3f5dbb9293f000cb794e9e4 verified; am start returned timeout, visible launcher retry underway. Independent test-only signed instrumentation probe compiled and matches debug signature; can test real installed listener without WebView, no actual runtime assertions yet.",
+      "updated": "2026-12-22T08:33:51.723Z"
     },
     "R17": {
       "status": "done",
