@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Signed debug APK SHA256 b557d62134da829038dced4829ecff7528da7fe3a784b2f612316497130451e4; 13 exact source assets and signature checks. Official API33 Google APIs x86_64 rev17 verified archive; software AVD remained adb offline; official API33 AOSP x86_64 rev2 checksum verified, boot attempt still offline. No KVM in VM. Native runtime not accepted.",
-      "updated": "2026-12-22T06:52:11.381Z"
+      "note": "Signed debug APK SHA256 b557d62134da829038dced4829ecff7528da7fe3a784b2f612316497130451e4; 13 source assets verified. API33 Google image offline; AOSP API33 initialized placeholder /data read-only and rebooted. SDK mke2fs formatted isolated test-ext4.img, passed /data mount and init_user0, now blocked at odsign on software CPU (adb offline after 160s). Native gates unverified. Retry longer with same formatted disposable disk; no KVM, no Mac.",
+      "updated": "2026-12-22T06:57:17.341Z"
     },
     "R17": {
       "status": "done",

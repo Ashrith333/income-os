@@ -82,6 +82,11 @@
 - **34 top-level suites incl. 17 Chromium, plus PGlite and real disposable end-to-end Auth/API pass**. Signed debug APK SHA-256 **b557d62134da829038dced4829ecff7528da7fe3a784b2f612316497130451e4**, signature and 13 exact web assets verified. **10/52 (19.2%)**, P0 5/17, P1 5/17. No full native acceptance yet.
 - Official API33 Google APIs x86_64 revision17 image downloaded/manifest SHA1 verified and software AVD attempted; adb stayed offline. Retried official API33 AOSP x86_64 revision2 (manifest SHA1 d4698590184a21fe1e8754284130ad3006b5fc79 verified); adb still offline during boot. VM lacks KVM. Native permission, share sheet, offline launch, background and launcher widget runtime tests remain pending. Do not modify user Mac, hosted services, or Production. Resume Android gates and independent queue tasks.
 
+## 12:27 IST Android environment checkpoint
+
+- **No requirement count change (10/52).** Investigated the AOSP boot loop: prior empty explicit data image left /data read-only; init_user0 failed. Using official SDK platform-tools mke2fs, formatted a separate sparse 2 GiB disposable EXT4 userdata image. New run passed /data mount, user-key initialization, restorecon and derive_classpath. Kernel last reported starting odsign during first boot; adb remained offline after 160 seconds. Stop/retry with longer watchdog; do not declare a boot or APK installation. Preserve isolated formatted image and overlay; avoid recreating blank placeholder. This is a VM boot/environment problem, not established app failure.
+- Next run: use isolated HOME, ANDROID_HOME/SDK_ROOT/AVD_HOME, ANDROID_I_WANT_MY_TCG=yes, INCOME_TEST_AVD=income-aosp, INCOME_DISPOSABLE=yes; explicit data image test-ext4.img, no-snapshot/-no-cache, software acceleration. Allow 10–15 minutes before declaring first-boot timeout; inspect log and disk. If boot completes verify installed SHA before running stages. No external device or user Mac changes.
+
 ## Resume checks and order
 
 ```sh
