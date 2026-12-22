@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Current signed debug APK SHA256 c50b48b9d8c156603d024ec68b69d0b28a2f0b361c2b2c90d34d48e68b192c0b. 10 exact web assets, widget packaging and permissions checks pass. No installed SDK system image in this VM, SDK manifest retrieval failed. Earlier Astra WebView never passed. Native runtime, widget, permission and actual share/background gates pending.",
-      "updated": "2026-12-22T06:18:32.592Z"
+      "note": "Signed debug APK SHA256 34746155c0553cc2003da7a6fee960ba3f15a2ccb27b76ae9a5d4a8a12b8262b, 10 exact assets and widget declarations pass. No native device available in this VM; SDK manifest retrieval failed. Prior installed Astra build did not pass WebView launch. All actual launcher, permission, offline, share and background stages pending.",
+      "updated": "2026-12-22T06:23:04.246Z"
     },
     "R17": {
       "status": "done",
@@ -38,7 +38,7 @@
     },
     "R08": {
       "status": "running",
-      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14\u2013C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
+      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14–C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
       "updated": "2026-12-22T05:49:45.655Z"
     },
     "R18": {
@@ -65,6 +65,11 @@
       "status": "ready",
       "note": "Partial Android launcher widget: explicit parked user shares only a positive recent timed estimate; at most five minutes from capture, with visible deadline, pickup, net/hour and source; no demo, stale, untimed, active ride or driving. Tap opens app; state changes clear; inexact expiry refresh may lag so absolute deadline always shown. Mocked UI and native compile/package checks pass. Native launcher/background feed, source rights, R04/R10 prerequisites remain open. Added separate fixed fictional C01-C03/C05 native scoring and delayed self-notification test; matches shared JS cases in pure Java. No real background device evidence. Consent v2.",
       "updated": "2026-12-22T06:18:32.623649+00:00"
+    },
+    "R27": {
+      "status": "done",
+      "note": "Model and 360px browser tests cover independently editable Driving + AC servicing, cleaner proceeding with no assets/tools, optional goal, skills/proficiency/experience, multi-vehicle, area/radius, preferred work, urgency, registration and overnight availability. Self-declared evidence only; no verification implied. English/Kannada/Hindi/Telugu profile and onboarding strings plus nav, draft preservation on language change, English fallback and non-English translation review flags. Skip/edit/delete tested. Full 29 top-level suites and PGlite pass. Real native runtime tracked separately.",
+      "updated": "2026-12-22T06:23:04.143Z"
     }
   }
 }

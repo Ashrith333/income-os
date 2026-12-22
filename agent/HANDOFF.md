@@ -51,6 +51,12 @@
 - **27 top-level suites (14 Chromium + pure Java golden suite) and PGlite passed**. Set JAVA_HOME to trusted local JDK21 for `tests/native-fixture.cjs`. Offline Android sync and build passed; signed APK SHA-256 **c50b48b9d8c156603d024ec68b69d0b28a2f0b361c2b2c90d34d48e68b192c0b** and 10 exact assets checked. No runtime acceptance. P0 5/17; overall 5/52.
 - Next: legitimate isolated Android runtime with system image; run permissions, decisions, offline, share, chooser and background stages on matching hash, then launcher widget. Continue independent acceptance work (R18, R27, R24) while blocked. Do not claim new requirement completion without gate evidence.
 
+## Sixth Toxxy checkpoint · 22 December 2026, 11:54 IST
+
+- Parent `8c730cd1a888293087a1797dfc0f774c6144cfb4`. **R27 accepted** at model/mobile-browser level: detailed editable worker profile, multiple skills/proficiency/years and vehicles, self-declared evidence (never falsely verified), explicit no vehicle/tools, availability window incl. overnight, radius / locality, work types, urgency, optional goal and already-registered choice. English/Kannada/Hindi/Telugu core profile/guest prompts and nav; draft retained during language switch, narrow-screen wrap verified, English fallbacks and non-English pending-human-review notice. Skip, add/edit/remove, cleaner with no vehicle/tools, local erase and reload tested. Readiness page can use saved area/one declared vehicle but does not infer eligibility. `tests/work-profile.cjs`, `tests/work-profile-browser.cjs` and expanded R03 suite pass.
+- **29 top-level suites (15 Chromium), plus PGlite pass**; offline Gradle signed APK, 10 exact web assets and widget package verification pass; latest debug SHA-256 **34746155c0553cc2003da7a6fee960ba3f15a2ccb27b76ae9a5d4a8a12b8262b**. No native runtime assertion. P0 **5/17**, P1 **1/17**, overall **6/52 (11.5%)**, other partials not accepted.
+- Next: real authorized isolated Android verification (no installed SDK image/AVD in this VM), first P0 gates. If still blocked, R18 expand pathways with actual source evidence and R24 guest/optional sign-in local disposable test only. Ensure no hosted Production, paid CI, PR, live source capture or Mac install.
+
 ## Resume checks and order
 
 ```sh

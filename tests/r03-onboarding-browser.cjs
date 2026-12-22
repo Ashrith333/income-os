@@ -73,6 +73,16 @@ const key='income-os-v0.1';
   assert.match(await page.locator('section[lang=kn] h1').innerText(),/ನನ್ನ ಕೆಲಸದ ಆ್ಯಪ್‌ಗಳು/);
   assert.equal(await page.getByRole('button',{name:'ಕೆಲಸದ ಮಾರ್ಗದರ್ಶಿ ನೋಡಿ'}).count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.locator('#pilotLocality').fill('Language draft');
+  await page.locator('#pilot-ola-registration').selectOption('pending');
+  for(const lang of ['hi','te','kn']){
+    await page.locator('#pilotLanguage').selectOption(lang);
+    assert.equal(await page.locator('#pilotLocality').inputValue(),'Language draft');
+    assert.equal(await page.locator('#pilot-ola-registration').inputValue(),'pending');
+    assert.equal(await page.locator('section[lang='+lang+']').count(),1);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,lang);
+  }
+  assert.equal((await stored()).onboarding.byRole.auto.locality,'Jayanagar');
   assert.deepEqual(await page.evaluate(()=>window.capCalls),[]);
   assert.deepEqual(outbound,[]);
   assert.deepEqual(errors,[]);

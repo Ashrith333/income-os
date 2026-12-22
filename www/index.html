@@ -10,7 +10,7 @@
 @media(max-width:600px){.shell{display:block}.sidebar{display:none}.main{padding:19px 15px 95px}.mobile-brand{display:flex;align-items:center;gap:8px;margin-bottom:22px;font-weight:800;font-size:19px;letter-spacing:-.5px}.mobile-brand .logo{width:30px;height:30px;border-radius:9px}.top{margin-bottom:19px;align-items:start}.top h1{font-size:26px}.top .sub{font-size:13px}.header-right .tag{display:none}.hero{padding:21px;grid-template-columns:1fr;gap:15px;border-radius:18px}.hero h2{font-size:33px}.hero>div:last-child{border-top:1px solid #ffffff24;padding-top:15px}.cards3{grid-template-columns:1fr 1fr}.grid{gap:10px}.card{padding:15px;border-radius:15px}.card h3{font-size:15px}.card p{font-size:13px}.card .stat{font-size:25px}.section-head{margin-top:23px}.section-head h2{font-size:17px}.mobile-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-evenly;z-index:5;background:white;border-top:1px solid var(--line);padding:8px 4px max(9px,env(safe-area-inset-bottom))}.mobile-nav button{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:0;background:transparent;color:var(--muted);font-size:10px;padding:7px 4px;min-width:56px;border-radius:10px}.mobile-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mobile-nav button.active{background:var(--mint);color:var(--brand);font-weight:800}.full-mobile{grid-template-columns:1fr}.toast{bottom:89px;right:12px}.formgrid{gap:9px}.offer .metrics{gap:6px}.offer .metrics div{padding:8px}.offer .metrics strong{font-size:15px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .14s,transform .14s}button:active{transform:scale(.985)}}
 .pilot-language{max-width:22rem;margin:1rem 0}.pilot-platform{min-width:0;border:1px solid var(--line);border-radius:12px;margin:1rem 0 0;padding:.75rem}.pilot-platform legend{font-weight:700;padding:0 .35rem}.pilot-platform select,.pilot-language select{min-width:0;width:100%}.pilot-guide{margin-top:1rem}
-#readinessForm .formgrid,#recapForm .formgrid,#payoutForm .formgrid,#ledgerForm .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#readinessForm input,#readinessForm select,#recapForm input,#payoutForm input,#ledgerForm input,#payoutForm select,#ledgerForm select{min-width:0;max-width:100%}.item.row>div{min-width:0;overflow-wrap:anywhere}.cards3 .stat{overflow-wrap:anywhere}@media(max-width:600px){#recapForm .formgrid,#payoutForm .formgrid{grid-template-columns:minmax(0,1fr)}}
+#workProfileForm .formgrid,#readinessForm .formgrid,#recapForm .formgrid,#payoutForm .formgrid,#ledgerForm .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#workProfileForm input,#workProfileForm select,#readinessForm input,#readinessForm select,#recapForm input,#payoutForm input,#ledgerForm input,#payoutForm select,#ledgerForm select{min-width:0;max-width:100%}.item.row>div{min-width:0;overflow-wrap:anywhere}.cards3 .stat{overflow-wrap:anywhere}@media(max-width:600px){#recapForm .formgrid,#payoutForm .formgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -64,12 +64,16 @@ const PILOT_COPY={
     changeRole:'ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿದ ನಂತರ ಕೆಲಸದ ವಿಧ ಬದಲಿಸಿ.',selfCheck:'ಮುಂದುವರಿಯಲು ನಿಮಗೆ ಕನಿಷ್ಠ 18 ವರ್ಷ ಎಂದು ಖಚಿತಪಡಿಸಿ.'
   }
 };
+PILOT_COPY.hi={...PILOT_COPY.en,title:'मेरे काम के ऐप',intro:'अतिथि के रूप में सेटअप करें। अपने काम के ऐप सहेजें। खाता जोड़ना या अनुमति देना आवश्यक नहीं है।',language:'सेटअप की भाषा',setup:'काम के ऐप चुनें',age:'मेरी उम्र 18 वर्ष या उससे अधिक है।',ageHint:'यह पुष्टि केवल कार्य सेटअप के लिए है। आप अतिथि के रूप में जारी रख सकते हैं।',continue:'आगे बढ़ें',skip:'छोड़कर वापस जाएँ',role:'काम का प्रकार',vehicle:'वाहन',locality:'इलाका या कार्य क्षेत्र',roleNames:['यात्री ऑटो','कैब','डिलीवरी','माल ढुलाई','अन्य'],vehicleNames:['कोई नहीं','साइकिल','दो-पहिया','यात्री ऑटो','मालवाहक तीन-पहिया','कार','अन्य'],registration:'पंजीकरण (स्वयं बताया)',registrationNames:['सूची में नहीं','स्वीकृत','पुष्टि बाकी'],online:'अभी ऑनलाइन (स्वयं बताया)',onlineNames:['नहीं बताया','ऑनलाइन','ऑफ़लाइन'],other:'अन्य',permission:'ऐप की अनुमति: सत्यापित नहीं',unreadable:'ऑफ़र पढ़ना: उपलब्ध नहीं',notConnected:'कोई खाता जुड़ा नहीं है। ये विकल्प किसी अन्य ऐप को जोड़ते या पढ़ते नहीं हैं।',save:'यह काम सहेजें',saveNone:'अभी कोई ऐप नहीं',saved:'आपके विकल्प इस डिवाइस पर सहेजे गए।',savedRoles:'सहेजे गए काम',empty:'अभी कोई नहीं',guide:'कोई स्वीकृत ऐप नहीं?',guideText:'आधिकारिक पंजीकरण की शर्तें देखें। आप बिना ऐप जोड़कर भी ऑफ़र स्वयं दर्ज कर सकते हैं।',discover:'काम की जानकारी देखें',manual:'ऑफ़र स्वयं दर्ज करें',missing:'सहेजने से पहले इलाका दर्ज करें।',changeRole:'काम का प्रकार बदलने से पहले विकल्प सहेजें।',selfCheck:'आगे बढ़ने के लिए 18 वर्ष या अधिक होने की पुष्टि करें।'};
+PILOT_COPY.te={...PILOT_COPY.en,title:'నా పని యాప్‌లు',intro:'అతిథిగా సెటప్ చేయండి. పని యాప్‌లను సేవ్ చేయండి. ఖాతా అనుసంధానం లేదా అనుమతి అవసరం లేదు.',language:'సెటప్ భాష',setup:'పని యాప్‌లను ఎంచుకోండి',age:'నా వయస్సు 18 సంవత్సరాలు లేదా అంతకంటే ఎక్కువ.',ageHint:'ఈ నిర్ధారణ పని సెటప్ కోసం మాత్రమే. అతిథిగా కొనసాగవచ్చు.',continue:'కొనసాగించండి',skip:'దాటవేసి వెనక్కి వెళ్లండి',role:'పని రకం',vehicle:'వాహనం',locality:'ప్రాంతం లేదా పని ప్రదేశం',roleNames:['ప్రయాణికుల ఆటో','క్యాబ్','డెలివరీ','సరుకు రవాణా','ఇతర'],vehicleNames:['ఏదీ లేదు','సైకిల్','ద్విచక్ర వాహనం','ప్రయాణికుల ఆటో','సరుకు మూడు చక్రాల వాహనం','కారు','ఇతర'],registration:'నమోదు (స్వయంగా తెలిపినది)',registrationNames:['జాబితాలో లేదు','ఆమోదించబడింది','నిర్ధారణ పెండింగ్'],online:'ప్రస్తుతం ఆన్‌లైన్ (స్వయంగా తెలిపినది)',onlineNames:['పేర్కొనలేదు','ఆన్‌లైన్','ఆఫ్‌లైన్'],other:'ఇతర',permission:'యాప్ అనుమతి: నిర్ధారించలేదు',unreadable:'ఆఫర్‌లను చదవడం: అందుబాటులో లేదు',notConnected:'ఏ ఖాతా అనుసంధానించలేదు. ఈ ఎంపికలు ఇతర యాప్‌ను అనుసంధానించవు లేదా చదవవు.',save:'ఈ పనిని సేవ్ చేయండి',saveNone:'ప్రస్తుతం యాప్ లేదు',saved:'ఎంపికలు ఈ పరికరంలో సేవ్ అయ్యాయి.',savedRoles:'సేవ్ చేసిన పనులు',empty:'ఇంకా ఏదీ లేదు',guide:'ఆమోదించిన యాప్ లేదా?',guideText:'అధికారిక నమోదు అవసరాలను చూడండి. యాప్ అనుసంధానం లేకుండా ఆఫర్ నమోదు చేసి పోల్చవచ్చు.',discover:'పని మార్గదర్శిని చూడండి',manual:'ఆఫర్ స్వయంగా నమోదు చేయండి',missing:'సేవ్ చేయడానికి ముందు పని ప్రాంతం నమోదు చేయండి.',changeRole:'పని రకం మార్చే ముందు ఎంపికలను సేవ్ చేయండి.',selfCheck:'కొనసాగడానికి 18 సంవత్సరాలు లేదా ఎక్కువ వయస్సు ఉందని నిర్ధారించండి.'};
+const NAV_COPY={kn:['ಮುಖಪುಟ','ಹುಡುಕಿ','ಹೋಲಿಸಿ','ಗಳಿಕೆ','ಏಜೆಂಟ್','ವಿವರ'],hi:['होम','खोजें','तुलना','कमाई','एजेंट','प्रोफ़ाइल'],te:['హోమ్','వెతకండి','పోల్చండి','ఆదాయం','ఏజెంట్','ప్రొఫైల్']};
+let onboardingDraft=null,adultDraft=false;
 const asChoice=(v,allowed,fallback=allowed[0])=>allowed.includes(v)?v:fallback;
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o??{},k);
 const safeLocality=s=>typeof s==='string'?s.trim().slice(0,80):'';
 function cleanOnboarding(raw){
   const adult=raw?.adult===true;
-  const clean={adult,language:raw?.language==='kn'?'kn':'en',activeRole:asChoice(raw?.activeRole,ROLES),byRole:{}};
+  const clean={adult,language:asChoice(raw?.language,['en','kn','hi','te']),activeRole:asChoice(raw?.activeRole,ROLES),byRole:{}};
   if(!adult)return clean;
   for(const role of ROLES){
     if(!own(raw?.byRole,role))continue;
@@ -89,13 +93,13 @@ const platformCapability=()=>({readable:false,permitted:false,connected:false});
 const pilotCopy=()=>PILOT_COPY[state.onboarding.language];
 const htmlOptions=(ids,labels,current)=>ids.map((x,i)=>'<option value="'+x+'"'+(current===x?' selected':'')+'>'+labels[i]+'</option>').join('');
 const setupAction=()=>action('onboarding',pilotCopy().setup,true);
-const pilotLanguage=()=>'<div class="field pilot-language"><label for="pilotLanguage">'+pilotCopy().language+'</label><select id="pilotLanguage">'+htmlOptions(['en','kn'],['English','ಕನ್ನಡ'],state.onboarding.language)+'</select></div>';
+const pilotLanguage=()=>'<div class="field pilot-language"><label for="pilotLanguage">'+pilotCopy().language+'</label><select id="pilotLanguage">'+htmlOptions(['en','kn','hi','te'],['English','ಕನ್ನಡ','हिन्दी','తెలుగు'],state.onboarding.language)+'</select></div>';
 function onboarding(){
   const o=state.onboarding,c=pilotCopy(),lang=o.language,role=o.activeRole;
-  const config=o.byRole[role];
-  const intro='<section lang="'+lang+'"><h1>'+c.title+'</h1><p class="sub">'+c.intro+'</p>'+pilotLanguage();
+  const config=onboardingDraft?.role===role?onboardingDraft.config:o.byRole[role];
+  const intro='<section lang="'+lang+'"><h1>'+c.title+'</h1><p class="sub">'+c.intro+'</p>'+pilotLanguage()+(['hi','te','kn'].includes(lang)?'<p class="field-help">'+(lang==='hi'?'प्रारूप अनुवाद — मानव समीक्षा बाकी':lang==='te'?'ముసాయిదా అనువాదం — మానవ సమీక్ష పెండింగ్':'ಕರಡು ಅನುವಾದ — ಮಾನವ ಪರಿಶೀಲನೆ ಬಾಕಿ')+' · English fallbacks may appear.</p>':'');
   const guest=action('today',c.skip,true);
-  if(!o.adult)return intro+'<div class="card"><form id="pilotAgeForm"><label class="switch"><input id="pilotAdult" name="adult" value="yes" type="checkbox" required><span>'+c.age+'</span></label><p class="field-help">'+c.ageHint+'</p><div class="button-row"><button class="action" type="submit">'+c.continue+'</button>'+guest+'</div></form></div></section>';
+  if(!o.adult)return intro+'<div class="card"><form id="pilotAgeForm"><label class="switch"><input id="pilotAdult" name="adult" value="yes" type="checkbox" required '+(adultDraft?'checked':'')+'><span>'+c.age+'</span></label><p class="field-help">'+c.ageHint+'</p><div class="button-row"><button class="action" type="submit">'+c.continue+'</button>'+guest+'</div></form></div></section>';
   const guide='<div class="card pilot-guide" id="pilotGuide"><h2>'+c.guide+'</h2><p>'+c.guideText+'</p><div class="button-row">'+action('discover',c.discover,true)+action('compare',c.manual,true)+action('readiness','Unlock more work',true)+'</div></div>';
   const savedRoles=ROLES.filter(r=>own(o.byRole,r)).map(r=>c.roleNames[ROLES.indexOf(r)]).join(' · ');
   const rows=Object.entries(PLATFORM_IDS).map(([id,name])=>{
@@ -113,7 +117,7 @@ function savePilotRole(d,none=false){
     const registration=asChoice(d[id+'_registration'],REGISTRATION);
     if(!none&&registration!=='none')platforms[id]={registration,online:asChoice(d[id+'_online'],ONLINE)};
   }
-  o.byRole[o.activeRole]={vehicle:asChoice(d.vehicle,VEHICLES),locality,platforms};
+  o.byRole[o.activeRole]={vehicle:asChoice(d.vehicle,VEHICLES),locality,platforms};onboardingDraft=null;
   return true;
 }
 
@@ -160,9 +164,9 @@ const catalog=[
 {id:'service',type:'Local services',name:'Home and technical services',desc:'Explore service work for qualified AC technicians, electricians, plumbers and cleaners.',url:'https://www.urbancompany.com/',label:'Urban Company website',asset:'Any'},
 {id:'training',type:'Training',name:'Skill India Digital',desc:'Explore recognized training and skill-development pathways. Confirm course fees, eligibility and credentials.',url:'https://www.skillindiadigital.gov.in/',label:'Official training portal',asset:'Any'}
 ];
-function nav(){const n=navs.map(([k,t])=>'<button data-nav="'+k+'" class="'+(page===k?'active':'')+'" aria-current="'+(page===k?'page':'false')+'">'+svg(k)+'<span>'+t+'</span></button>').join('');document.getElementById('nav').innerHTML=n;document.getElementById('mobileNav').innerHTML=n}
+function nav(){const n=navs.map(([k,t],i)=>'<button data-nav="'+k+'" class="'+(page===k?'active':'')+'" aria-current="'+(page===k?'page':'false')+'">'+svg(k)+'<span>'+(NAV_COPY[state.onboarding.language]?.[i]??t)+'</span></button>').join('');document.getElementById('nav').innerHTML=n;document.getElementById('mobileNav').innerHTML=n}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>t.classList.add('hide'),3100)}
-function go(p){if(p!=='compare')forgetPlan();page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent()}
+function go(p){if(p!=='compare')forgetPlan();if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent()}
 function head(t,sub){return '<div class="top"><div><h1>'+t+'</h1><p class="sub">'+sub+'</p></div><div class="header-right"><span class="tag">Local prototype</span><button aria-label="Edit profile" class="profile-chip" data-nav="profile">'+esc(state.profile.name.trim()[0]?.toUpperCase()||'U')+'</button></div></div>'}
 const action=(page,label,secondary=false)=>'<button class="'+(secondary?'secondary':'action')+'" data-nav="'+page+'">'+label+'</button>';
 const {net,score}=IncomeCore;
@@ -517,7 +521,8 @@ function updateOfferResults(){
 }
 function readiness(){
   const savedCab=state.onboarding.byRole.cab?.platforms?.uber;
-  const w=IncomeCore.normalizeReadiness(state.readiness??{city:state.profile.city,asset:state.shift?.asset??null,registrations:savedCab?{"uber-cab":savedCab.registration}:{}});
+  const wp=state.workProfile;
+  const w=IncomeCore.normalizeReadiness(state.readiness??{city:wp?.area||state.profile.city,asset:wp?.vehicles?.length===1?wp.vehicles[0]:state.shift?.asset??null,registrations:savedCab?{"uber-cab":savedCab.registration}:{}});
   const opts=(id,label,choices,labels,value)=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label><select id="'+id+'" name="'+id+'">'+htmlOptions(choices,labels,value??'')+'</select></div>';
   const select=(id,label,value)=>opts(id,label,['','yes','no'],['Not specified','Yes','No'],value===true?'yes':value===false?'no':'');
   const docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit'];
@@ -577,12 +582,47 @@ function earn(){
     (state.ledger.length?[...state.ledger].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="item row"><div><div class="row-title">'+esc(x.source)+'</div><p class="sub">'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(x.method??'Unknown')+' · Self-reported</p></div><div style="text-align:right"><strong>'+fmt(x.amount*100)+'</strong><br>'+
     (x.kind!=='Payout'?'<button class="link-btn" data-edit-entry="'+esc(x.id)+'">Correct</button>':'')+'<button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>';
 }
-function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
+const WORK_COPY={
+ en:['Work profile','Language','Skills','Skill name','Skill level','Years of practice','Add skill','Remove','Vehicles','No vehicle','Tools','No tools','Have tools','Overall experience (years)','Available from','Available until','Travel radius (km)','Work area','Preferred work','Urgency','Optional monthly goal (₹)','Already registered on a work platform?','Save profile','Skip','Clear work profile','Not specified','Learning','Working','Expert','Today','This week','Exploring','Yes','No','Self-reported, not verified','Draft translation — awaiting human review'],
+ kn:['ಕೆಲಸದ ವಿವರ','ಭಾಷೆ','ಕೌಶಲ್ಯಗಳು','ಕೌಶಲ್ಯದ ಹೆಸರು','ಕೌಶಲ್ಯದ ಮಟ್ಟ','ಅಭ್ಯಾಸದ ವರ್ಷಗಳು','ಕೌಶಲ್ಯ ಸೇರಿಸಿ','ತೆಗೆದುಹಾಕಿ','ವಾಹನಗಳು','ವಾಹನ ಇಲ್ಲ','ಉಪಕರಣಗಳು','ಉಪಕರಣ ಇಲ್ಲ','ಉಪಕರಣಗಳಿವೆ','ಒಟ್ಟು ಅನುಭವ (ವರ್ಷಗಳು)','ಲಭ್ಯ ಸಮಯದಿಂದ','ಲಭ್ಯ ಸಮಯದವರೆಗೆ','ಪ್ರಯಾಣ ವ್ಯಾಪ್ತಿ (ಕಿ.ಮೀ.)','ಕೆಲಸದ ಪ್ರದೇಶ','ಆದ್ಯತೆಯ ಕೆಲಸ','ತುರ್ತು','ಮಾಸಿಕ ಗುರಿ (₹, ಐಚ್ಛಿಕ)','ಕೆಲಸದ ವೇದಿಕೆಯಲ್ಲಿ ನೋಂದಾಯಿಸಿದ್ದೀರಾ?','ವಿವರ ಉಳಿಸಿ','ಬಿಟ್ಟುಬಿಡಿ','ಕೆಲಸದ ವಿವರ ಅಳಿಸಿ','ನಿರ್ದಿಷ್ಟಪಡಿಸಿಲ್ಲ','ಕಲಿಯುತ್ತಿರುವೆ','ಕೆಲಸ ಮಾಡುತ್ತಿರುವೆ','ಪರಿಣತ','ಇಂದು','ಈ ವಾರ','ಆಲೋಚಿಸುತ್ತಿರುವೆ','ಹೌದು','ಇಲ್ಲ','ಸ್ವಯಂ ತಿಳಿಸಿದ ಮಾಹಿತಿ, ಪರಿಶೀಲಿಸಿಲ್ಲ','ಕರಡು ಅನುವಾದ — ಮಾನವ ಪರಿಶೀಲನೆ ಬಾಕಿ'],
+ hi:['कार्य प्रोफ़ाइल','भाषा','कौशल','कौशल का नाम','कौशल स्तर','अभ्यास के वर्ष','कौशल जोड़ें','हटाएँ','वाहन','वाहन नहीं है','उपकरण','उपकरण नहीं हैं','उपकरण हैं','कुल अनुभव (वर्ष)','उपलब्ध समय से','उपलब्ध समय तक','यात्रा दूरी (किमी)','कार्य क्षेत्र','पसंदीदा काम','तात्कालिकता','मासिक लक्ष्य (₹, वैकल्पिक)','क्या किसी कार्य ऐप पर पंजीकृत हैं?','प्रोफ़ाइल सहेजें','छोड़ें','कार्य प्रोफ़ाइल मिटाएँ','नहीं बताया','सीख रहे हैं','कार्यरत','विशेषज्ञ','आज','इस सप्ताह','तलाश कर रहे हैं','हाँ','नहीं','स्वयं दी गई जानकारी, सत्यापित नहीं','प्रारूप अनुवाद — मानव समीक्षा बाकी'],
+ te:['పని ప్రొఫైల్','భాష','నైపుణ్యాలు','నైపుణ్యం పేరు','నైపుణ్యం స్థాయి','అభ్యాస సంవత్సరాలు','నైపుణ్యం జోడించండి','తీసివేయండి','వాహనాలు','వాహనం లేదు','పరికరాలు','పరికరాలు లేవు','పరికరాలు ఉన్నాయి','మొత్తం అనుభవం (సంవత్సరాలు)','అందుబాటులో మొదలు','అందుబాటులో ముగింపు','ప్రయాణ పరిధి (కి.మీ.)','పని ప్రాంతం','ఇష్టమైన పని','అత్యవసరం','నెలవారీ లక్ష్యం (₹, ఐచ్ఛికం)','పని యాప్‌లో ఇప్పటికే నమోదు చేశారా?','ప్రొఫైల్ సేవ్ చేయండి','దాటవేయండి','పని ప్రొఫైల్ తొలగించండి','పేర్కొనలేదు','నేర్చుకుంటున్నాను','పని చేస్తున్నాను','నిపుణుడు','ఈ రోజు','ఈ వారం','వెతుకుతున్నాను','అవును','లేదు','స్వయంగా తెలిపిన సమాచారం, నిర్ధారించలేదు','ముసాయిదా అనువాదం — మానవ సమీక్ష పెండింగ్']
+};
+let workDraft=null;
+function readWorkDraft(form){
+  const d=new FormData(form),get=k=>d.get(k)??'',skills=[];
+  for(let i=0;i<8;i++)if(d.has('skillName'+i))skills.push({name:get('skillName'+i),level:get('skillLevel'+i),years:get('skillYears'+i)});
+  return {lang:get('workLang'),skills,vehicles:d.getAll('workVehicle'),toolsStatus:get('toolsStatus'),tools:get('workTools'),
+    experience:get('workExperience'),from:get('workFrom'),until:get('workUntil'),radius:get('workRadius'),area:get('workArea'),
+    preferred:d.getAll('preferred'),urgency:get('urgency'),goal:get('workGoal'),registered:get('workRegistered')};
+}
+function workProfile(){
+  const w=workDraft??state.workProfile??IncomeCore.normalizeWorkProfile({area:state.profile.city}),c=WORK_COPY[w.lang]??WORK_COPY.en;
+  const input=(id,label,type,value,extra='')=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" name="'+id+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>';
+  const select=(id,label,ids,labels,value)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'" name="'+id+'">'+htmlOptions(ids,labels,value??'')+'</select></div>';
+  const check=(name,value,label,chosen)=>'<label class="switch"><input type="checkbox" name="'+name+'" value="'+esc(value)+'" '+(chosen.includes(value)?'checked':'')+'> '+esc(label)+'</label>';
+  return '<section lang="'+esc(w.lang)+'"><h1>'+c[0]+'</h1>'+(w.lang!=='en'?'<p class="note">'+c[35]+' · Some job and vehicle labels fall back to English.</p>':'')+
+    '<form id="workProfileForm" class="card">'+select('workLang',c[1],['en','kn','hi','te'],['English','ಕನ್ನಡ','हिन्दी','తెలుగు'],w.lang)+
+    '<h2>'+c[2]+'</h2><p class="field-help">'+c[34]+'</p>'+
+    w.skills.map((skill,i)=>'<fieldset class="pilot-platform"><legend>'+c[2]+' '+(i+1)+'</legend>'+input('skillName'+i,c[3],'text',skill.name,'maxlength="70"')+
+      select('skillLevel'+i,c[4],['','learning','working','expert'],[c[25],c[26],c[27],c[28]],skill.level)+input('skillYears'+i,c[5],'number',skill.years,'min="0" max="80" step="0.5"')+
+      '<button type="button" class="link-btn" data-remove-skill="'+i+'">'+c[7]+'</button></fieldset>').join('')+
+    (w.skills.length<8?'<button type="button" id="addSkill" class="secondary">'+c[6]+'</button>':'')+
+    '<h2>'+c[8]+'</h2><fieldset class="pilot-platform">'+IncomeCore.WORK_VEHICLES.map(v=>check('workVehicle',v,v==='None'?c[9]:v,w.vehicles)).join('')+'</fieldset>'+
+    '<div class="formgrid">'+select('toolsStatus',c[10],['','none','have'],[c[25],c[11],c[12]],w.toolsStatus)+input('workTools',c[10],'text',w.tools,'maxlength="160"')+
+    input('workExperience',c[13],'number',w.experience,'min="0" max="80" step="0.5"')+input('workFrom',c[14],'time',w.from)+input('workUntil',c[15],'time',w.until)+
+    input('workRadius',c[16],'number',w.radius,'min="0" max="200"')+input('workArea',c[17],'text',w.area,'maxlength="80"')+
+    select('urgency',c[19],['','today','week','explore'],[c[25],c[29],c[30],c[31]],w.urgency)+input('workGoal',c[20],'number',w.goal,'min="1" max="10000000"')+
+    select('workRegistered',c[21],['','yes','no'],[c[25],c[32],c[33]],w.registered)+'</div>'+
+    '<h3>'+c[18]+'</h3>'+IncomeCore.JOBS.slice(1).map((v,i)=>check('preferred',v,shiftJobLabels[i+1],w.preferred)).join('')+
+    '<div class="button-row"><button type="submit" class="action">'+c[22]+'</button><button type="button" class="secondary" data-nav="profile">'+c[23]+'</button><button type="button" class="link-btn" id="forgetWorkProfile">'+c[24]+'</button></div></form></section>';
+}
+function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="button-row">'+action('workProfile','Add work skills and availability')+'</div>'+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
 function clearNativeWidget(force=false){if(!force&&!widgetPublished)return;widgetPublished=false;try{nativeAgent()?.clearWidgetEstimate?.().catch(()=>{})}catch{}}
 function nativeAgent(){return !!window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'&&window.Capacitor?.Plugins?.IncomeAgent}
 function agent(){const native=!!nativeAgent();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count and fixed fictional decision. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(agentStatus?.enabled?'checked':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="backgroundTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Test background fixture</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+(agentStatus?.fixture?.version===1?'<br><strong>Fictional decision: </strong>'+esc(agentStatus.fixture.caseId)+' · '+money(agentStatus.fixture.ratePaisePerHour/100)+'/hour · '+(agentStatus.fixture.backgroundPost?'Background test post':'Foreground test post')+' (not live)':'')+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
 async function refreshAgent(){const a=nativeAgent();if(!a)return;try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError=String(e.message||e)}if(page==='agent')render()}
-const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness};
+const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,workProfile};
 function render(){
   nav();
   const warning=recoveries.length?'<div class="note warning" role="status">Some older data needed repair. Valid records are still available. <button class="link-btn" id="downloadRecovery">Download original local data</button></div>':'';
@@ -599,6 +639,13 @@ if(b.id==='publishWidget'){
   if(!value){clearNativeWidget();toast('No recent eligible estimate.');return}
   try{widgetPublished=true;await nativeAgent()?.publishWidgetEstimate?.(value);if(!widgetPublished){clearNativeWidget(true);return;}toast('Shared for stationary review, not live.');}catch{clearNativeWidget(true);toast('Widget update unavailable.');}return;
 }
+if(b.id==='addSkill'||d.removeSkill!==undefined){
+  const f=document.getElementById('workProfileForm');if(!f)return;
+  workDraft=readWorkDraft(f);if(b.id==='addSkill'&&workDraft.skills.length<8)workDraft.skills.push({name:'',level:'',years:''});
+  else if(d.removeSkill!==undefined)workDraft.skills.splice(Number(d.removeSkill),1);
+  render();return;
+}
+if(b.id==='forgetWorkProfile'){delete state.workProfile;workDraft=null;save();render();return}
 if(b.id==='forgetReadiness'){delete state.readiness;save();render();return}
 if(d.recordActive){
   if(state.activeCommitment||state.commitmentInvalid||shiftState().mode!=='available')return;
@@ -638,7 +685,7 @@ if(b.id==='exportLocal')downloadLocal('income-os-local-data.json','application/j
 if(b.id==='downloadRecovery'&&recoveries.length)downloadLocal('income-os-original-data.json','application/json',JSON.stringify({originalSnapshots:recoveries},null,2));
 if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved opportunities, offers, ledger and recovery data? Downloads you already saved will not be erased.')){
   try{localStorage.removeItem(key);localStorage.removeItem(recoveryKey)}catch{toast('Could not erase all local data on this device.');return}
-  state=structuredClone(DEFAULT);recapDate=null;editEntryId=null;draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
+  state=structuredClone(DEFAULT);onboardingDraft=null;adultDraft=false;workDraft=null;recapDate=null;editEntryId=null;draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
   try{await nativeAgent()?.clearWidgetEstimate?.();await nativeAgent()?.discardSharedText?.();await nativeAgent()?.setEnabled({enabled:false})}catch{go('today');toast('Local records erased. Turn off Android notification access in Settings.');return}
   go('today');toast('Local data cleared');
 }
@@ -647,11 +694,17 @@ const a=nativeAgent();if(a){try{if(b.id==='openSettings')await a.openSettings();
 document.addEventListener('input',e=>{
   if(e.target.form?.id==='pairForm'&&plan){plan=null;updateOfferResults()}
 });
-document.addEventListener('change',async e=>{if(e.target.id==='recapDate'){recapDate=e.target.value||day();editEntryId=null;render();return;}if(e.target.id==='waitOptIn'){
+document.addEventListener('change',async e=>{if(e.target.id==='workLang'){workDraft=readWorkDraft(e.target.form);render();document.getElementById('workLang').focus();return;}if(e.target.id==='recapDate'){recapDate=e.target.value||day();editEntryId=null;render();return;}if(e.target.id==='waitOptIn'){
   if(e.target.checked)state.waitHistory={enabled:true,version:1,rows:[]};else delete state.waitHistory;
   save();document.getElementById('waitSettings').outerHTML=waitPanel();document.getElementById('waitSettings').open=true;
   updateOfferResults();return;
-}if(e.target.id==='pilotLanguage'){state.onboarding.language=e.target.value==='kn'?'kn':'en';save();render();document.getElementById('pilotLanguage').focus();return}if(e.target.id==='pilotRole'){state.onboarding.activeRole=asChoice(e.target.value,ROLES);save();render();document.getElementById('pilotRole').focus();return}if(e.target.id==='agentConsent'){
+}if(e.target.id==='pilotLanguage'){
+  const f=document.getElementById('pilotPlatformsForm');
+  if(f){const d=Object.fromEntries(new FormData(f)),platforms={};for(const id of Object.keys(PLATFORM_IDS))platforms[id]={registration:d[id+'_registration'],online:d[id+'_online']};
+    onboardingDraft={role:state.onboarding.activeRole,config:{vehicle:d.vehicle,locality:d.locality,platforms}};
+  }else adultDraft=!!document.getElementById('pilotAdult')?.checked;
+  state.onboarding.language=asChoice(e.target.value,['en','kn','hi','te']);save();render();document.getElementById('pilotLanguage').focus();return
+}if(e.target.id==='pilotRole'){onboardingDraft=null;state.onboarding.activeRole=asChoice(e.target.value,ROLES);save();render();document.getElementById('pilotRole').focus();return}if(e.target.id==='agentConsent'){
   const a=nativeAgent();
   if(a){
     try{
@@ -689,6 +742,12 @@ if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
   if(c)state.offers=state.offers.filter(o=>o.id!==c.offerId);
   state.lastDrop=drop;delete state.activeCommitment;delete state.commitmentInvalid;state.shift={...shiftState(),mode:'available',area:drop.area};
   forgetPlan();save();render();toast('Local lock cleared. Review fresh offers from here.');return;
+}
+if(form.id==='workProfileForm'){
+  e.preventDefault();const draft=readWorkDraft(form);
+  if(draft.vehicles.includes('None')&&draft.vehicles.length>1){toast('Choose no vehicle or actual vehicle types, not both.');return}
+  if((draft.from&&!draft.until)||(!draft.from&&draft.until)||draft.from&&draft.from===draft.until){toast('Choose both different availability times or leave blank.');return}
+  state.workProfile=IncomeCore.normalizeWorkProfile(draft);state.onboarding.language=state.workProfile.lang;workDraft=null;save();render();toast('Work profile saved on this device.');return;
 }
 if(form.id==='readinessForm'){
   e.preventDefault();const d=Object.fromEntries(new FormData(form)),docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit'];

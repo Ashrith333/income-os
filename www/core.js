@@ -134,6 +134,21 @@
       skills:Array.isArray(r.skills)?r.skills.filter(x=>x==='AC service training').slice(0,1):null,
       hours:number(r.hours,0,16),budget:number(r.budget,0,1000000),city:str(r.city,80)??''};
   }
+  const WORK_LANGS=['en','kn','hi','te'];
+  const WORK_VEHICLES=['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car'];
+  const WORK_LEVELS=['learning','working','expert'];
+  const clockText=v=>typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)?v:'';
+  function normalizeWorkProfile(raw){
+    const r=object(raw)?raw:{},vehicles=Array.isArray(r.vehicles)?[...new Set(r.vehicles.filter(v=>WORK_VEHICLES.includes(v)))]:[];
+    const skills=Array.isArray(r.skills)?r.skills.filter(object).map(v=>({name:required(v.name,70),level:WORK_LEVELS.includes(v.level)?v.level:null,years:number(v.years,0,80),evidence:'self-declared'})).filter(v=>v.name).slice(0,8):[];
+    return {lang:WORK_LANGS.includes(r.lang)?r.lang:'en',skills,vehicles:vehicles.includes('None')?['None']:vehicles,
+      toolsStatus:['none','have'].includes(r.toolsStatus)?r.toolsStatus:null,
+      tools:r.toolsStatus==='have'?str(r.tools,160)??'':'',
+      experience:number(r.experience,0,80),from:clockText(r.from),until:clockText(r.until),radius:number(r.radius,0,200),
+      area:str(r.area,80)??'',preferred:Array.isArray(r.preferred)?[...new Set(r.preferred.filter(v=>JOBS.slice(1).includes(v)))]:[],
+      urgency:['today','week','explore'].includes(r.urgency)?r.urgency:null,goal:number(r.goal,1,10000000,true),
+      registered:['yes','no'].includes(r.registered)?r.registered:null};
+  }
   const normalizeProfile = raw => {
     const p=object(raw)?raw:{};
     return {
@@ -242,6 +257,7 @@
           .map(({area,job,vehicle,when,minutes})=>({area,job,vehicle,when,minutes}))}}:{}),
       profile:normalizeProfile(x.profile),
       ...(Object.hasOwn(x,'readiness')?{readiness:normalizeReadiness(x.readiness)}:{}),
+      ...(Object.hasOwn(x,'workProfile')?{workProfile:normalizeWorkProfile(x.workProfile)}:{}),
       ledger:list(x.ledger,entry,'transaction'),
       ...(Object.hasOwn(x,'recaps')?{recaps:cleanRecaps(x.recaps)}:{}),
       offers:list(x.offers,offer,'offer'),
@@ -255,5 +271,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });
