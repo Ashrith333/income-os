@@ -156,15 +156,33 @@
     for(const k of known)if(['yes','no'].includes(r.answers?.[k]))answers[k]=r.answers[k];
     return {city:str(r.city,80)??'Bengaluru',vehicle:str(r.vehicle,80)??'',provider:str(r.provider,80)??'',role:str(r.role,80)??'',answers};
   }
+  const REMINDER_KINDS=['search','checkin','pathway','document','callback','application'];
+  const validReminderDateTime=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)&&Number.isFinite(Date.parse(v+':00+05:30'))&&new Date(Date.parse(v+':00+05:30')+19800000).toISOString().slice(0,16)===v;
+  const validReminderClock=v=>typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
+  const reminderKey=(kind,target)=>kind+':'+target.trim().toLowerCase().replace(/\s+/g,' ');
+  const validReminderTime=n=>Number.isSafeInteger(n)&&n>0&&n<8640000000000000;
+  function normalizeReminders(raw){
+    const r=raw&&typeof raw==='object'?raw:{},map=new Map();
+    for(const x of Array.isArray(r.rows)?r.rows.slice(0,100):[]){
+      if(!x||!REMINDER_KINDS.includes(x.kind)||typeof x.target!=='string'||!x.target.trim()||x.target.length>80||!validReminderDateTime(x.at)||!validReminderTime(x.updatedAt)||typeof x.completed!=='boolean')continue;
+      const key=reminderKey(x.kind,x.target);
+      const old=map.get(key);
+      if(old&&(old.updatedAt>x.updatedAt||old.updatedAt===x.updatedAt&&(old.completed||!x.completed)))continue;
+      map.set(key,{key,kind:x.kind,target:x.target.trim(),at:x.at,updatedAt:x.updatedAt,completed:x.completed});
+    }
+    // First normalize then keep the most recent row per logical key, not a retry.
+    return {quietFrom:validReminderClock(r.quietFrom)?r.quietFrom:'22:00',quietUntil:validReminderClock(r.quietUntil)?r.quietUntil:'08:00',rows:[...map.values()],
+      reviewedDate:typeof r.reviewedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.reviewedDate)?r.reviewedDate:'',reviewedKeys:Array.isArray(r.reviewedKeys)?[...new Set(r.reviewedKeys.filter(k=>typeof k==='string'&&k.length<=100))].slice(0,3):[]};
+  }
   function normalizeDiscovery(raw){
     const r=object(raw)?raw:{},ids=x=>Array.isArray(x)?[...new Set(x.filter(v=>typeof v==='string'&&/^[a-z0-9-]{1,48}$/.test(v)))].slice(0,100):[];
-    return {saved:ids(r.saved),registered:ids(r.registered)};
+    return {saved:ids(r.saved),registered:ids(r.registered),...(object(r.pathways)?{pathways:Object.fromEntries(Object.entries(r.pathways).filter(([k,v])=>/^[a-z0-9-]{1,48}$/.test(k)&&['check','missing','qualified','stale','outside','unavailable','unknown'].includes(v)).slice(0,100))}:{})};
   }
   function normalizeActivation(raw){
     const out={},statuses=['started','submitted','pending','rejected','corrected','approved','first_paid_job'],reasons=['licence','registration','insurance','permit','identity','vehicle','training','intake','fee','unknown'];
     for(const [id,r] of Object.entries(object(raw)?raw:{}).slice(0,100)){
       if(!/^[a-z0-9-]{1,48}$/.test(id)||!object(r)||!statuses.includes(r.status)||!Number.isSafeInteger(r.updatedAt)||r.updatedAt<=0||r.updatedAt>=8640000000000000)continue;
-      out[id]={status:r.status,reason:reasons.includes(r.reason)?r.reason:null,updatedAt:r.updatedAt,remindOn:date(r.remindOn)?r.remindOn:'',source:'self-reported'};
+      out[id]={status:r.status,reason:reasons.includes(r.reason)?r.reason:null,updatedAt:r.updatedAt,remindOn:date(r.remindOn)?r.remindOn:'',...(Number.isInteger(r.evidenceIndex)&&r.evidenceIndex>=0&&r.evidenceIndex<32?{evidenceIndex:r.evidenceIndex}:{}),source:'self-reported'};
     }
     return out;
   }
@@ -278,6 +296,7 @@
       ...(Object.hasOwn(x,'readiness')?{readiness:normalizeReadiness(x.readiness)}:{}),
       ...(Object.hasOwn(x,'workProfile')?{workProfile:normalizeWorkProfile(x.workProfile)}:{}),
       ...(Object.hasOwn(x,'directoryProfile')?{directoryProfile:normalizeDirectory(x.directoryProfile)}:{}),
+      ...(Object.hasOwn(x,'reminders')?{reminders:normalizeReminders(x.reminders)}:{}),
       ...(Object.hasOwn(x,'discovery')?{discovery:normalizeDiscovery(x.discovery)}:{}),
       ...(Object.hasOwn(x,'activationRecords')?{activationRecords:normalizeActivation(x.activationRecords)}:{}),
       ledger:list(x.ledger,entry,'transaction'),
@@ -293,5 +312,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });

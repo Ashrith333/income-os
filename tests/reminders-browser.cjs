@@ -1,0 +1,32 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const p=await b.newPage({viewport:{width:360,height:800}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.clock.install({time:Date.parse('2026-12-22T12:00:00+05:30')});await p.goto(process.env.TEST_URL);
+ const open=async()=>{await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=reminders]');};
+ await open();await p.selectOption('#reminderKind','document');await p.fill('#reminderTarget','Licence expiry');await p.fill('#reminderAt','2026-12-22T11:30');await p.click('#reminderCreate .action');
+ assert.equal(await p.locator('[data-reminder-review]').count(),1);
+ await p.click('[data-reminder-review]');assert.equal(await p.locator('[data-reminder-review]').count(),0);
+ await p.reload();await open();assert.equal(await p.locator('[data-reminder-review]').count(),0);
+ await p.clock.setSystemTime(Date.parse('2026-12-23T07:30:00+05:30'));await open();assert.match(await p.locator('#content').innerText(),/Quiet hours/);
+ await p.clock.setSystemTime(Date.parse('2026-12-23T12:00:00+05:30'));await open();assert.equal(await p.locator('[data-reminder-review]').count(),1);
+ await p.locator('[data-reminder-done]').first().click();assert.equal(await p.locator('[data-reminder-review]').count(),0);
+ assert.match(await p.locator('#content').innerText(),/Completed/);
+ // A prerequisite change for a saved route creates a generic review reminder, not a verified job.
+ await p.click('#mobileNav [data-nav=profile]');await p.click('[data-nav=workProfile]');await p.check('[name=workVehicle][value=None]');await p.click('#workProfileForm .action');
+ await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=matches]');await p.click('[data-match-save=namma-auto]');await p.click('[data-match-remind=namma-auto]');
+ await p.click('[data-nav=workProfile]');await p.uncheck('[name=workVehicle][value=None]');await p.check('[name=workVehicle][value="Passenger auto"]');await p.click('#workProfileForm .action');
+ await open();assert.match(await p.locator('#content').innerText(),/Review preparation: namma-auto/);assert.match(await p.locator('#content').innerText(),/Review saved route: namma-auto/);
+ await p.click('#mobileNav [data-nav=compare]');await p.getByRole('button',{name:'Edit shift'}).click();await p.locator('#shift-mode').selectOption('driving');await p.getByRole('button',{name:'Save shift'}).click();await open();assert.match(await p.locator('#content').innerText(),/Paused during work/);assert.equal(await p.locator('[data-reminder-review]').count(),0);
+ await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=activation]');await p.selectOption('#activationPath','swiggy-bike');await p.click('#startActivation');
+ await p.selectOption('#actEvidence','0');await p.click('#activationEvidenceForm .secondary');
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')));
+ assert.equal((await state()).activationRecords['swiggy-bike'].evidenceIndex,0);
+ await p.fill('#actReminder','2026-12-23');await p.click('#activationReminderForm .secondary');await open();
+ assert.match(await p.locator('#content').innerText(),/Registration: swiggy-bike/);
+ await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=activation]');await p.selectOption('#activationPath','swiggy-bike');await p.click('#removeActivation');await open();
+ assert.doesNotMatch(await p.locator('#content').innerText(),/Registration: swiggy-bike/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(errors,[]);console.log('PASS local reminder UI, quiet-hour/date review, completion, saved preparation change, evidence marker, registration reminder removal');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

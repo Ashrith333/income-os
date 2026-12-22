@@ -16,10 +16,10 @@
     return validTime(now)?{status:'started',reason:null,updatedAt:now,remindOn:'',source:'self-reported'}:null;
   }
   function change(record,status,reason,now,received=false){
-    if(!record||record.status===status||!NEXT[record.status]?.includes(status)||!validTime(now)||now<record.updatedAt)return null;
+    if(!record||record.status===status||!NEXT[record.status]?.includes(status)||!validTime(now)||now<=record.updatedAt)return null;
     if(status==='first_paid_job'&&received!==true)return null;
     if(status==='rejected'&&!REASONS.includes(reason))return null;
-    return {...record,status,reason:status==='rejected'?reason:record.reason??null,updatedAt:now,source:'self-reported'};
+    return {...record,status,reason:status==='rejected'?reason:record.reason??null,updatedAt:now,...(status==='first_paid_job'?{remindOn:''}:{}),source:'self-reported'};
   }
   function remind(record,date){
     if(!record||typeof date!=='string'||(date!==''&&(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||new Date(Date.parse(date)).toISOString().slice(0,10)!==date)))return null;
@@ -36,5 +36,64 @@
     hi:{title:'पंजीकरण ट्रैकर',select:'प्लेटफ़ॉर्म और काम',start:'स्थानीय ट्रैकर शुरू करें',steps:['आधिकारिक गाइड देखें; शहर और काम का प्रकार पुष्टि करें।','ज़रूरी दस्तावेज़, वाहन उपयोग और शुल्क जाँचें; कमी दूर होने से पहले पैसे न दें।','जानकारी केवल आधिकारिक ऐप या साइट में जमा करें।','आवश्यक प्रशिक्षण पूरा करके वास्तविक जवाब जाँचें।','स्थानीय स्थिति खुद अपडेट करें। भुगतान मिलने पर ही पहला भुगतान दर्ज करें।'],status:['शुरू','जमा किया','लंबित','अस्वीकृत','सुधारा','स्वीकृत','पहला भुगतान वाला काम'],reasons:['लाइसेंस की समस्या','पंजीकरण की समस्या','बीमा की समस्या','परमिट की समस्या','पहचान में अंतर','वाहन योग्य नहीं','प्रशिक्षण अधूरा','स्थानीय पंजीकरण बंद','शुल्क संबंधी प्रश्न','कारण अज्ञात'],fixes:['परिवहन प्राधिकरण और प्रदाता से लाइसेंस श्रेणी और अवधि जाँचें।','वाहन पंजीकरण और उपयोग की अनुमति जाँचें।','बीमा में सही व्यावसायिक उपयोग की पुष्टि करें।','स्थानीय परमिट और उसकी शर्तें जाँचें।','नाम/दस्तावेज़ में अंतर केवल आधिकारिक प्रक्रिया में सुधारें।','भुगतान से पहले वाहन की श्रेणी और उपयोग की पुष्टि करें।','आवश्यक प्रशिक्षण पूरा करें।','स्थानीय पंजीकरण फिर खुला है या नहीं, देखें।','आधिकारिक ऐप में शुल्क और रसीद जाँचें।','आधिकारिक ऐप में अस्वीकृति का वास्तविक कारण पूछें।'],update:'स्थिति अपडेट करें',reason:'अस्वीकृति का कारण',self:'स्वयं दी जानकारी; प्रदाता ने सत्यापित नहीं किया',paid:'पूरे किए काम का भुगतान मिल गया',reminder:'अगली जाँच की तारीख (केवल ऐप में)',saveReminder:'तारीख सहेजें',remove:'ट्रैकर हटाएँ',due:'अगली जाँच बाकी',empty:'यहाँ शुरू नहीं हुआ',official:'आधिकारिक जानकारी',notice:'डेटा केवल इस डिवाइस पर है। पासवर्ड, OTP या दस्तावेज़ अपलोड नहीं। प्रारूप अनुवाद।'},
     te:{title:'నమోదు స్థితి',select:'ప్లాట్‌ఫారమ్ మరియు పని',start:'స్థానిక ట్రాకర్ ప్రారంభించండి',steps:['అధికారిక గైడ్ చూసి నగరం, పని రకం నిర్ధారించండి.','అవసరమైన పత్రాలు, వాహన వినియోగం, రుసుము చూడండి; లోపాలు పరిష్కరించే వరకు చెల్లించవద్దు.','అధికారిక యాప్ లేదా సైట్‌లో మాత్రమే సమాచారం సమర్పించండి.','అవసరమైన శిక్షణ పూర్తి చేసి అసలు సమాధానం చూడండి.','స్థితిని మీరే నవీకరించండి. చెల్లింపు వచ్చిన తర్వాత మొదటి ఆదాయాన్ని నమోదు చేయండి.'],status:['ప్రారంభం','సమర్పించారు','పెండింగ్','తిరస్కరించారు','సరిచేశారు','ఆమోదం','మొదటి చెల్లింపు పని'],reasons:['లైసెన్స్ సమస్య','నమోదు సమస్య','బీమా సమస్య','పర్మిట్ సమస్య','గుర్తింపు సరిపోలలేదు','వాహనం అర్హత లేదు','శిక్షణ అసంపూర్ణం','స్థానిక నమోదు లేదు','రుసుము ప్రశ్న','కారణం తెలియదు'],fixes:['రవాణా అధికారితో లైసెన్స్ తరగతి మరియు గడువు తనిఖీ చేయండి.','వాహన నమోదు మరియు వినియోగ అనుమతి చూడండి.','బీమా వాణిజ్య వినియోగాన్ని కవర్ చేస్తుందో నిర్ధారించండి.','స్థానిక పర్మిట్ నిబంధనలను తనిఖీ చేయండి.','పేరు లేదా పత్రంలో తేడాను అధికారిక ప్రక్రియలో సరిచేయండి.','చెల్లించే ముందు వాహన తరగతి మరియు అనుమతి నిర్ధారించండి.','అవసరమైన శిక్షణ పూర్తి చేయండి.','స్థానిక నమోదు మళ్లీ తెరిచిందో చూడండి.','అధికారిక యాప్‌లో రుసుము, రసీదు చూడండి.','అధికారిక యాప్‌లో తిరస్కరణ కారణం తెలుసుకోండి.'],update:'స్థితి నవీకరించండి',reason:'తిరస్కరణ కారణం',self:'స్వయంగా తెలిపిన సమాచారం; నిర్ధారించలేదు',paid:'పూర్తయిన పనికి చెల్లింపు అందింది',reminder:'తదుపరి తనిఖీ తేదీ (యాప్‌లో మాత్రమే)',saveReminder:'తేదీ సేవ్ చేయండి',remove:'ట్రాకర్ తొలగించండి',due:'తదుపరి తనిఖీ బాకీ',empty:'ఇక్కడ ప్రారంభించలేదు',official:'అధికారిక సమాచారం',notice:'ఇది ఈ పరికరంలో మాత్రమే. పాస్‌వర్డ్, OTP లేదా పత్రాల అప్‌లోడ్ లేదు. ముసాయిదా అనువాదం.'}
   };
-  return Object.freeze({statuses:Object.freeze(STATUSES),reasons:Object.freeze(REASONS),next:r=>[...(NEXT[r?.status]??[])],start,change,remind,copy:lang=>FIX[lang]??FIX.en});
+  const REMINDER_KINDS=['search','checkin','pathway','document','callback','application'];
+  const validDateTime=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)&&Number.isFinite(Date.parse(v+':00+05:30'))&&new Date(Date.parse(v+':00+05:30')+19800000).toISOString().slice(0,16)===v;
+  const validClock=v=>typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
+  const clockMinute=v=>Number(v.slice(0,2))*60+Number(v.slice(3));
+  const localDate=ms=>new Date(ms+19800000).toISOString().slice(0,10);
+  const localClock=ms=>new Date(ms+19800000).toISOString().slice(11,16);
+  const reminderKey=(kind,target)=>kind+':'+target.trim().toLowerCase().replace(/\s+/g,' ');
+  function cleanReminders(raw){
+    const r=raw&&typeof raw==='object'?raw:{},map=new Map();
+    for(const x of Array.isArray(r.rows)?r.rows.slice(0,100):[]){
+      if(!x||!REMINDER_KINDS.includes(x.kind)||typeof x.target!=='string'||!x.target.trim()||x.target.length>80||!validDateTime(x.at)||!validTime(x.updatedAt)||typeof x.completed!=='boolean')continue;
+      const key=reminderKey(x.kind,x.target);
+      const old=map.get(key);
+      if(old&&(old.updatedAt>x.updatedAt||old.updatedAt===x.updatedAt&&(old.completed||!x.completed)))continue;
+      map.set(key,{key,kind:x.kind,target:x.target.trim(),at:x.at,updatedAt:x.updatedAt,completed:x.completed});
+    }
+    // First normalize then keep the most recent row per logical key, not a retry.
+    return {quietFrom:validClock(r.quietFrom)?r.quietFrom:'22:00',quietUntil:validClock(r.quietUntil)?r.quietUntil:'08:00',rows:[...map.values()],
+      reviewedDate:typeof r.reviewedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.reviewedDate)?r.reviewedDate:'',reviewedKeys:Array.isArray(r.reviewedKeys)?[...new Set(r.reviewedKeys.filter(k=>typeof k==='string'&&k.length<=100))].slice(0,3):[]};
+  }
+  function upsertReminder(raw,input,now){
+    const r=cleanReminders(raw);
+    if(!input||!REMINDER_KINDS.includes(input.kind)||typeof input.target!=='string'||!input.target.trim()||input.target.length>80||!validDateTime(input.at)||!validTime(now))return null;
+    const key=reminderKey(input.kind,input.target),old=r.rows.find(x=>x.key===key);
+    if(old&&now<=old.updatedAt)return null;
+    if(!old&&r.rows.length>=100)return null;
+    // Scheduling again is an explicit user action. Completion is otherwise sticky.
+    const row={key,kind:input.kind,target:input.target.trim(),at:input.at,updatedAt:now,completed:false};
+    r.rows=r.rows.filter(x=>x.key!==key).concat(row);return r;
+  }
+  function completeReminder(raw,key,now){
+    const r=cleanReminders(raw),row=r.rows.find(x=>x.key===key);
+    if(!row||row.completed||!validTime(now)||now<=row.updatedAt)return null;
+    row.completed=true;row.updatedAt=now;return r;
+  }
+  function quiet(raw,from,until){
+    if(!validClock(from)||!validClock(until))return null;
+    return {...cleanReminders(raw),quietFrom:from,quietUntil:until};
+  }
+  function due(raw,now,context={}){
+    const r=cleanReminders(raw);
+    if(!validTime(now))return {rows:[],reason:'Clock unavailable'};
+    if(context.working===true||context.activeCommitment===true)return {rows:[],reason:'Paused during work'};
+    const minute=clockMinute(localClock(now)),from=clockMinute(r.quietFrom),until=clockMinute(r.quietUntil);
+    if(from!==until&&(from<until?minute>=from&&minute<until:minute>=from||minute<until))return {rows:[],reason:'Quiet hours'};
+    const date=localDate(now),seen=r.reviewedDate===date?r.reviewedKeys:[];
+    const rows=r.rows.filter(x=>!x.completed&&!seen.includes(x.key)&&Date.parse(x.at+':00+05:30')<=now).sort((a,b)=>a.at.localeCompare(b.at)||a.key.localeCompare(b.key));
+    return {rows:rows.slice(0,Math.max(0,3-seen.length)),reason:seen.length>=3?'Daily review limit':'',extra:Math.max(0,rows.length-Math.max(0,3-seen.length))};
+  }
+  function review(raw,key,now,context){
+    const r=cleanReminders(raw);
+    if(!due(r,now,context).rows.some(x=>x.key===key))return null;
+    const date=localDate(now);
+    return {...r,reviewedDate:date,reviewedKeys:(r.reviewedDate===date?r.reviewedKeys:[]).concat(key)};
+  }
+  function evidence(record,index,count,now){
+    if(!record||!Number.isInteger(index)||index<0||index>=count||!validTime(now)||now<=record.updatedAt)return null;
+    return {...record,evidenceIndex:index,updatedAt:now,source:'self-reported'};
+  }
+  return Object.freeze({reminderKinds:Object.freeze(REMINDER_KINDS),cleanReminders,upsertReminder,completeReminder,quiet,due,review,evidence,statuses:Object.freeze(STATUSES),reasons:Object.freeze(REASONS),next:r=>[...(NEXT[r?.status]??[])],start,change,remind,copy:lang=>FIX[lang]??FIX.en});
 });
