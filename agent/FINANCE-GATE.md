@@ -1,0 +1,16 @@
+# Financial services — disabled interface contract (G8 remains closed)
+
+Income OS employment, work discovery, comparison, training, shift and private PDF are independent of any credit or insurance decision. No product is connected and no finance activity is necessary to use work features. This is an engineering contract, not legal advice, an offer, an eligibility assessment or authorization to deploy.
+
+## The interface
+
+Only fabricated named recipients may appear in the practice screen. Their products, disclosures and evidence are not real. The recipient, purpose, selected fields and expiry are reviewed before separate opt-in. Decline leaves everything else unchanged. A demonstration may opt out of evidence entirely. Only the fixed invented period/net/record count/verification text can enter this demonstration; actual ledger, refusals, device activity, job offers, location, contacts, identity, bank files and account information are outside scope. No transmission, real financial rail, permission or payment. Compare disclosure fields side by side, with no recommendations or score. Correction invalidates previous consent. Withdrawal/expiry blocks further simulated recipient view; exiting destroys the volatile session. Grievance drafts are local only and not sent.
+
+## Future architecture, expressly not activated
+
+- **G8 authorization**: qualified India-specific legal, compliance, security and financial-services review; verify named regulated entities, the roles each will perform, data rights/retention and contracts, eligible authorized data rails, user consent and redress; separate written owner approval. Do not infer that a public lender or insurer link authorizes integration.
+- **Scope contract**: unique purpose and named recipient, field allowlist, explicit selected data range and provenance, snapshot/version identifier, receipt of exact disclosure, expiry, independent revocation, no consent bundled with work access. Server-enforced deny-by-default, isolated role and recipient checks; no raw phone monitoring, offer refusal, contact, identity, precise route, audio or inferred risk data.
+- **Comparison**: lender/insurer-owned terms, dates, currency, costs, repayment/cover limits, exclusions, changes and redress channels, with unknown values displayed as unknown. No partner fee influence. Do not call a fictional example a verified quote; no app-generated underwriting, disbursement, policy binding or guarantees.
+- **Correction and redress**: correction and new consent require a new version; withdraw future access and disclose inability to recall existing copies. Recipient must verify authorization at every read. Grievance routing, retention and responsible operators must be reviewed, and users must have an accessible non-digital alternative.
+- **Testing before separate approval**: negative cross-user/recipient tests, no work-access dependency, denials of unapproved data and stale consent, revocation/expiry/correction, audit and retention/deletion, no financial output when disabled, independent review of regulated partner and authorized data rails. Live APIs remain absent. R47 private offline work passport is available without a financial recipient.
+

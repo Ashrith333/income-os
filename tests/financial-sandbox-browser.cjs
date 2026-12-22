@@ -1,0 +1,28 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});try{
+ const p=await b.newPage({viewport:{width:360,height:800}}),errs=[],external=[],api=[];
+ p.on('pageerror',e=>errs.push(e.message));p.on('request',r=>{if(!r.url().startsWith(process.env.TEST_URL))external.push(r.url());if(/\/(api|auth|rest)\//.test(r.url()))api.push(r.url());});
+ await p.clock.install({time:Date.parse('2026-12-22T10:00:00+05:30')});await p.goto(process.env.TEST_URL);
+ await p.click('#mobileNav [data-nav=earn]');await p.fill('#amount','12345');await p.fill('#source','PRIVATE ACTUAL INCOME');await p.click('#ledgerForm .action');
+ const storage=await p.evaluate(()=>JSON.stringify(localStorage));
+ const open=async()=>{await p.click('#mobileNav [data-nav=profile]');await p.click('[data-nav=finance]');};
+ const start=async(yes=true)=>{p.once('dialog',x=>yes?x.accept():x.dismiss());await p.click('#financeStart');};
+ await open();assert.match(await p.innerText('#content'),/No lender or insurer is connected/);assert.equal(await p.locator('[data-finance-recipient]').count(),0);
+ await start(false);assert.equal(await p.locator('#financeConsentForm').count(),0);
+ await p.click('#content [data-nav=discover]');assert.equal(await p.locator('#content').getByText('Financial services (disabled)',{exact:true}).count(),0);
+ await open();await start();assert.equal(await p.locator('[data-finance-recipient]').count(),2);
+ const choose=async(id,show=true)=>{await p.selectOption('#financeRecipient',id);if(show)await p.check('#financeConsentForm input[name=evidence]');await p.click('#financeConsentForm [type=submit]');await p.locator('#financeDraft').waitFor();};
+ const grant=async()=>{p.once('dialog',x=>x.accept());await p.click('#financeConfirm');await p.locator('#financeRecipientView').waitFor();};
+ await choose('lender-a');assert.match(await p.locator('#financeDraft').innerText(),/Fictional Lender A/);await p.click('#financeDecline');assert.equal(await p.locator('#financeRecipientView').count(),0);
+ await choose('lender-a');await grant();const r=await p.locator('#financeRecipientView').innerText();assert.match(r,/1800000/);assert.doesNotMatch(r,/12345|PRIVATE ACTUAL/);
+ p.once('dialog',x=>x.accept());await p.click('#financeCorrect');assert.equal(await p.locator('#financeRecipientView').count(),0);
+ await choose('lender-b');await grant();assert.match(await p.locator('#financeRecipientView').innerText(),/1750000/);
+ await p.clock.fastForward(3600001);assert.equal(await p.locator('#financeRecipientView').count(),0);assert.match(await p.locator('#financeNotice').innerText(),/expired/);
+ await p.locator('[data-finance-kind=insurance]').click();await choose('insurer-a',false);await grant();assert.equal(await p.locator('#financeRecipientView pre').innerText(),'null');
+ p.once('dialog',x=>x.accept());await p.click('#financeWithdraw');assert.equal(await p.locator('#financeRecipientView').count(),0);
+ p.once('dialog',x=>x.accept());await p.click('#financeGrievanceForm [type=submit]');assert.match(await p.locator('#financeGrievance').innerText(),/not sent/);
+ await p.click('#mobileNav [data-nav=discover]');await open();assert.equal(await p.locator('#financeGrievance').count(),0);assert.equal(await p.locator('#financeConsentForm').count(),0);
+ assert.equal(await p.evaluate(()=>JSON.stringify(localStorage)),storage);assert.deepEqual(errs,[]);assert.deepEqual(external,[]);assert.deepEqual(api,[]);
+ console.log('PASS mobile disabled finance, explicit fictional consent and decline, expiry, correction, optional evidence, withdrawal, local grievance, no work dependency or data/network');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
