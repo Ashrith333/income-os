@@ -14,6 +14,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/activation.js'),'utf
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/dev-account.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/pilot-measurement.js'),'utf8'),ctx);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/income-growth.js'),'utf8'),ctx);
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../www/work-passport.js'),'utf8'),ctx);
 vm.runInContext(code,ctx);
 const evaluate=s=>vm.runInContext(s,ctx);
 assert.match(element('content').innerHTML,/Make every hour count/);

@@ -39,7 +39,8 @@ try {
   assert.deepEqual(tap,['1..1','ok 1 - worker foundation ownership, constraints and consent']);
   assert.equal((await db.query('select count(*)::int as n from public.consent_events')).rows[0].n,2);
   await db.exec(await readFile(new URL('fixtures/20261222092100_consent_ledger_sync.sql', import.meta.url), 'utf8'));
-  console.log('PASS consent sync schema compilation');
+  await db.exec(await readFile(new URL('fixtures/20261222101900_sandbox_passport.sql', import.meta.url), 'utf8'));
+  console.log('PASS consent sync and scoped fictional passport schema compilation');
   console.log('PostgreSQL',version,'— empty database migration and synthetic seed applied');
   console.log('SQL role, ownership, FK, ledger and consent assertions passed; writes rolled back.');
   console.log('Not tested here: Supabase Auth, PostgREST, hosted migrations, and real data.');

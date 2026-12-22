@@ -170,7 +170,7 @@
       const result=await request(cfg.rest+'/rpc/worker_sync_delete','POST',{p_epoch:syncState.epoch,p_mutation:mutation,p_confirmed:true},s.token,g);
       if(result!=='deleted')throw Error('Deletion not confirmed.');return true;
     }
-    const PILOT_ACTIONS=new Set(['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_referral_view','pilot_referral_event']);
+    const PILOT_ACTIONS=new Set(['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_referral_view','pilot_referral_event','pilot_passport_list','pilot_passport_get','pilot_passport_revoke']);
     async function pilotAction(action,args={}){
       if(!PILOT_ACTIONS.has(action))throw Error('Unknown local console action.');
       const g=generation,s=ensure(g);
@@ -199,7 +199,14 @@
       if(!uuid.test(id??'')||!['accepted','booking','handover','first-paid','cancelled'].includes(kind))throw Error('Invalid fictional event.');
       return pilotAction('pilot_referral_event',{p_referral:id,p_kind:kind,p_event:cryptoObj.randomUUID(),p_confirmed:true});
     }
-    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger,syncStatus,syncControl,privacyState,canImport,deleteSynced,pilotAction,interest,referral,referralEvent});
+    async function passportShare(org,from,to,fields,hours,confirmed){
+      if(confirmed!==true)return false;
+      if(!uuid.test(org??'')||!Array.isArray(fields)||!fields.length||fields.some(x=>!['finance','evidence'].includes(x))||!Number.isInteger(hours)||hours<1||hours>24)throw Error('Invalid fictional passport scope.');
+      const g=generation,s=ensure(g),recipient=org+'_passport';
+      const receipt=await request(cfg.rest+'/rpc/record_worker_consent','POST',{p_purpose:'share',p_notice_version:2,p_decision:'grant',p_recipient:recipient,p_client_mutation_id:cryptoObj.randomUUID()},s.token,g);
+      ensure(g);return request(cfg.rest+'/rpc/pilot_passport_create','POST',{p_org:org,p_from:from,p_to:to,p_fields:fields,p_expires:new Date(now()+hours*3600000).toISOString(),p_receipt:receipt,p_request:cryptoObj.randomUUID(),p_confirmed:true},s.token,g);
+    }
+    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger,syncStatus,syncControl,privacyState,canImport,deleteSynced,pilotAction,interest,referral,referralEvent,passportShare});
   }
   return Object.freeze({config,create,preview,deterministicUuid});
 });

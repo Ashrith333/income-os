@@ -675,6 +675,7 @@
       ...(Object.hasOwn(x,'offerReviews')?{offerReviews:reviewHistory(x.offerReviews)}:{}),
       ...(Object.hasOwn(x,'statementMatches')?{statementMatches:cleanStatementMatches(x.statementMatches)}:{}),
       ...(Object.hasOwn(x,'directJobs')?{directJobs:directJobs(x.directJobs)}:{}),
+      ...(Array.isArray(x.workAudit)?{workAudit:x.workAudit.slice(-500).filter(r=>date(r?.date)&&['ledger-edit','ledger-remove','statement-unmatch','outcome-correction'].includes(r.kind)&&Number.isSafeInteger(r.count)&&r.count>0&&r.count<=10000).map(r=>({date:r.date,kind:r.kind,count:r.count}))}:{}),
       offers:list(x.offers,offer,'offer'),
       saved:Array.isArray(x.saved)?[...new Set(x.saved.filter(id=>CATALOG_IDS.includes(id)))]:[],
       filter:FILTERS.includes(x.filter)?x.filter:defaults.filter,

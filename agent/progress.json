@@ -200,6 +200,11 @@
       "status": "done",
       "note": "72 CJS + PGlite pass; actual 360px mobile local quote and scheduled service, overlap rejection, reschedule releases previous slot; manually copy next week (no automatic booking/client alias copy), reserved slot pauses Compare on clock boundary, upcoming local appointment caps offer/widget review deadline without overwriting manual appointment. Explicit completed work once creates actual Income/Expense, quotes/ignored/cancelled never earn; pending receipt uses existing payout reconciliation, partial Bank payout updates due, generic local payment reminder. Client alias only optional and independent deletion, no contacts/address scan; private user-selected quote/receipt text download verified no aliases; no automatic invoice or external message. Pure duplicate and overlap/model plus actual mobile reload/cash/partial/payment/alias/schedule tests pass, mock widget regression. Latest signed APK c6bf497c8541bddbb3edc829048b1d9146e0452b6b4794af45fd62ab7e7aef88 exact installed disposable API33, mic ungranted, no normal WebView acceptance.",
       "updated": "2026-12-22T10:16:08.371Z"
+    },
+    "R47": {
+      "status": "done",
+      "note": "74 CJS + PGlite and full actual local Auth/PostgREST/mobile account suites passed. User-selected period/fields, offline A4 PDF generated valid bytes, Poppler text/render inspected; actual mobile download without account/recipient, edits/selected fields invalidate stale preview, self-reported recorded finance, selected CSV coverage not verified, declared skills/recap/correction counts, no source/client/IDs. Fictional .invalid scoped view default-off reviewer flag, explicit current sync+recipient consent, selected finance/evidence snapshot only, <=24h, no raw records, other org/anon denied, exact request idempotent, changed scope denied. Actual API and mobile worker/recipient creation/view/revoke, expiry/consent revoke/history delete, flag-off purge and no reactivation; stored aggregate purged on revoke/epoch change/flag disable, inactive cleanup on list. Already downloaded copies cannot be recalled. No lender, public link, actual external transmission or real financial offer.",
+      "updated": "2026-12-22T10:24:18.398Z"
     }
   }
 }

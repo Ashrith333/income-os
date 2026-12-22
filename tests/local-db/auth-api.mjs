@@ -153,6 +153,9 @@ try{
   await sleep(1000);
   const {runSync}=await import('./sync-api.mjs');
   await runSync({account,api,expect,auth,request});
+  await db.query(fixtures('20261222101900_sandbox_passport.sql'));
+  await db.query("notify pgrst, 'reload schema'");await sleep(1000);
+  const {runPassport}=await import('./passport-api.mjs');await runPassport({db,account,api,expect,moderation});
   if(process.env.PILOT_ACCOUNT_BROWSER==='1'){
     const {runAccountBrowser}=await import('./account-browser.mjs');
     const c=await account(),d=await account();

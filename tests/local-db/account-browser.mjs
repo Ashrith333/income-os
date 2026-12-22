@@ -9,7 +9,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
 const allowedAuth=new Set(['/auth/token','/auth/recover','/auth/logout','/auth/verify','/auth/user']);
-const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent',...['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_share_interest','pilot_referral_view','pilot_referral_event','pilot_referral_start','worker_sync_status','worker_sync_control','worker_sync_put','worker_sync_delete'].map(n=>'/rest/rpc/'+n)]);
+const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent',...['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_share_interest','pilot_referral_view','pilot_referral_event','pilot_referral_start','worker_sync_status','worker_sync_control','worker_sync_put','worker_sync_delete','pilot_passport_list','pilot_passport_create','pilot_passport_get','pilot_passport_revoke'].map(n=>'/rest/rpc/'+n)]);
 export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation}){
   const {chromium}=require('playwright');
   const files=resolve('www');let failNextInsert=false,proxyWrites=0,holdNextInsert=false,heldInsert=null,releaseInsert=null;
@@ -147,6 +147,23 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation})
       await ref().getByText('Expired or revoked; recipient access off',{exact:true}).waitFor({timeout:15000});
       await signOut();await login(moderation.employer);await openConsole();assert.equal(await ref().count(),0);
       console.log('PASS actual browser fictional referral decline, status, organization isolation, explicit revoke');
+      await signOut();await login(moderation.reviewer);await openConsole();
+      await p.locator('[data-pilot-action=flag-on][data-pilot-id=passport-sharing]').click();await p.getByText('Local test action recorded.',{exact:true}).waitFor();
+      await signOut();await login(moderation.worker);
+      p.once('dialog',x=>x.accept());await p.click('[data-sync-action=enable]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+      await p.click('#previewGuestLedger');await p.click('#confirmGuestImport');await p.getByText('Imported 2, already present 0, conflicts skipped 0, previously deleted 0.',{exact:false}).waitFor();
+      const openPassport=async()=>{await p.click('#mobileNav [data-nav=profile]');await p.click('[data-nav=passport]');await p.getByRole('heading',{name:'Fictional local recipient view'}).waitFor();};
+      await openPassport();await p.locator('#passportShareForm').waitFor();
+      await p.selectOption('#passportOrg',moderation.org);await p.check('#passportShareForm input[name=finance]');await p.check('#passportShareForm input[name=evidence]');
+      p.once('dialog',x=>x.accept());await p.click('#passportShareForm .action');await p.getByText('Fictional scoped view created.',{exact:true}).waitFor();
+      const viewId=await p.locator('[data-passport-view]').first().getAttribute('data-passport-view');
+      await signOut();await login(moderation.other);await openPassport();await p.getByText('Sharing flag: Enabled in local sandbox',{exact:false}).waitFor();assert.equal(await p.locator('[data-passport-view="'+viewId+'"]').count(),0);
+      await signOut();await login(moderation.employer);await openPassport();await p.locator('[data-passport-view="'+viewId+'"]').waitFor();await p.locator('[data-passport-open="'+viewId+'"]').click();
+      await p.locator('#passportScopedResult').waitFor();assert.match(await p.locator('#passportScopedResult').innerText(),/40000/);
+      await signOut();await login(moderation.worker);await openPassport();p.once('dialog',x=>x.accept());await p.locator('[data-passport-revoke="'+viewId+'"]').click();await p.getByText('View revoked. Future lookup denied.',{exact:true}).waitFor();
+      await signOut();await login(moderation.employer);await openPassport();await p.getByText('Sharing flag: Enabled in local sandbox',{exact:false}).waitFor();assert.equal(await p.locator('[data-passport-view="'+viewId+'"]').count(),0);
+      console.log('PASS actual mobile scoped fictional passport create, recipient isolation, aggregate view and revoke');
+
 
       await signOut();
       assert.equal(await p.evaluate(k=>localStorage.getItem(k),guestKey),guest);

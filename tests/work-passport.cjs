@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),P=require('../www/work-passport'),fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const day='2026-12-22',state={profile:{name:'SECRET PERSON',city:'PRIVATE CITY'},ledger:[{id:'PRIVATE-ID',kind:'Income',source:'PRIVATE SOURCE',date:day,amount:500,method:'Cash'},{id:'e',kind:'Expense',source:'PRIVATE CUSTOMER',date:day,amount:100,method:'Cash'},{id:'p',kind:'Payout',source:'PRIVATE BANK',date:day,amount:500}],statementMatches:[{ledgerId:'e',amountPaise:10000,date:day,method:'Cash',kind:'expense'}],workProfile:{skills:[{name:'AC servicing',level:'working'},{name:'தமிழ்',level:'learning'}]},recaps:{[day]:{start:day+'T10:00',end:day+'T12:00'}},workAudit:P.correction([],'ledger-edit',day)};
+let r=P.report(state,{from:day,to:day,fields:P.FIELDS},day);
+assert.equal(r.finance.recordedNetPaise,40000);assert.equal(r.evidence.documentSupported,1);assert.equal(r.evidence.independentlyVerified,0);assert.equal(r.attendance.elapsedMinutes,120);assert.equal(r.corrections.counts['ledger-edit'],1);
+assert.doesNotMatch(JSON.stringify(r),/SECRET PERSON|PRIVATE|தமிழ்/);assert.match(JSON.stringify(r),/not certified/);
+assert.equal(P.report(state,{from:day,to:day,fields:[]},day),null);
+assert.equal(P.report(state,{from:day,to:'2026-12-23',fields:['finance']},day),null);
+assert.equal(P.report(state,{from:day,to:day,fields:['skills']},day).finance,undefined);
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'income-passport-'));try{const file=path.join(dir,'passport.pdf');fs.writeFileSync(file,P.pdf(r));const info=execFileSync('pdfinfo',[file],{encoding:'utf8'});assert.match(info,/Pages:\s+[12]/);const text=execFileSync('pdftotext',[file,'-'],{encoding:'utf8'});assert.match(text,/INR 400.00/);assert.match(text,/independently verified: 0/);assert.doesNotMatch(text,/SECRET PERSON|PRIVATE ID|PRIVATE SOURCE|PRIVATE BANK/);assert.match(text,/Downloaded copies cannot be recalled/);}finally{fs.rmSync(dir,{recursive:true,force:true});}
+console.log('PASS offline passport PDF exact period, selected fields, truthful self-report/document coverage, no private identifiers, correction counts and valid PDF text');
