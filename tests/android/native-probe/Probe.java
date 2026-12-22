@@ -51,6 +51,30 @@ public final class Probe extends Instrumentation {
         do {if(count()==expected)return; SystemClock.sleep(250);} while(SystemClock.elapsedRealtime()<until);
         throw new AssertionError("Synthetic count did not reach "+expected);
     }
+    private void widgetStage(String stage) throws Exception {
+        android.appwidget.AppWidgetManager widgets=android.appwidget.AppWidgetManager.getInstance(target);
+        require(widgets!=null,"widget service unavailable");
+        int[] ids=widgets.getAppWidgetIds(new android.content.ComponentName(target,"com.incomeos.pilot.IncomeRideWidget"));
+        require(ids.length>0,"add actual Income OS widget to disposable launcher first");
+        Class<?> widget=Class.forName("com.incomeos.pilot.IncomeRideWidget",true,target.getClassLoader());
+        Method publish=widget.getDeclaredMethod("publish",Context.class,String.class,long.class,int.class,long.class,long.class);
+        Method clear=widget.getDeclaredMethod("clear",Context.class);
+        publish.setAccessible(true);clear.setAccessible(true);
+        SharedPreferences snapshot=target.getSharedPreferences("income_widget_snapshot",Context.MODE_PRIVATE);
+        clear.invoke(null,target);
+        require(snapshot.getAll().isEmpty(),"widget clear failed");
+        long now=System.currentTimeMillis();
+        require(!(Boolean)publish.invoke(null,target,"Synthetic expired",30000L,5,now-400000L,now-1000L),"expired widget accepted");
+        require(snapshot.getAll().isEmpty(),"expired estimate stored");
+        if("widget".equals(stage)){
+            require((Boolean)publish.invoke(null,target,"Synthetic estimate",30000L,5,now,now+120000L),"valid synthetic widget rejected");
+            require(snapshot.getLong("rate",0)==30000L&&snapshot.getInt("pickup",-1)==5&&snapshot.getLong("until",0)==now+120000L,"widget snapshot incorrect");
+            ok("actual bound launcher widget received short-lived fictional estimate; inspect launcher screen before deadline");
+        }else{
+            require(snapshot.getAll().isEmpty(),"widget snapshot not cleared");
+            ok("actual bound launcher widget cleared and expired estimate rejected");
+        }
+    }
     @Override public void onStart() {
         Bundle out=new Bundle(); int result=Activity.RESULT_CANCELED;
         boolean authorized=false;
@@ -60,6 +84,13 @@ public final class Probe extends Instrumentation {
             require("com.incomeos.pilot".equals(target.getPackageName()),"unexpected package");
             require(android.os.Build.FINGERPRINT.contains("generic") || android.os.Build.FINGERPRINT.contains("emu"),"not a recognized emulator");
             require(android.provider.Settings.Global.getInt(target.getContentResolver(),android.provider.Settings.Global.AIRPLANE_MODE_ON,0)==1,"offline guard");
+            String stage=args.getString("stage");
+            if("widget".equals(stage)||"widget-clear".equals(stage)){
+                widgetStage(stage);
+                result=Activity.RESULT_OK;
+                out.putString("stream","\nPASS installed launcher widget probe "+stage+"\n");
+                return;
+            }
             Class<?> type=Class.forName("com.incomeos.pilot.IncomeAgentPlugin",true,target.getClassLoader());
             stop=type.getDeclaredMethod("stopTest",Context.class);
             granted=type.getDeclaredMethod("granted",Context.class);

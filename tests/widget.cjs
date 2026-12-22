@@ -7,3 +7,10 @@ assert.deepEqual(snap,{provider:'Synthetic review',recordedAt:now-60000,pickupMi
 assert.equal(D.widgetSnapshot(row,'timed','available',false,now,now+30*60000).reviewUntil,now+240000);
 for(const [r,g,m,a,deadline] of [[{...row,o:{...row.o,demo:true}},'timed','available',false,now+1000],[row,'demo','available',false,now+1000],[row,'estimate','available',false,now+1000],[row,'timed','driving',false,now+1000],[row,'timed','available',true,now+1000],[row,'timed','available',false,now],[{...row,recordedAt:now-6*60000},'timed','available',false,now+1000],[{...row,recommend:false},'timed','available',false,now+1000]])assert.equal(D.widgetSnapshot(r,g,m,a,now,deadline),null);
 console.log('PASS: explicit bounded widget snapshot, no untimed/demo/expired/driving/active-ride content');
+const fs=require('node:fs');
+const widgetInfo=fs.readFileSync('native/android/res/xml/income_ride_widget_info.xml','utf8');
+const widgetLayout=fs.readFileSync('native/android/res/layout/income_ride_widget.xml','utf8');
+assert.match(widgetInfo,/targetCellWidth="4" android:targetCellHeight="2"/);
+assert.match(widgetInfo,/previewLayout="@layout\/income_ride_widget"/);
+for(const id of ['widget_title','widget_value','widget_detail','widget_footer'])assert.ok(widgetLayout.includes(id),id);
+console.log('PASS compact widget geometry declaration and all safety text slots retained; launcher must be checked again');

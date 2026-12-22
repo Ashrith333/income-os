@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "API33 installed new recovery build exact digest 03dafc3f260e62b91c61f9fb1eb2fdd22f34f29c69460672be75804863c1508c. Actual renderer failure surfaced native recovery screen with retry/close, app remained foreground PID 3206; screenshot confirmed, no new process crash after start, despite OS System UI ANR. This proves recovery, not actual primary app screen. Actual installed old listener probes passed denied/granted/off-list; normal WebView gate pending. Running bounded offline single-process diagnostic only, restore multiprocess afterwards; no production acceptance.",
-      "updated": "2026-12-22T08:42:18.891Z"
+      "note": "API33 latest renderer recovery prior APK 03dafc3... installed matched; actual recovery UI visible and app remained foreground. Nonstandard offline single-process trial also failed SIGTRAP; restored WebView multiprocess=true. Actual launcher widget prior APK added, published fictional review, tap started MainActivity and cleared widget preferences/launcher. Not normal UI proof. Compact widget build signed SHA256 5a7153fbbdbe42e650e123725523c0599f6716e3bc12c3a7593d0e5267f5e247 pending install. Native notification and widget components passed in isolation; R02 primary app home/consent pending.",
+      "updated": "2026-12-22T08:50:29.887Z"
     },
     "R17": {
       "status": "done",
