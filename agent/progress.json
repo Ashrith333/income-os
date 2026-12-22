@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "API33 latest renderer recovery prior APK 03dafc3... installed matched; actual recovery UI visible and app remained foreground. Nonstandard offline single-process trial also failed SIGTRAP; restored WebView multiprocess=true. Actual launcher widget prior APK added, published fictional review, tap started MainActivity and cleared widget preferences/launcher. Not normal UI proof. Compact widget build signed SHA256 5a7153fbbdbe42e650e123725523c0599f6716e3bc12c3a7593d0e5267f5e247 pending install. Native notification and widget components passed in isolation; R02 primary app home/consent pending.",
-      "updated": "2026-12-22T08:50:29.887Z"
+      "note": "Actual native listener/launcher widget/recovery passed in isolation, full product UI blocked by WebView native crash. Compact attempt 5a7153f... installed, actual preview shows app content but picker still reported 4x3. Updated minHeight=100dp and built signed newest SHA256 5e4d379c9cc2fa6542b58a00bd0a7f892af0eaa97cc01fa5ec8c70e7d0a477f3; alternate API33 install/picker retry underway. No normal UI acceptance.",
+      "updated": "2026-12-22T08:56:54.686Z"
     },
     "R17": {
       "status": "done",
