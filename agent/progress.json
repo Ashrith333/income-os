@@ -110,6 +110,11 @@
       "status": "done",
       "note": "Persistent signed synthetic feed tests pass: duplicate webhook/listing/application, conflicting replay/stale status, strict inert normalization/link and action-field rejection, source-specific rate limits, cursor retry/rollback, refresh due plan, failed feed TTL expiry, disabled source preserving history after restart. Actual local Auth/PostgREST idempotent import receipt to unreviewed R26 queue, wrong org/conflict/unknown fee denied and worker cannot see unpublished item. No live listener, actual feed, automated app submission or external schedule enabled. All prior 40 suites passed, new fixture-feed and logic tests plus PGlite and actual full disposable integration passed.",
       "updated": "2026-12-22T07:23:46.826Z"
+    },
+    "R45": {
+      "status": "running",
+      "note": "Primary-source research complete for official e-Shram, NAPS 2.0 and NCS search; implement weekend/pay-unit filtering with verified/synthetic facts only, unknown vendors hidden and welfare separate. No actual enrollment or live jobs.",
+      "updated": "2026-12-22T07:27:24.959Z"
     }
   }
 }
