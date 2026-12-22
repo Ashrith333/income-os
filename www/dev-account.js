@@ -32,15 +32,22 @@
     const h=[...bytes.slice(0,16)].map(x=>x.toString(16).padStart(2,'0')).join('');
     return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20,32)].join('-');
   }
-  const same=(a,b)=>a?.direction===b.direction&&Number(a?.amount_paise)===b.amount_paise&&a?.category===b.category&&Date.parse(a?.occurred_at)===Date.parse(b.occurred_at);
-  function create(raw,origin,{fetcher=globalThis.fetch?.bind(globalThis),now=()=>Date.now(),cryptoObj=globalThis.crypto}={}){
+  function create(raw,origin,{fetcher=globalThis.fetch?.bind(globalThis),now=()=>Date.now(),cryptoObj=globalThis.crypto,storage=globalThis.localStorage}={}){
     const cfg=config(raw,origin);let active=null,generation=0,controller=cfg?new AbortController():null;
-    const clear=()=>{active=null;generation++;controller?.abort();controller=cfg?new AbortController():null;};
+    let statusGeneration=0,writeGeneration=0,writeController=cfg?new AbortController():null,syncState=null,privacyBusy=false,localPending=null,storageFailed=false;
+    function stopWrites(){writeGeneration++;statusGeneration++;writeController?.abort();writeController=cfg?new AbortController():null;}
+    const pendingKey=()=>active?'income-os-sync-intent:'+active.id:null;
+    function loadPending(){localPending=null;storageFailed=false;try{const raw=storage?.getItem(pendingKey());if(raw){const v=JSON.parse(raw);if(!['pause','revoke','delete-history','request-account-deletion'].includes(v.action)||!uuid.test(v.request)||!uuid.test(v.consent))throw Error();localPending=v;}}catch{storageFailed=true;}}
+    function savePending(value){localPending=value;try{if(!storage)throw Error();if(value)storage.setItem(pendingKey(),JSON.stringify(value));else storage.removeItem(pendingKey());storageFailed=false;}catch{storageFailed=true;}}
+    function privacyState(){return {server:syncState,pending:localPending?.action??null,storageFailed,busy:privacyBusy};}
+    function canImport(){return !privacyBusy&&!localPending&&!storageFailed&&syncState?.status==='enabled'&&syncState.receipt_current===true;}
+
+    const clear=()=>{active=null;syncState=null;localPending=null;storageFailed=false;privacyBusy=false;stopWrites();generation++;controller?.abort();controller=cfg?new AbortController():null;};
     const current=()=>{if(active&&now()>=active.expiresAt)clear();return active?{id:active.id,email:active.email,expiresAt:active.expiresAt}:null};
     function ensure(g){if(g!==generation||!current())throw Error('Session ended. Sign in again.');return active;}
-    async function request(url,method,body,auth,gen=generation,prefer){
+    async function request(url,method,body,auth,gen=generation,prefer,writeSignal){
       if(!cfg||!fetcher||gen!==generation)throw Error('Local developer access unavailable.');
-      const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(12000)]);
+      const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(12000),...(writeSignal?[writeSignal]:[])]);
       let res;
       try{res=await fetcher(url,{method,redirect:'error',cache:'no-store',credentials:'omit',signal,
         headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+auth}:{}),...(prefer?{Prefer:prefer}:{})},body:body==null?undefined:JSON.stringify(body)});}
@@ -57,7 +64,7 @@
       if(!cfg||!safeEmail(email)||typeof password!=='string'||password.length<6||password.length>128)throw Error('Use a synthetic .invalid test account only.');
       clear();const g=generation,data=await request(cfg.auth+'/token?grant_type=password','POST',{email,password},null,g);
       if(!uuid.test(data?.user?.id??'')||data.user.role!=='authenticated'||data.user.email!==email||typeof data.access_token!=='string'||data.access_token.length<20||data.access_token.length>8192||!Number.isFinite(data.expires_in)||data.expires_in<=0||g!==generation)throw Error('Invalid local session.');
-      active={id:data.user.id,email,token:data.access_token,expiresAt:now()+Math.min(data.expires_in,3600)*1000};return current();
+      active={id:data.user.id,email,token:data.access_token,expiresAt:now()+Math.min(data.expires_in,3600)*1000};loadPending();return current();
     }
     async function recover(email){
       if(!cfg||!safeEmail(email))throw Error('Use a synthetic .invalid test address only.');
@@ -84,42 +91,84 @@
     }
     async function listLedger(){
       const g=generation,s=ensure(g);
-      const result=await request(cfg.rest+'/ledger_entries?select=id,direction,amount_paise,category,occurred_at&order=occurred_at.desc','GET',null,s.token,g);
+      const result=await request(cfg.rest+'/ledger_entries?select=id,client_mutation_id,direction,amount_paise,category,occurred_at&order=occurred_at.desc','GET',null,s.token,g);
       ensure(g);
       if(!Array.isArray(result))throw Error('Invalid ledger response.');
       return result.filter(x=>uuid.test(x?.id??'')&&['income','expense'].includes(x.direction)&&Number.isSafeInteger(Number(x.amount_paise))&&Number(x.amount_paise)>0&&categories.includes(x.category)&&Number.isFinite(Date.parse(x.occurred_at))).map(x=>({
-        id:x.id,kind:x.direction==='income'?'Income':'Expense',amount:Number(x.amount_paise)/100,source:x.category,date:new Date(Date.parse(x.occurred_at)+19800000).toISOString().slice(0,10)
+        id:x.id,mutation:x.client_mutation_id,kind:x.direction==='income'?'Income':'Expense',amount:Number(x.amount_paise)/100,source:x.category,date:new Date(Date.parse(x.occurred_at)+19800000).toISOString().slice(0,10)
       }));
     }
-    async function importLedger(rows,approved){
-      if(approved!==true)return {imported:0,existing:0,conflicts:0,declined:true};
-      if(!cfg||!Array.isArray(rows)||rows.length>1000)throw Error('Invalid import preview.');
+    async function syncStatus(){
+      const g=generation,s=ensure(g),sg=++statusGeneration;
+      const v=await request(cfg.rest+'/rpc/worker_sync_status','POST',{},s.token,g);
+      ensure(g);if(sg!==statusGeneration)throw Error('Newer sync state requested.');
+      if(!Number.isSafeInteger(v?.epoch)||v.epoch<0||!['enabled','paused','revoked','history-deleted','account-deletion-requested'].includes(v.status)||typeof v.receipt_current!=='boolean'||!Number.isSafeInteger(v.record_count)||v.record_count<0)throw Error('Invalid sync state.');
+      syncState=v;return privacyState();
+    }
+    async function syncControl(action,approved){
+      if(approved!==true)return privacyState();
+      if(!['enable','pause','revoke','delete-history','request-account-deletion','retry'].includes(action)||privacyBusy)throw Error('Invalid privacy action.');
       const g=generation,s=ensure(g);
+      if(action==='enable'&&(localPending||storageFailed))throw Error('Confirm pending privacy action first.');
+      if(action==='retry'){if(!localPending)throw Error('No pending action.');action=localPending.action;}
+      else if(localPending&&action!==localPending.action)throw Error('Confirm pending privacy action first.');
+      const intended=localPending??{action,request:cryptoObj.randomUUID(),consent:cryptoObj.randomUUID()};
+      // No background retries: stop local writes before touching the network.
+      stopWrites();syncState=null;privacyBusy=true;
+      if(action!=='enable')savePending(intended);
+      try{
+        let receipt=null;
+        if(['enable','revoke'].includes(action)){
+          receipt=await request(cfg.rest+'/rpc/record_worker_consent','POST',{p_purpose:'sync',p_notice_version:2,p_decision:action==='enable'?'grant':'revoke',p_recipient:null,p_client_mutation_id:intended.consent},s.token,g);
+          if(!uuid.test(receipt??''))throw Error('Invalid consent receipt.');
+        }
+        await request(cfg.rest+'/rpc/worker_sync_control','POST',{p_action:action,p_receipt:receipt,p_request:intended.request,p_confirmed:true},s.token,g);
+        await syncStatus();ensure(g);
+        const target={enable:'enabled',pause:'paused',revoke:'revoked','delete-history':'history-deleted','request-account-deletion':'account-deletion-requested'}[action];
+        if(syncState.status!==target||(action==='enable'&&!syncState.receipt_current)||(['delete-history','request-account-deletion'].includes(action)&&syncState.record_count!==0)){
+          // A successful replay can report a newer action from another device.
+          // Do not clear the local stop or pretend the requested state is current.
+          if(action!=='enable')savePending({action,request:cryptoObj.randomUUID(),consent:cryptoObj.randomUUID()});
+          syncState=null;throw Error('Server state changed; explicitly retry the pending privacy action.');
+        }
+        if(action!=='enable')savePending(null);
+        return privacyState();
+      }finally{if(g===generation)privacyBusy=false;}
+    }
+    async function importLedger(rows,approved){
+      if(approved!==true)return {imported:0,existing:0,conflicts:0,deleted:0,declined:true};
+      if(!cfg||!Array.isArray(rows)||rows.length>1000)throw Error('Invalid import preview.');
+      const g=generation,s=ensure(g),wg=writeGeneration,signal=writeController?.signal;
       // Reject tampered previews, keep coarse data only, and never transmit localIds.
       const ids=new Set();
       for(const r of rows){
         if(typeof r.localId!=='string'||!r.localId||r.localId.length>128||ids.has(r.localId)||!['income','expense'].includes(r.direction)||!Number.isSafeInteger(r.amount_paise)||r.amount_paise<1||r.amount_paise>100000000||!categories.includes(r.category)||!date(r.occurred_at?.slice(0,10))||!/^\d{4}-\d{2}-\d{2}T00:00:00\+05:30$/.test(r.occurred_at))throw Error('Invalid import item.');
         ids.add(r.localId);
       }
-      if(!rows.length)return {imported:0,existing:0,conflicts:0};
-      const consent=await deterministicUuid('income-pilot:sync-consent:v1:'+s.id+':'+JSON.stringify([...ids].sort()),cryptoObj);
-      ensure(g);
-      await request(cfg.rest+'/rpc/record_worker_consent','POST',{p_purpose:'sync',p_notice_version:1,p_decision:'grant',p_recipient:null,p_client_mutation_id:consent},s.token,g);
-      let imported=0,existing=0,conflicts=0;
+      if(!canImport())throw Error('Enable sync explicitly first.');
+      const epoch=syncState.epoch;
+      const counts={imported:0,existing:0,conflicts:0,deleted:0,conflicting:[]};
       for(const row of rows){
         const mutation=await deterministicUuid('income-pilot:ledger:v1:'+s.id+':'+row.localId,cryptoObj);
         ensure(g);
-        const fetchRow=()=>request(cfg.rest+'/ledger_entries?client_mutation_id=eq.'+mutation+'&select=direction,amount_paise,category,occurred_at','GET',null,s.token,g);
-        let old=await fetchRow();
-        if(!Array.isArray(old)||old.length>1)throw Error('Unexpected import lookup.');
-        const {localId,...payload}=row;
-        if(old.length){if(same(old[0],payload))existing++;else conflicts++;continue;}
-        await request(cfg.rest+'/ledger_entries?on_conflict=owner_id,client_mutation_id','POST',{id:mutation,client_mutation_id:mutation,...payload},s.token,g,'resolution=ignore-duplicates,return=minimal');
-        old=await fetchRow();
-        if(old.length!==1)throw Error('Import could not be confirmed. Retry explicitly.');
-        if(same(old[0],payload))imported++;else conflicts++;
+        if(wg!==writeGeneration||!canImport()||epoch!==syncState.epoch)throw Error('Local transfer stopped.');
+        const result=await request(cfg.rest+'/rpc/worker_sync_put','POST',{p_epoch:epoch,p_mutation:mutation,p_direction:row.direction,p_amount:row.amount_paise,p_category:row.category,p_at:row.occurred_at},s.token,g,undefined,signal);
+        if(result==='inserted')counts.imported++;
+        else if(result==='existing')counts.existing++;
+        else if(result==='conflict'){counts.conflicts++;counts.conflicting.push(row.localId);}
+        else if(result==='deleted')counts.deleted++;
+        else throw Error('Unknown sync receipt.');
       }
-      ensure(g);return {imported,existing,conflicts};
+      ensure(g);if(wg!==writeGeneration)throw Error('Local transfer stopped.');
+      return counts;
+    }
+    async function deleteSynced(mutation,approved){
+      if(approved!==true)return false;
+      if(!uuid.test(mutation??'')||privacyBusy||localPending||storageFailed)throw Error('Pending privacy action or invalid record.');
+      const g=generation,s=ensure(g);stopWrites();
+      if(!syncState)throw Error('Refresh server state first.');
+      const result=await request(cfg.rest+'/rpc/worker_sync_delete','POST',{p_epoch:syncState.epoch,p_mutation:mutation,p_confirmed:true},s.token,g);
+      if(result!=='deleted')throw Error('Deletion not confirmed.');return true;
     }
     const PILOT_ACTIONS=new Set(['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_referral_view','pilot_referral_event']);
     async function pilotAction(action,args={}){
@@ -150,7 +199,7 @@
       if(!uuid.test(id??'')||!['accepted','booking','handover','first-paid','cancelled'].includes(kind))throw Error('Invalid fictional event.');
       return pilotAction('pilot_referral_event',{p_referral:id,p_kind:kind,p_event:cryptoObj.randomUUID(),p_confirmed:true});
     }
-    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger,pilotAction,interest,referral,referralEvent});
+    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger,syncStatus,syncControl,privacyState,canImport,deleteSynced,pilotAction,interest,referral,referralEvent});
   }
   return Object.freeze({config,create,preview,deterministicUuid});
 });

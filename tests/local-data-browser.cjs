@@ -47,7 +47,7 @@ const raw=JSON.stringify(data);
     await page.getByRole('button',{name:'Export local data (JSON)'}).click();
     assert.deepEqual(JSON.parse(await fs.readFile(await (await portable).path(),'utf8')),before[0]);
     page.once('dialog',d=>d.accept());
-    await page.getByRole('button',{name:'Erase all Income OS data'}).click();
+    await page.getByRole('button',{name:'Erase guest data'}).click();
     assert.deepEqual(await page.evaluate(([k,r])=>[localStorage.getItem(k),localStorage.getItem(r)],[key,recoveryKey]),[null,null]);
     await page.evaluate(k=>localStorage.setItem(k,'{broken: x'),key);
     await page.reload();

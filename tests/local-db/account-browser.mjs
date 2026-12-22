@@ -9,10 +9,10 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
 const allowedAuth=new Set(['/auth/token','/auth/recover','/auth/logout','/auth/verify','/auth/user']);
-const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent',...['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_share_interest','pilot_referral_view','pilot_referral_event','pilot_referral_start'].map(n=>'/rest/rpc/'+n)]);
+const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent',...['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_share_interest','pilot_referral_view','pilot_referral_event','pilot_referral_start','worker_sync_status','worker_sync_control','worker_sync_put','worker_sync_delete'].map(n=>'/rest/rpc/'+n)]);
 export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation}){
   const {chromium}=require('playwright');
-  const files=resolve('www');let failNextInsert=false,proxyWrites=0;
+  const files=resolve('www');let failNextInsert=false,proxyWrites=0,holdNextInsert=false,heldInsert=null,releaseInsert=null;
   const server=createServer(async(req,res)=>{
     try{
       const u=new URL(req.url,'http://127.0.0.1');
@@ -28,8 +28,9 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation})
         if(req.headers.prefer)headers.Prefer=req.headers.prefer;
         const r=await fetch(upstream,{method:req.method,redirect:'error',headers,body:['POST','PUT'].includes(req.method)?body:undefined,signal:AbortSignal.timeout(15000)});
         const payload=await r.text();
-        if(req.method==='POST'&&u.pathname==='/rest/ledger_entries'&&r.ok){
+        if(req.method==='POST'&&u.pathname==='/rest/rpc/worker_sync_put'&&r.ok&&payload==='"inserted"'){
           proxyWrites++;
+          if(holdNextInsert){holdNextInsert=false;heldInsert();await new Promise(resolve=>{releaseInsert=resolve;setTimeout(resolve,5000);});}
           if(failNextInsert){failNextInsert=false;res.writeHead(502,{'Cache-Control':'no-store'}).end('Simulated lost response after actual insert');return;}
         }
         res.writeHead(r.status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(payload);
@@ -64,13 +65,16 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation})
     await p.click('#previewGuestLedger');await p.click('#declineGuestImport');
     assert.equal((await remoteRows(a)).length,0);assert.equal(proxyWrites,0);
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),guestKey),guest);
-    await p.click('#previewGuestLedger');failNextInsert=true;await p.click('#confirmGuestImport');
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=enable]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    await p.click('#previewGuestLedger');await p.locator('[data-sync-select="1"]').uncheck();await p.getByText('1 of 2 actual income/expense entries selected.',{exact:false}).waitFor();failNextInsert=true;await p.click('#confirmGuestImport');
     await p.getByText('Import not fully confirmed.',{exact:false}).waitFor({timeout:15000});
     assert.equal((await remoteRows(a)).length,1);
-    await p.click('#confirmGuestImport');await p.getByText('Imported 1, already present 1, conflicts skipped 0.',{exact:false}).waitFor({timeout:15000});
+    await p.click('#confirmGuestImport');await p.getByText('Imported 0, already present 1, conflicts skipped 0, previously deleted 0.',{exact:false}).waitFor({timeout:15000});
+    assert.equal((await remoteRows(a)).length,1);
+    await p.click('#previewGuestLedger');await p.locator('[data-sync-select="0"]').uncheck();await p.click('#confirmGuestImport');await p.getByText('Imported 1, already present 0, conflicts skipped 0, previously deleted 0.',{exact:false}).waitFor({timeout:15000});
     assert.equal((await remoteRows(a)).length,2);
     await p.click('#previewGuestLedger');await p.click('#confirmGuestImport');
-    await p.getByText('Imported 0, already present 2, conflicts skipped 0.',{exact:false}).waitFor({timeout:15000});
+    await p.getByText('Imported 0, already present 2, conflicts skipped 0, previously deleted 0.',{exact:false}).waitFor({timeout:15000});
     assert.equal((await remoteRows(a)).length,2);assert.equal(proxyWrites,2);
     await p.click('#mobileNav [data-nav=earn]');assert.match(await p.innerText('#content'),/₹400/);assert.equal(await p.locator('#ledgerForm').count(),0);
     await p.click('#mobileNav [data-nav=compare]');
@@ -151,5 +155,76 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation})
     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
     assert.equal((await remoteRows(a)).length,2);assert.equal((await remoteRows(b)).length,0);
     console.log('PASS real loopback Auth + PostgREST mobile browser: decline no writes, import/lost response/retry exactly two entries, account isolation, no guest persistence change, expiry, sign-out and disposable SMTP recovery');
+    // Independent second browser/device reuses this user's fictional local record IDs.
+    const p2=await browser.newPage({viewport:{width:360,height:780}});
+    const changed=JSON.parse(guest);changed.ledger[0].amount+=20;
+    await p2.addInitScript(({guestKey,changed})=>{window.__INCOME_DEV_CONFIG__={mode:'disposable-local',authPath:'/auth',restPath:'/rest'};if(!localStorage.getItem(guestKey))localStorage.setItem(guestKey,JSON.stringify(changed));},{guestKey,changed});
+    p2.on('pageerror',e=>errors.push(e.message));p2.on('request',r=>{if(!r.url().startsWith(origin+'/'))external.push(r.url());});
+    await p2.goto(origin+'/');
+    await p2.click('#mobileNav [data-nav=profile]');await p2.click('[data-nav=account]');
+    async function loginSecond(){await p2.fill('#devEmail',a.email);await p2.fill('#devPassword',a.password);await p2.click('#devSignInForm .action');await p2.locator('#previewGuestLedger').waitFor({timeout:15000});}
+    await login(a);await loginSecond();
+    await p2.click('#previewGuestLedger');await p2.click('#confirmGuestImport');
+    await p2.getByText('Conflict: server copy retained; local copy unchanged',{exact:false}).waitFor();
+    assert.equal((await remoteRows(a)).length,2);assert.equal(await p2.locator('#confirmGuestImport').isDisabled(),true);
+    await p2.click('#declineGuestImport');await p2.click('#previewGuestLedger');
+    await p.context().setOffline(true);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=pause]');
+    await p.getByText('Privacy action not confirmed by server.',{exact:false}).waitFor();
+    assert.match(await p.locator('#syncPending').innerText(),/pause pending server confirmation/);
+    await p.click('#previewGuestLedger');assert.equal(await p.locator('#confirmGuestImport').isDisabled(),true);
+    await p.context().setOffline(false);
+    await p.reload();await openAccount();await login(a);
+    assert.match(await p.locator('#syncPending').innerText(),/pause pending server confirmation/);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=retry]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    assert.match(await p.locator('#syncStatus').innerText(),/paused/);
+    await p2.click('#confirmGuestImport');await p2.getByText('Import not fully confirmed.',{exact:false}).waitFor();assert.equal(await p2.locator('#confirmGuestImport').isDisabled(),true);
+    assert.equal((await remoteRows(a)).length,2);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=enable]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    await p2.click('#refreshSync');await p2.getByText('Server status refreshed.',{exact:true}).waitFor();
+    await p2.click('#mobileNav [data-nav=earn]');
+    const download=p2.waitForEvent('download');await p2.click('#exportLedger');assert.equal((await download).suggestedFilename(),'income-os-ledger.csv');
+    assert.match(await p2.locator('[data-sync-delete]').first().getAttribute('data-sync-delete'),/^[0-9a-f-]{36}$/);
+    const deletionResponse=p2.waitForResponse(r=>r.url().includes('/rpc/worker_sync_delete'),{timeout:10000});
+    p2.once('dialog',x=>x.accept());await p2.locator('[data-sync-delete]').first().click();
+    const deleteRes=await deletionResponse;assert.equal(deleteRes.status(),200,'delete server response');
+    await p2.waitForFunction(()=>document.querySelectorAll('[data-sync-delete]').length===1,{},{timeout:10000});
+    await p.click('#previewGuestLedger');await p.click('#confirmGuestImport');await p.getByText('previously deleted 1.',{exact:false}).waitFor();
+    assert.equal((await remoteRows(a)).length,1);
+    await p.context().setOffline(true);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=delete-history]');
+    await p.getByText('Privacy action not confirmed by server.',{exact:false}).waitFor();
+    assert.match(await p.locator('#syncPending').innerText(),/Local account ledger cleared; remote deletion is not confirmed/);
+    await p.click('#mobileNav [data-nav=earn]');assert.match(await p.innerText('#content'),/No records imported yet/);
+    assert.equal((await remoteRows(a)).length,1);
+    await p.context().setOffline(false);await openAccount();
+    await p.click('#refreshSync');await p.getByText('Server status refreshed.',{exact:true}).waitFor();
+    assert.match(await p.locator('#syncPending').innerText(),/remote deletion is not confirmed/);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=retry]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    assert.equal((await remoteRows(a)).length,0);assert.equal(await p.locator('#syncPending').count(),0);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=enable]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    await p.click('#previewGuestLedger');await p.click('#confirmGuestImport');await p.getByText('previously deleted 2.',{exact:false}).waitFor();
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=revoke]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    assert.match(await p.locator('#syncStatus').innerText(),/revoked/);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=request-account-deletion]');await p.getByText('Account deletion requested, not completed.',{exact:false}).waitFor();
+    assert.equal((await remoteRows(a)).length,0);assert.equal((await remoteRows(b)).length,0);
+    assert.equal(await p.evaluate(k=>localStorage.getItem(k),guestKey),guest);
+    await p2.close();
+    // Stop an actual active import after the first server insert but before its reply.
+    await p.click('#devSignOut');await p.locator('#devEmail').waitFor();
+    await login({...b,password:newPassword});
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=enable]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    await p.click('#previewGuestLedger');holdNextInsert=true;const arrived=new Promise(resolve=>heldInsert=resolve);
+    await p.click('#confirmGuestImport');await Promise.race([arrived,new Promise((_,reject)=>setTimeout(()=>reject(Error('No first insert')),10000))]);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=pause]');
+    await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();releaseInsert?.();
+    assert.equal((await remoteRows(b)).length,1,'only in-flight record persisted; remaining local writes cancelled');
+    assert.match(await p.locator('#syncStatus').innerText(),/paused/);
+    p.once('dialog',x=>x.accept());await p.click('[data-sync-action=delete-history]');await p.getByText('Privacy action confirmed by local server.',{exact:true}).waitFor();
+    assert.equal((await remoteRows(b)).length,0);
+    console.log('PASS actual in-flight import cancellation: first accepted request retained, remaining writes cancelled, history deleted');
+    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+    console.log('PASS actual two-mobile-browser sync: selection, conflict retained, offline pause persisted/retry, stale device blocked, account export, deletion tombstone, offline history erase vs confirmed server, revoke, account request status and local guest preservation');
+
   }finally{await browser.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 }

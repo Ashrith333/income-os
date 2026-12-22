@@ -152,9 +152,9 @@
       "updated": "2026-12-22T09:19:18.565Z"
     },
     "R25": {
-      "status": "running",
-      "note": "Partial server foundation only: opt-in fixture migration compiles PGlite and passes real disposable Auth/PostgREST with two independent sessions for one synthetic owner and another owner. Direct ledger writes denied; explicit current v2 consent and epoch, pause/revoke/stale retry, exact duplicate/conflict, owner-scoped tombstone and delete-before-arrival, history deletion, account-deletion requested not confirmed. Same client ID across users isolated. No UI acceptance. Keep staged migration in test fixtures until R24 importer uses sync RPC; then move/copy to real migration and rerun whole account browser, actual two-device UI convergence, offline/local-first controls. No hosted changes.",
-      "updated": "2026-12-22T09:24:37.605Z"
+      "status": "done",
+      "note": "55 top-level CJS suites + PGlite pass; fresh actual local Auth/PostgREST/browser acceptance: explicit v2 enable before selected-only coarse sync; two independent mobile sessions, one selected record and lost-response retry, duplicate skip, conflict retained on server & local unchanged, pause/cancel active import after first received request, stale device denied, no automatic reconnect upload, offline pause intent survives reload, explicit retry; export and individual deletion tombstone, offline history cleared locally vs pending server confirmation, server deletion then stale reimport rejected, revoke and account-deletion requested-not-completed. Receiving server denies direct writes and uses owner/epoch/receipt/tombstones. Guest data untouched; only synthetic local accounts; no hosted sync/real account deletion. APK signed exact web assets, native full launch separately gated.",
+      "updated": "2026-12-22T09:35:50.875Z"
     }
   }
 }

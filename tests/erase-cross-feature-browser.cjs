@@ -35,7 +35,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await p.locator('[data-reminder-review]').count(),1);
   await p.evaluate(()=>nativeErase.length=0);
   await nav('profile');p.once('dialog',d=>d.accept());
-  await p.getByRole('button',{name:'Erase all Income OS data'}).click();
+  await p.getByRole('button',{name:'Erase guest data'}).click();
   await p.getByRole('heading',{name:'Make every hour count'}).waitFor();
   assert.equal(await state(),null);
   const effects=await p.evaluate(()=>nativeErase);

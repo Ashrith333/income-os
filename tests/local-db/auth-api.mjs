@@ -148,18 +148,15 @@ try{
   const moderation=await runModeration({db,account,api,expect});
   const {runReferrals}=await import('./referral-api.mjs');
   await runReferrals({db,api,expect,moderation});
+  await db.query(fixtures('20261222092100_consent_ledger_sync.sql'));
+  await db.query("notify pgrst, 'reload schema'");
+  await sleep(1000);
+  const {runSync}=await import('./sync-api.mjs');
+  await runSync({account,api,expect,auth,request});
   if(process.env.PILOT_ACCOUNT_BROWSER==='1'){
     const {runAccountBrowser}=await import('./account-browser.mjs');
     const c=await account(),d=await account();
     await runAccountBrowser({auth,rest,a:c,b:d,request,smtp,moderation});
-  }
-
-  if(process.env.PILOT_SYNC_API==='1'){
-    await db.query(fixtures('20261222092100_consent_ledger_sync.sql'));
-    await db.query("notify pgrst, 'reload schema'");
-    await sleep(1000);
-    const {runSync}=await import('./sync-api.mjs');
-    await runSync({account,api,expect,auth,request});
   }
 }finally{
   if(db)await db.end().catch(()=>{});
