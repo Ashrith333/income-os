@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "API33 alternate direct SwiftShader AVD reached boot=1, RUNNING_UNLOCKED, stable system_server/WebView and airplane mode. Newest exact installed digest 5343458231d4070c13b74e20616a7e9e0ecec77bc3f5dbb9293f000cb794e9e4 verified; am start returned timeout, visible launcher retry underway. Independent test-only signed instrumentation probe compiled and matches debug signature; can test real installed listener without WebView, no actual runtime assertions yet.",
-      "updated": "2026-12-22T08:33:51.723Z"
+      "note": "API33 actual prior installed digest 5343458231d... launch failed: renderer process SIGTRAP, Capacitor fatal unhandled renderer crash. Actual instrumentation denied and granted stages PASSED: old consent blocked, OS grant absent no count, production listener real dispatch C02=30000, exactly once/unarmed repeat ignored, production stop cleared and OS grant retained. Direct setup not UI. Added fail-closed native renderer-death recovery, no data clear, explicit retry. Static regression, compiled signed APK 03dafc3f260e62b91c61f9fb1eb2fdd22f34f29c69460672be75804863c1508c, runtime pending. R02 still requires actual app home/consent UI.",
+      "updated": "2026-12-22T08:38:16.400Z"
     },
     "R17": {
       "status": "done",
@@ -28,8 +28,8 @@
     },
     "R04": {
       "status": "running",
-      "note": "Found and fixed shift-stop gap: pause, explicit end, busy/driving/active lock and restart reconcile by native setEnabled(false), no automatic re-enable, OS grant may stay, mock count clears, failure warns revoke Android access. 44 top-level suites incl. 22 browser + PGlite pass. Added independent UIAutomator permission/sender/background/shift-end harness, syntax only; actual AVD permission test remains pending.",
-      "updated": "2026-12-22T07:38:20.335Z"
+      "note": "Actual API33 packaged listener probe (on prior digest 5343458231d4070c13b74e20616a7e9e0ecec77bc3f5dbb9293f000cb794e9e4) passed denied/obsolete consent, actual synthetic Android event counted once and C02 rate 30000, unarmed repeat ignored, production stop cleared while OS grant retained, disabled subsequent event ignored. Not UI proof. Controlled sender matching ID off-list stage in progress; actual shift-end/revoke UI pending. Added renderer death fail-closed stop+widget/shared draft and explicit retry; static test/build pass.",
+      "updated": "2026-12-22T08:38:16.466Z"
     },
     "R07": {
       "status": "done",

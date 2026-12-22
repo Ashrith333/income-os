@@ -69,7 +69,8 @@ public final class Probe extends Instrumentation {
             manager=target.getSystemService(NotificationManager.class);
             require(manager!=null,"notification manager unavailable");
             authorized=true;
-            boolean expectGrant="granted".equals(args.getString("stage"));
+            boolean noise="noise".equals(args.getString("stage"));
+            boolean expectGrant=noise||"granted".equals(args.getString("stage"));
             require(expectGrant||"denied".equals(args.getString("stage")),"invalid stage");
             require(granted()==expectGrant,"OS permission setup mismatch");
             stop();require(count()==0&&!enabled(),"clear initial state");
@@ -77,7 +78,13 @@ public final class Probe extends Instrumentation {
             require(!enabled(),"obsolete consent accepted");ok("obsolete consent blocked");
             prefs.edit().putInt("consent_version",2).putBoolean("had_grant",expectGrant).commit();
             require(enabled(),"current consent fixture rejected");
-            if(!expectGrant){
+            if(noise){
+                arm();
+                Bundle marker=new Bundle();marker.putString("stream","\nARMED_NOISE "+prefs.getLong("pending_at",0)+"\n");sendStatus(1,marker);
+                SystemClock.sleep(30000);
+                require(count()==0&&prefs.getLong("pending_at",0)>0,"off-list event consumed armed fixture");
+                ok("armed window remained unconsumed; host must verify controlled sender posted in window");
+            }else if(!expectGrant){
                 arm();ownPost();SystemClock.sleep(4000);
                 require(count()==0,"counted without OS permission");
                 ok("OS grant absent: actual self notification did not count");

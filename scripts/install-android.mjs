@@ -5,24 +5,7 @@ if(!fs.existsSync(main)) throw Error('Run npx cap add android first.');
 fs.mkdirSync(j,{recursive:true});
 for (const file of ['IncomeAgentPlugin.java','PilotNotificationListener.java','IncomeRideWidget.java','SyntheticRideDecision.java']) fs.copyFileSync(path.join(base,'native/android',file),path.join(j,file));
 for(const name of ["layout/income_ride_widget.xml","xml/income_ride_widget_info.xml"]){const target=path.join(main,"res",name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(base,"native/android/res",name),target)}
-const activity=path.join(j,'MainActivity.java');
-fs.writeFileSync(activity,`package com.incomeos.pilot;
-import android.os.Bundle;
-import android.content.Intent;
-import com.getcapacitor.BridgeActivity;
-public class MainActivity extends BridgeActivity {
-    @Override public void onCreate(Bundle savedInstanceState) {
-        IncomeRideWidget.clear(this);
-        registerPlugin(IncomeAgentPlugin.class);
-        super.onCreate(savedInstanceState);
-    }
-    @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        IncomeRideWidget.clear(this);
-    }
-}
-`);
+fs.copyFileSync(path.join(base,'native/android/MainActivity.java'),path.join(j,'MainActivity.java'));
 const manifest=path.join(main,'AndroidManifest.xml');
 let xml=fs.readFileSync(manifest,'utf8');
 if(!xml.includes('android.permission.POST_NOTIFICATIONS'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>');
