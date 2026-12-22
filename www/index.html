@@ -106,7 +106,7 @@ function onboarding(){
     const p=config?.platforms[id],cap=platformCapability(id);
     return '<fieldset class="pilot-platform"><legend>'+ (name??c.other)+'</legend><div class="formgrid"><div class="field"><label for="pilot-'+id+'-registration">'+c.registration+'</label><select id="pilot-'+id+'-registration" name="'+id+'_registration">'+htmlOptions(REGISTRATION,c.registrationNames,p?.registration)+'</select></div><div class="field"><label for="pilot-'+id+'-online">'+c.online+'</label><select id="pilot-'+id+'-online" name="'+id+'_online">'+htmlOptions(ONLINE,c.onlineNames,p?.online)+'</select></div></div><p class="field-help" data-readable="'+cap.readable+'" data-permitted="'+cap.permitted+'" data-connected="'+cap.connected+'">'+c.unreadable+' · '+c.permission+'</p></fieldset>';
   }).join('');
-  return intro+'<p class="note">'+c.notConnected+'</p><div class="card"><div class="field"><label for="pilotRole">'+c.role+'</label><select id="pilotRole">'+htmlOptions(ROLES,c.roleNames,role)+'</select></div><p class="field-help">'+c.changeRole+'</p><p class="field-help">'+c.savedRoles+': '+(savedRoles||c.empty)+'</p><form id="pilotPlatformsForm"><div class="formgrid"><div class="field"><label for="pilotVehicle">'+c.vehicle+'</label><select id="pilotVehicle" name="vehicle">'+htmlOptions(VEHICLES,c.vehicleNames,config?.vehicle)+'</select></div><div class="field"><label for="pilotLocality">'+c.locality+'</label><input id="pilotLocality" name="locality" maxlength="80" required value="'+esc(config?.locality??state.profile.city)+'"></div></div>'+rows+'<div class="button-row"><button class="action" type="submit">'+c.save+'</button><button class="secondary" type="submit" value="none">'+c.saveNone+'</button>'+guest+'</div></form></div>'+(!config||!Object.values(config.platforms).some(p=>p.registration==='approved')?guide:'')+'</section>';
+  return intro+'<p class="note">'+c.notConnected+'</p><div class="card"><div class="field"><label for="pilotRole">'+c.role+'</label><select id="pilotRole">'+htmlOptions(ROLES,c.roleNames,role)+'</select></div><p class="field-help">'+c.changeRole+'</p><p class="field-help">'+c.savedRoles+': '+(savedRoles||c.empty)+'</p><form id="pilotPlatformsForm"><div class="formgrid"><div class="field"><label for="pilotVehicle">'+c.vehicle+'</label><select id="pilotVehicle" name="vehicle">'+htmlOptions(VEHICLES,c.vehicleNames,config?.vehicle)+'</select></div><div class="field"><label for="pilotLocality">'+c.locality+'</label><input id="pilotLocality" name="locality" maxlength="80" required value="'+esc(config?.locality??state.profile.city)+'"></div></div>'+rows+'<div class="button-row"><button class="action" type="submit">'+c.save+'</button><button class="secondary" type="submit" value="none">'+c.saveNone+'</button>'+guest+'</div></form></div>'+(!config||!Object.values(config.platforms).some(p=>p.registration==='approved')?guide:'<div class="button-row">'+action('readiness','Unlock more work',true)+'</div>')+'</section>';
 }
 function savePilotRole(d,none=false){
   const o=state.onboarding,c=pilotCopy(),locality=safeLocality(d.locality);
@@ -525,26 +525,26 @@ function readiness(){
   const w=IncomeCore.normalizeReadiness(state.readiness??{city:wp?.area||state.profile.city,asset:wp?.vehicles?.length===1?wp.vehicles[0]:state.shift?.asset??null,registrations:savedCab?{"uber-cab":savedCab.registration}:{}});
   const opts=(id,label,choices,labels,value)=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label><select id="'+id+'" name="'+id+'">'+htmlOptions(choices,labels,value??'')+'</select></div>';
   const select=(id,label,value)=>opts(id,label,['','yes','no'],['Not specified','Yes','No'],value===true?'yes':value===false?'no':'');
-  const docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit'];
-  const providers=[['uber-cab','Uber car owner-driver'],['uber-fleet','Uber partner driver'],['uc-ac','Urban Company AC partner'],['ncs','NCS jobseeker']];
+  const docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit','Government ID (Aadhaar or voter ID)','PAN','Bank details available','Provider KYC completed'];
+  const providers=[['uber-cab','Uber car owner-driver'],['uber-fleet','Uber partner driver'],['uc-ac','Urban Company AC partner'],['ncs','NCS jobseeker'],['swiggy','Swiggy delivery'],['porter','Porter goods delivery'],['namma','Namma Yatri']];
   const status={ready:'Prepared to explore, not verified work','needs-signup':'Needs signup / approval','needs-document':'Needs document','needs-resource':'Needs vehicle or resource','needs-training':'Needs training','unavailable':'Not currently available','unknown':'Needs details'};
-  const results=IncomeWorkReadiness.paths.map(p=>({p,r:IncomeWorkReadiness.evaluatePath(p,w)}));
+  const results=IncomeWorkReadiness.paths.map(p=>({p,r:IncomeWorkReadiness.evaluatePath(p,w)})).sort((a,b)=>IncomeWorkReadiness.statuses.indexOf(a.r.status)-IncomeWorkReadiness.statuses.indexOf(b.r.status));
   return head('Unlock more work','See the next step from your own preparation, not a promise of available jobs.')+
-    '<div class="note">Current local intake and earnings are not verified for any path. All checklist answers are self-reported, stored on this device only. No ID numbers or document uploads.</div>'+
+    '<div class="note">Current local intake and earnings are not verified for any path. Hours and budget are only assessed against verified thresholds. All checklist answers are self-reported, stored on this device only. No ID numbers or document uploads.</div>'+
     '<form id="readinessForm" class="card"><h3>Your preparation</h3><div class="formgrid">'+
     opts('readyAsset','Vehicle or tools',['',...IncomeCore.ASSETS],['Not specified',...IncomeCore.ASSETS],w.asset)+
     offerInput('readyCity','Work area','text',w.city,'maxlength="80"')+
     offerInput('readyHours','Available hours per day','number',w.hours,'min="0" max="16" step="0.5"')+
     offerInput('readyBudget','Available setup budget (₹)','number',w.budget,'min="0" max="1000000"')+
     docs.map((d,i)=>select('readyDoc'+i,d,w.documents[d])).join('')+
-    select('readyTraining','Completed AC service training',w.skills===null?null:w.skills.includes('AC service training'))+
+    select('readyTraining','Completed AC service training',w.skills===null?null:w.skills.includes('AC service training'))+select('readyRental','Rental bicycle arranged',w.resources?.['Rental bicycle arranged'])+
     providers.map(([id,label])=>opts('readyReg-'+id,label+' registration',['','approved','pending','none'],['Unknown','Approved / registered','Pending','Not registered'],w.registrations[id])).join('')+
     '</div><div class="button-row"><button class="action" type="submit">Compare pathways</button><button class="secondary" type="button" id="forgetReadiness">Forget checklist</button></div></form>'+
     '<div class="section-head"><h2>Possible pathways</h2></div><div class="grid full-mobile">'+
-    results.map(({p,r})=>'<article data-readiness="'+p.id+'" class="card"><span class="tag">'+status[r.status]+'</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.category)+'</p><p>'+esc(p.context)+'</p>'+
+    results.map(({p,r},i)=>(i===0||results[i-1].r.status!==r.status?'<h3 style="grid-column:1/-1">'+status[r.status]+'</h3>':'')+'<article data-readiness="'+p.id+'" class="card"><span class="tag">'+status[r.status]+'</span><h3>'+esc(p.title)+'</h3><p>'+esc(p.category)+'</p><p>'+esc(p.context)+'</p>'+
       (r.missing?.length?'<p><strong>Missing:</strong> '+esc(r.missing.join(', '))+'</p>':'')+
       (r.unknown?.length?'<p><strong>Check:</strong> '+esc(r.unknown.join(', '))+'</p>':'')+
-      '<p>Intake / city: unknown. '+(r.cost!=null?'Published fee: '+money(r.cost)+' ('+esc(p.costScope)+')':'Setup cost: unknown')+'.</p><p>Time to activation: unknown · First payout: unknown</p>'+
+      '<p>Intake / city: unknown. '+(p.costDisplay?esc(p.costDisplay):r.cost!=null?'Published fee: '+money(r.cost)+' ('+esc(p.costScope)+')':'Setup cost: unknown')+'.</p><p>Activation: '+esc(p.activation??'unknown')+' · Payout: '+esc(p.payout??'unknown')+'</p>'+
       '<p class="field-help">Public information checked '+esc(p.evidence.checked)+'; reconfirm directly.</p><a class="action" href="'+p.url+'" target="_blank" rel="noopener noreferrer">Official requirements ↗</a>'+
       (p.next?'<p><a href="'+p.next+'" target="_blank" rel="noopener noreferrer">Official registration ↗</a></p>':'')+'</article>').join('')+'</div>';
 }
@@ -750,11 +750,11 @@ if(form.id==='workProfileForm'){
   state.workProfile=IncomeCore.normalizeWorkProfile(draft);state.onboarding.language=state.workProfile.lang;workDraft=null;save();render();toast('Work profile saved on this device.');return;
 }
 if(form.id==='readinessForm'){
-  e.preventDefault();const d=Object.fromEntries(new FormData(form)),docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit'];
+  e.preventDefault();const d=Object.fromEntries(new FormData(form)),docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit','Government ID (Aadhaar or voter ID)','PAN','Bank details available','Provider KYC completed'];
   const documents={},registrations={};
   docs.forEach((label,i)=>{const value=d['readyDoc'+i];if(value==='yes'||value==='no')documents[label]=value==='yes'});
-  for(const item of ['uber-cab','uber-fleet','uc-ac','ncs']){registrations[item]=d['readyReg-'+item]}
-  state.readiness=IncomeCore.normalizeReadiness({asset:d.readyAsset,city:d.readyCity,hours:d.readyHours,budget:d.readyBudget,documents,registrations,
+  for(const item of ['uber-cab','uber-fleet','uc-ac','ncs','swiggy','porter','namma']){registrations[item]=d['readyReg-'+item]}
+  state.readiness=IncomeCore.normalizeReadiness({asset:d.readyAsset,city:d.readyCity,hours:d.readyHours,budget:d.readyBudget,documents,registrations,resources:d.readyRental==='yes'?{'Rental bicycle arranged':true}:d.readyRental==='no'?{'Rental bicycle arranged':false}:{},
     skills:d.readyTraining==='yes'?['AC service training']:d.readyTraining==='no'?[]:null});
   save();render();return;
 }

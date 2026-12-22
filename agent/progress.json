@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Signed debug APK SHA256 34746155c0553cc2003da7a6fee960ba3f15a2ccb27b76ae9a5d4a8a12b8262b, 10 exact assets and widget declarations pass. No native device available in this VM; SDK manifest retrieval failed. Prior installed Astra build did not pass WebView launch. All actual launcher, permission, offline, share and background stages pending.",
-      "updated": "2026-12-22T06:23:04.246Z"
+      "note": "Current signed debug APK SHA256 c0a951ab114b6a035a905688910a8ab44e9a6dd9c9598f95d094a57e719020cd; 10 exact assets, widget package checks pass. No Android SDK system image or actual device in this VM; manifest retrieval failed. Actual launcher/permission/background/share/offline launch remain unverified.",
+      "updated": "2026-12-22T06:26:22.012Z"
     },
     "R17": {
       "status": "done",
@@ -42,9 +42,9 @@
       "updated": "2026-12-22T05:49:45.655Z"
     },
     "R18": {
-      "status": "running",
-      "note": "Readiness UI reachable from Discover, no-platform onboarding and Earnings. Four source-checked public routes (Uber owner-driver/partner vehicle, Urban Company AC training, NCS search); local preparation checklist for vehicle, documents, training, registration, hours, budget and area. Stale evidence downgrades readiness; intake/area, activation and payout remain explicitly unknown; only NCS portal fees known. 360px browser and 22 suites pass. More city/provider and pathway evidence needed before acceptance.",
-      "updated": "2026-12-22T06:06:32.209Z"
+      "status": "done",
+      "note": "Mobile and model tests verify nine public pathways: Uber own/partner vehicle, Swiggy bike/cycle/rental, Porter two-wheeler, Namma Yatri auto/cab, Urban Company AC, NCS job-search. Grouped self-reported preparation, missing/unknown document/resource/signup/training, provider fee and timing where published, official next steps. All local intake unknown; first payout date unknown. Reachable after setup incl no-platform, Discover and Earnings. Stale evidence downgrades and forget checklist works. Full 29 suites plus PGlite pass; actual Android tracked separately.",
+      "updated": "2026-12-22T06:26:21.943Z"
     },
     "R05": {
       "status": "blocked",

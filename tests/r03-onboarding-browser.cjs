@@ -42,6 +42,7 @@ const key='income-os-v0.1';
   await page.locator('#pilot-rapido-registration').selectOption('pending');
   await page.getByRole('button',{name:'Save this role'}).click();
   assert.equal(await page.locator('[data-readable=false][data-permitted=false][data-connected=false]').count(),8);
+  assert.equal(await page.locator('[data-nav=readiness]').count(),1);
   let s=await stored();
   assert.deepEqual(s.onboarding.byRole.auto,{vehicle:'auto',locality:'Jayanagar',platforms:{
     uber:{registration:'approved',online:'online'},rapido:{registration:'pending',online:'unknown'}

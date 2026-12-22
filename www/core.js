@@ -123,14 +123,15 @@
     return result;
   };
   function normalizeReadiness(raw){
-    const r=object(raw)?raw:{},documents={},registrations={};
-    for(const item of ['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit']){
+    const r=object(raw)?raw:{},documents={},registrations={},resources={};
+    for(const item of ['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit','Government ID (Aadhaar or voter ID)','PAN','Bank details available','Provider KYC completed']){
       if(typeof r.documents?.[item]==='boolean')documents[item]=r.documents[item];
     }
-    for(const item of ['uber-cab','uber-fleet','uc-ac','ncs']){
+    for(const item of ['uber-cab','uber-fleet','uc-ac','ncs','swiggy','porter','namma']){
       if(['approved','pending','none'].includes(r.registrations?.[item]))registrations[item]=r.registrations[item];
     }
-    return {asset:ASSETS.includes(r.asset)?r.asset:null,documents,registrations,
+    if(typeof r.resources?.['Rental bicycle arranged']==='boolean')resources['Rental bicycle arranged']=r.resources['Rental bicycle arranged'];
+    return {asset:ASSETS.includes(r.asset)?r.asset:null,documents,registrations,...(Object.keys(resources).length?{resources}:{}),
       skills:Array.isArray(r.skills)?r.skills.filter(x=>x==='AC service training').slice(0,1):null,
       hours:number(r.hours,0,16),budget:number(r.budget,0,1000000),city:str(r.city,80)??''};
   }

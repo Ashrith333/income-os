@@ -15,6 +15,7 @@
       if(!known)unknown.push(label);else if(!pass){groups.add(group);missing.push(label);}
     };
     if(path.assets?.length)check(worker.asset!=null,path.assets.includes(worker.asset),'needs-resource','Compatible vehicle or equipment');
+    for(const item of path.resources??[])check(Object.hasOwn(worker.resources??{},item),worker.resources?.[item]===true,'needs-resource',item);
     for(const d of path.documents??[])check(Object.hasOwn(worker.documents??{},d),worker.documents?.[d]===true,'needs-document',d);
     for(const skill of path.skills??[])check(Array.isArray(worker.skills),worker.skills?.includes(skill),'needs-training',skill);
     if(path.provider)check(Object.hasOwn(worker.registrations??{},path.provider),
@@ -38,6 +39,35 @@
     {id:'uc-ac',title:'Urban Company · AC service and repair',category:'Local service / training',provider:'uc-ac',
       skills:['AC service training'],evidence,url:'https://www.urbancompany.com/blog/setting-up-service-partners-for-success-upskilling-at-urban-company',
       next:'https://partner.urbancompany.com/',context:'Specialized onboarding training is described. Current training, tool, fee, city and intake terms need confirmation.'},
+    {id:'swiggy-bike',title:'Swiggy · motorbike delivery',category:'Flexible delivery',provider:'swiggy',
+      assets:['Two-wheeler'],documents:['Government ID (Aadhaar or voter ID)','PAN','Driving licence','Bank details available'],evidence,
+      url:'https://ride.swiggy.com/',costDisplay:'About ₹1,500 onboarding fee; city-specific instalments after onboarding',
+      activation:'Provider advertises onboarding within 24 hours; local approval not confirmed',
+      payout:'Weekly bank transfer schedule; first transfer date unknown',
+      context:'Partner delivery route. Documents can be submitted later per the provider, but approval and local work are not confirmed.'},
+    {id:'swiggy-cycle',title:'Swiggy · bicycle delivery',category:'Flexible delivery',provider:'swiggy',assets:['Bicycle'],
+      documents:['Government ID (Aadhaar or voter ID)','PAN','Bank details available'],evidence,
+      url:'https://ride.swiggy.com/',costDisplay:'About ₹1,500 onboarding fee; city-specific instalments after onboarding',
+      activation:'Provider advertises onboarding within 24 hours; local approval not confirmed',
+      payout:'Weekly bank transfer schedule; first transfer date unknown',
+      context:'The provider says a driving licence is not required for cycle delivery. Confirm route availability and exact terms.'},
+    {id:'swiggy-rent',title:'Swiggy · explore rented cycle delivery',category:'No owned vehicle',provider:'swiggy',
+      resources:['Rental bicycle arranged'],documents:['Government ID (Aadhaar or voter ID)','PAN','Bank details available'],evidence,
+      url:'https://ride.swiggy.com/',costDisplay:'About ₹1,500 onboarding fee; rental cost/deposit unknown',
+      activation:'Provider advertises onboarding within 24 hours; rental and local approval unverified',
+      payout:'Weekly bank transfer schedule; first transfer date unknown',
+      context:'Swiggy describes rental options and possible vendor introductions. Confirm a usable bicycle and rental agreement directly before treating it as a resource.'},
+    {id:'porter-bike',title:'Porter · two-wheeler goods delivery',category:'Flexible goods delivery',provider:'porter',
+      assets:['Two-wheeler'],documents:['Driving licence','Vehicle registration','Vehicle insurance','Government ID (Aadhaar or voter ID)','Bank details available'],evidence,
+      url:'https://porter.in/partners',costDisplay:'Published registration fee ₹0; equipment and ongoing costs not established',
+      activation:'Document verification and trial order described; activation time unknown',
+      payout:'Provider describes weekly payouts; first transfer date unknown',
+      context:'Partner FAQ describes bike and scooter attachment. Confirm city, required documents and verification with the provider.'},
+    {id:'namma',title:'Namma Yatri · auto or cab',category:'Flexible passenger rides',provider:'namma',
+      assets:['Passenger auto','Car'],documents:['Provider KYC completed'],evidence,
+      url:'https://www.nammayatri.in/about/',costDisplay:'Driver plan fees vary; check current plan',
+      context:'The provider describes driver KYC for auto and cab. Check vehicle eligibility, city and applicable subscription directly.',
+      next:'https://nammayatri.in/plans/'},
     {id:'ncs',title:'National Career Service · job search',category:'Fixed shifts / no owned vehicle',provider:'ncs',
       evidence,upfrontCost:0,costScope:'NCS search and application services only',url:'https://ncs.gov.in/',
       context:'Government job-search and career resources. Each employer sets its own eligibility, location, hours and payment terms.'}
