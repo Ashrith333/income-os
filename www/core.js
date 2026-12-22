@@ -33,6 +33,8 @@
     const inputSource=['manual','paste'].includes(r.inputSource)?r.inputSource:null;
     if (!inputSource&&[platform,gross,cost,pickup,duration,wait].includes(null)) return null;
     const destination=required(r.destination,80),expiry=localTime(r.validUntil);
+    const recordedAt=number(r.recordedAt,1,8640000000000000,true);
+    const reviewedAt=number(r.reviewedAt,recordedAt??1,8640000000000000,true);
     const sourceDetail=object(r.details)?r.details:{};
     const detail={method:sourceDetail.method==='itemized'?'itemized':'total'};
     for(const field of ['pickupKm','workKm','repositionKm'])detail[field]=number(sourceDetail[field],0,10000);
@@ -43,6 +45,8 @@
     const category=JOBS.includes(r.category)&&r.category!=='any'?r.category:null;
     const onward=number(r.onward,0,1440,true);
     return {id,platform,gross,cost,pickup,duration,wait,demo:r.demo===true,
+      ...(recordedAt?{recordedAt}:{}),...(reviewedAt?{reviewedAt}:{}),
+      ...((r.validUntil&&!expiry)||r.invalidDeadline===true?{invalidDeadline:true}:{}),
       ...(category?{category}:{}),...(onward!==null?{onward}:{}),
       ...(inputSource?{inputSource,payBasis:['worker-payout','before-fees'].includes(r.payBasis)?r.payBasis:null,
         ...(destination?{destination}:{}),...(expiry?{validUntil:expiry}:{}),...(hasDetails?{details:detail}:{})}:{})};
@@ -87,6 +91,15 @@
   const localTime = v => typeof v==='string' && /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/.test(v) && date(v.slice(0,10))
     ? v : '';
   const istMs = v => localTime(v) ? Date.parse(v+':00+05:30') : null;
+  function offerPool(offer,now){
+    if(offer.demo===true)return 'demo';
+    const deadline=istMs(offer.validUntil);
+    if(!Number.isFinite(now)||offer.invalidDeadline||(offer.validUntil&&deadline===null)||
+        offer.recordedAt>now||offer.reviewedAt>now)return 'invalid';
+    if(deadline!==null&&deadline<=now)return 'expired';
+    // Unknown capture time on legacy data must survive as unknown, even after edits.
+    return deadline!==null&&Number.isSafeInteger(offer.recordedAt)?'timed':'estimate';
+  }
   const normalizeCost = raw => {
     const r=object(raw)?raw:{};
     return {energy:ENERGY.includes(r.energy)?r.energy:'unknown',
@@ -119,13 +132,12 @@
     const end=istMs(shift.end), appointment=istMs(shift.appointment);
     if(end!==null || appointment!==null){
       if(!Number.isFinite(now))return {state:'needs',reason:'Current time unavailable'};
-      const finish=now+(r.pickup+r.duration+r.wait)*60000;
+      const onward=appointment===null?0:number(r.onward,0,1440,true);
+      if(onward===null)return {state:'needs',reason:'Add travel time to the appointment'};
+      const finish=now+(r.pickup+r.duration+onward)*60000;
       if(end!==null && finish>end)return {state:'blocked',reason:'Finishes after shift end'};
       if(appointment!==null){
         if(finish+shift.buffer*60000>appointment)return {state:'blocked',reason:'Conflicts with next appointment'};
-        const onward=number(r.onward,0,1440,true);
-        if(onward===null)return {state:'needs',reason:'Add travel time to the appointment'};
-        if(finish+(onward+shift.buffer)*60000>appointment)return {state:'blocked',reason:'Conflicts with next appointment'};
       }
     }
     return {state:'fits',reason:''};
@@ -163,5 +175,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?Number(r.amount):-Number(r.amount)),0);
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,entry,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
+  return Object.freeze({clean,offer,offerPool,entry,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
 });

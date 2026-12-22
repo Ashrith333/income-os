@@ -58,7 +58,7 @@ const raw=JSON.stringify(data);
       await fetch('./core.js?signature=synthetic');
       await fetch('./fake-private-api');
       const keys=await caches.keys();
-      const cache=await caches.open(keys.find(k=>k.endsWith(':9')));
+      const cache=await caches.open(keys.find(k=>k.startsWith('income-os-public-shell:'+location.origin+'/:')));
       return (await cache.keys()).map(r=>new URL(r.url).pathname+new URL(r.url).search);
     });
     assert.equal(urls.length,8);

@@ -172,7 +172,9 @@ const shiftJobLabels=['Any work','Passenger rides','Delivery','Cargo','Local ser
 const offerPaise=v=>typeof v==='number'&&Number.isFinite(v)?Math.round(v*100):null;
 const offerMeters=v=>typeof v==='number'&&Number.isFinite(v)?Math.round(v*1000):null;
 function quoteOffer(o,s){
-  const d=o.details??{},price=offerPaise(o.gross),min=o.pickup+o.duration+o.wait;
+  const d=o.details??{},price=offerPaise(o.gross);
+  const onward=s.appointment?o.onward:o.wait;
+  const min=[o.pickup,o.duration,onward].every(Number.isFinite)?o.pickup+o.duration+onward:null;
   const pickup=offerMeters(d.pickupKm),work=offerMeters(d.workKm),repos=offerMeters(d.repositionKm);
   if(d.method!=='itemized'){
     const cost=offerPaise(o.cost),meters=[pickup,work,repos].some(v=>v===null)?null:pickup+work+repos;
@@ -185,7 +187,7 @@ function quoteOffer(o,s){
     tollsPaise:offerPaise(d.tolls),otherJobCostPaise:offerPaise(d.other),travelPaise:offerPaise(d.travel),
     maintenancePaise:offerPaise(d.maintenance),energyPaisePerKm:offerPaise(s.cost.energyPerKm),
     maintenancePaisePerKm:offerPaise(s.cost.maintenancePerKm),pickupMeters:pickup,workMeters:work,repositionMeters:repos,
-    pickupMin:o.pickup,workMin:o.duration,repositionMin:0,expectedWaitMin:o.wait});
+    pickupMin:o.pickup,workMin:o.duration,repositionMin:0,expectedWaitMin:o.wait,knownCommitment:!!s.appointment,commitmentTravelMin:o.onward});
   return {pay:price,cost:model.netPaise===null?null:price+model.assumedBonusPaise-model.netPaise,
     net:model.netPaise,perKm:model.paisePerKm,hoursRate:model.paisePerHour,minutes:model.cycleMinutes,bonus:model.assumedBonusPaise,
     missing:model.unknown};
@@ -227,16 +229,23 @@ function checkedOffers(){
   const s=shiftState(),now=Date.now(),offers=[],excluded=[];
   if(s.mode!=='available')return {s,offers,excluded};
   const book=IncomeOfferEvents.createBook(),lookup=new Map();
+  const pool=o=>IncomeCore.offerPool(o,now);
+  const hasPersonal=state.offers.some(o=>!o.demo);
   state.offers.forEach((o,i)=>{
     const candidateId=String(i+1),source=o.inputSource==='paste'?'paste':'manual';
     const expiresAt=IncomeCore.istMs(o.validUntil);
-    if(expiresAt!==null&&expiresAt<=now){excluded.push({o,reason:'Expired at your stated time'});return}
+    if(pool(o)==='invalid'){excluded.push({o,reason:'Needs details: review the recorded time and deadline'});return}
+    if(pool(o)==='demo'&&hasPersonal)return;
+    if(pool(o)==='expired'){excluded.push({o,reason:'Expired at your stated time'});return}
+    if(s.appointment&&o.onward==null){excluded.push({o,reason:'Add travel time to the appointment'});return}
     const q=quoteOffer(o,s);
     lookup.set(candidateId,o);
-    book.ingest({candidateId,revision:1,kind:'upsert',eventTime:now,expiresAt,
+    // Zero is an ordering sentinel for untimed legacy estimates, never shown as a capture.
+    const result=book.ingest({candidateId,revision:1,kind:'upsert',eventTime:o.recordedAt??0,expiresAt,
       payPaise:offerPaise(o.gross),remainingCostPaise:q.cost,payBasis:o.inputSource?o.payBasis:'before-fees',
-      pickupMin:o.pickup,workMin:o.duration,unpaidMin:o.wait,provider:o.platform,category:o.category,
+      pickupMin:o.pickup,workMin:o.duration,unpaidMin:s.appointment?o.onward:o.wait,provider:o.platform,category:o.category,
       destination:o.destination},source);
+    if(result.status==='invalid')excluded.push({o,reason:'Needs details: invalid date or values'});
   });
   const active=book.snapshot(now);
   for(const {event,missing} of active.needsDetails)excluded.push({
@@ -246,8 +255,13 @@ function checkedOffers(){
     const o=lookup.get(event.candidateId),check=IncomeCore.checkShift(s,o,now);
     if(check.state==='fits')offers.push(o);else excluded.push({o,reason:check.reason});
   }
-  offers.sort((a,b)=>quoteOffer(b,s).hoursRate-quoteOffer(a,s).hoursRate||a.pickup-b.pickup);
-  return {s,offers,excluded};
+  const group=offers.some(o=>pool(o)==='timed')?'timed':hasPersonal?'estimate':'demo';
+  const selected=offers.filter(o=>pool(o)===group);
+  for(const o of offers)if(pool(o)!==group)excluded.push({o,reason:'Estimate only · missing deadline or capture time. Compared separately from timed offers.'});
+  selected.sort((a,b)=>quoteOffer(b,s).hoursRate-quoteOffer(a,s).hoursRate||
+    a.pickup+a.duration-b.pickup-b.duration||a.pickup-b.pickup||
+    (b.recordedAt??0)-(a.recordedAt??0)||a.id.localeCompare(b.id));
+  return {s,offers:selected,excluded,group};
 }
 function shiftStatus(s){
   return '<div class="card row" id="shiftControls"><div><div class="small-label">Shift status</div><strong>'+shiftLabels[s.mode]+'</strong></div><div class="button-row">'+action('shift','Edit shift',true)+(s.mode==='available'?'<button class="secondary" id="pauseShift">Pause recommendations</button>':'')+'</div></div>';
@@ -298,15 +312,22 @@ function compare(){
   return top+'<div class="note warning">Estimates only. No gig platforms are connected. Fictional offers never count as earnings.</div>'+offerReview()+'<section id="offerResults">'+offerResults()+'</section>'+replayView();
 }
 function offerResults(){
-  const {s,offers,excluded}=checkedOffers();
+  const {s,offers,excluded,group}=checkedOffers();
+  const clock=ms=>new Date(ms+19800000).toISOString().slice(0,16).replace('T',' ');
+  const timing=o=>o.demo?'Fictional example only':
+    (o.recordedAt?'Recorded '+clock(o.recordedAt)+' IST':'Capture time unknown')+
+    (o.validUntil?' · Stated deadline '+esc(o.validUntil.replace('T',' '))+' IST':' · Expiry unknown');
+  const heading=group==='timed'?'Timed estimates · confirm availability in the original app':
+    group==='estimate'?'Untimed estimates · availability unknown':'Fictional comparison';
   const controls=o=>(o.demo?'':'<button class="link-btn" data-edit-offer="'+esc(o.id)+'">Edit</button>')+'<button class="link-btn" data-remove-offer="'+esc(o.id)+'">Remove</button>';
   return '<div class="section-head"><h2>Ranked offers</h2><div class="button-row"><button class="link-btn" id="refreshOffers">Refresh</button>'+
     (state.offers.length?'<button class="link-btn" id="clearOffers">Clear all</button>':'')+'</div></div><div class="list">'+
-    (offers.length?offers.map((o,i)=>{
+    (offers.length?'<p class="field-help" role="status">'+heading+'</p>'+offers.map((o,i)=>{
       const q=quoteOffer(o,s),loss=q.net<0;
       return '<article class="card offer '+(i===0&&!loss?'best':'')+'"><div class="row"><span class="tag '+(i===0&&!loss?'green':'')+'">'+
     (i===0?(loss?'Highest rate, still at a loss':'Highest estimated net/hour'):'Rank '+(i+1))+'</span><div>'+controls(o)+'</div></div>'+
     '<h3>'+esc(o.platform)+(o.demo?' · Demo':'')+'</h3><p class="field-help">'+sourceText(o)+(o.destination?' · '+esc(o.destination):'')+'</p>'+
+    '<p class="field-help">'+timing(o)+(s.appointment?' · Includes '+o.onward+' min onward travel instead of expected wait.':'')+'</p>'+
     '<div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(loss?'money-negative':'money-positive')+'">'+money(q.hoursRate/100)+'</div><p class="field-help">'+eligibleRideFloor(q,s)+'</p></div><p>'+q.minutes+' min total</p></div>'+
     '<div class="metrics"><div><span class="small-label">Quoted pay</span><strong>'+money(q.pay/100)+'</strong></div><div><span class="small-label">Remaining costs</span><strong>'+money(q.cost/100)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(q.net/100)+'</strong></div></div>'+
     ((o.details?.pickupKm!=null||q.perKm!=null)?'<p class="field-help">'+(o.details?.pickupKm!=null?esc(o.details.pickupKm)+' km unpaid pickup':'Unpaid pickup distance unknown')+(q.perKm!=null?' · '+money(q.perKm/100)+'/km net':' · Net/km unknown')+'</p>':'')+
@@ -318,11 +339,16 @@ function offerResults(){
 function scheduleOfferExpiry(){
   clearTimeout(expiryTimer);
   if(page!=='compare'||shiftState().mode!=='available')return;
-  const now=Date.now();
-  const nearest=state.offers.reduce((at,o)=>{
-    const candidate=IncomeCore.istMs(o.validUntil);
-    return candidate!==null&&candidate>now?Math.min(at,candidate):at;
-  },Infinity);
+  const now=Date.now(),s=shiftState();
+  const end=IncomeCore.istMs(s.end),appointment=IncomeCore.istMs(s.appointment);
+  let nearest=Infinity;
+  const schedule=ms=>{if(ms>now)nearest=Math.min(nearest,ms)};
+  for(const o of state.offers){
+    schedule(IncomeCore.istMs(o.validUntil));
+    const duration=(o.pickup+o.duration+(appointment?o.onward:0))*60000;
+    if(end!==null)schedule(end-duration+1);
+    if(appointment!==null)schedule(appointment-duration-s.buffer*60000+1);
+  }
   if(Number.isFinite(nearest))expiryTimer=setTimeout(updateOfferResults,Math.min(2147483647,nearest-now+20));
 }
 function updateOfferResults(){
@@ -361,7 +387,9 @@ if(b.id==='reviewSharedText'){
   return;
 }
 if(b.id==='pauseShift'){state.shift={...shiftState(),mode:'paused'};save();render();return}
-if(b.id==='demoOffers'){state.offers=[...state.offers.filter(x=>!x.demo),...demo.map(x=>({...x,id:id(),demo:true}))];save();render();toast('Fictional offers loaded');}
+if(b.id==='demoOffers'){
+  if(state.offers.some(x=>!x.demo)){toast('Examples stay separate. Clear your estimates first to try the demo.');return}
+  state.offers=[...state.offers.filter(x=>!x.demo),...demo.map(x=>({...x,id:id(),demo:true}))];save();render();toast('Fictional offers loaded');}
 if(b.id==='clearOffers'){state.offers=[];draftOffer=null;editingOffer=null;save();render()}
 if(b.id==='exportLedger'){const csvCell=v=>'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';const csv=['Date,Type,Source,Amount,Evidence',...state.ledger.map(x=>[x.date,x.kind,x.source,x.amount,'Self-reported'].map(csvCell).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='income-os-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 if(b.id==='exportLocal')downloadLocal('income-os-local-data.json','application/json',JSON.stringify(state,null,2));
@@ -399,8 +427,10 @@ if(form.id==='offerForm'){
   const detailFields=['pickupKm','workKm','repositionKm','deduction','tolls','travel','maintenance','other','assuredBonus'];
   const details={method:d.costMethod,...Object.fromEntries(detailFields.map(k=>[k,d[k]]))};
   const hasDetail=d.costMethod==='itemized'||detailFields.some(k=>typeof d[k]==='string'&&d[k].trim());
-  row=IncomeCore.offer({...d,payBasis:d.payBasis??'before-fees',inputSource,...(hasDetail?{details}:{})},editingOffer??id());
+  const reviewedAt=Date.now(),recordedAt=editingOffer?draftOffer?.recordedAt:reviewedAt;
+  row=IncomeCore.offer({...d,recordedAt,reviewedAt,payBasis:d.payBasis??'before-fees',inputSource,...(hasDetail?{details}:{})},editingOffer??id());
   if(!row||[row.platform,row.gross,row.cost,row.pickup,row.duration,row.wait].every(v=>v===null)){toast('Enter at least one offer detail.');return}
+  state.offers=state.offers.filter(o=>!o.demo);
   if(editingOffer)state.offers=state.offers.map(o=>o.id===editingOffer?row:o);else state.offers.push(row);
   draftOffer=null;editingOffer=null;
 }else if(form.id==='ledgerForm'){
@@ -409,6 +439,7 @@ if(form.id==='offerForm'){
 }else{state.profile=IncomeCore.normalizeProfile(d);}
 if(save())toast(form.id==='offerForm'?'Offer added':form.id==='ledgerForm'?'Transaction saved':'Profile saved');
 render()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='compare')updateOfferResults()});
 window.addEventListener('focus',()=>{if(page==='agent')refreshAgent();if(page==='compare')updateOfferResults()});render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.Capacitor?.isNativePlatform?.()){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script>

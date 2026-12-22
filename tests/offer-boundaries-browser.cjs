@@ -1,0 +1,55 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:360,height:780}});
+  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
+  const at=Date.parse('2026-12-22T12:50:00+05:30');
+  await page.clock.install({time:at});
+  await page.goto(process.env.TEST_URL);
+  const compare=()=>page.click('#mobileNav [data-nav=compare]');
+  await compare();
+  const add=async (platform,gross,until='',onward='20',wait='25')=>{
+    for(const [k,v] of Object.entries({platform,gross,cost:'30',pickup:'10',duration:'20',wait,validUntil:until,onward}))await page.fill('#'+k,v);
+    await page.click('#offerForm [type=submit]');
+  };
+  const rows=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')).offers);
+  const result=()=>page.locator('#offerResults').innerText();
+  const winner=()=>page.locator('.offer.best h3').innerText();
+  await page.click('#demoOffers');
+  await add('Low estimate','80');
+  assert.equal(await winner(),'Low estimate');
+  assert.match(await result(),/Expiry unknown/);
+  const saved=(await rows()).find(x=>!x.demo);
+  assert.ok(saved.recordedAt>=at&&saved.recordedAt<at+60000);
+  await page.click('#demoOffers');
+  assert.equal(await winner(),'Low estimate');
+  await add('Dated entry','50','2026-12-22T12:51');
+  assert.equal(await winner(),'Dated entry');
+  assert.equal(await page.locator('.offer').count(),1);
+  await page.reload();await compare();
+  await page.fill('#platform','Draft');
+  await page.clock.fastForward(62000);
+  assert.equal(await page.inputValue('#platform'),'Draft');
+  assert.equal(await winner(),'Low estimate');
+  assert.match(await result(),/Expired at your stated time/);
+  assert.equal((await rows()).find(x=>x.id===saved.id).recordedAt,saved.recordedAt);
+  await page.click('[data-edit-offer="'+saved.id+'"]');
+  await page.fill('#gross','180');await page.click('#offerForm [type=submit]');
+  const edited=(await rows()).find(x=>x.id===saved.id);
+  assert.equal(edited.recordedAt,saved.recordedAt); assert.ok(edited.reviewedAt>saved.recordedAt);
+  await page.click('[data-nav=shift]');
+  await page.fill('#shift-appointment','2026-12-22T13:57');await page.fill('#shift-buffer','15');
+  await page.getByRole('button',{name:'Save shift'}).click();
+  assert.equal(await winner(),'Low estimate');
+  assert.match(await result(),/50 min total/);
+  assert.match(await result(),/₹180/);
+  await page.clock.fastForward(62000);
+  assert.equal(await page.locator('.offer.best').count(),0);
+  assert.match(await result(),/Conflicts with next appointment/);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: stable timestamps, separate demo, undated and dated estimates, expiry, appointment recalculation');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
