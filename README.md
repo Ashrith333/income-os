@@ -1,5 +1,7 @@
 # Income OS
 
+**Resuming this build?** Start from the latest remote head of `build/income-pilot`. Read the [current checkpoint](agent/HANDOFF.md) first. Every checkpoint must update that note and `agent/progress.json` with evidence, gaps and the next action.
+
 An Android-first assistant for drivers who work across platforms. The first release should answer three questions while the driver is safely stopped. Is this offer worth taking? How long might I wait after drop-off? Can I reach a second pickup in time?
 
 ## Start here if you are the coding agent
@@ -52,16 +54,16 @@ Open www/index.html in a current desktop/mobile browser, or from this folder run
 
 Then open http://localhost:8080. The PWA can be installed on supported browsers when served securely. Browser storage is local to origin and may be cleared by the browser. Demo file access may not support install/offline service worker; the server is recommended.
 
-## Android development on your Mac
+## Android development in an isolated workspace
 Install Node.js with npm, Android Studio and its supported Android SDK/JDK according to Capacitor v8's documentation: https://capacitorjs.com/docs/v8/android. Run from the project folder:
 
-    npm install
+    npm ci
     npm run android:setup
     npm run android:open
 
 This generates the Capacitor project, installs the supplied custom native Java plugin and service into its app module, and opens Android Studio. Connect an Android phone in developer mode and choose Run. After web or native edits: npm run android:sync. To produce a signed APK/AAB, use Android Studio's signing and build flows, then complete policy/security review before distribution.
 
-**Important:** An offline debug APK has compiled and passed APK signature and embedded-asset checks. Install, launch, permissions and notification behavior still need device testing. The native code is a scaffold that needs native compilation, notification-permission tests, manufacturer-specific testing and review. It is deliberately not a live third-party notification collector. Use the Android Agent tab to exercise the synthetic listener. Because this app is not an accessibility tool, do not add AccessibilityService-based automation or bypass protected content.
+**Important:** An offline debug APK has compiled and passed APK signature and embedded-asset checks. Install, launch, permissions and notification behavior still need device testing. See the [Android verification protocol](tests/android/README.md) for the exact checks performed separately from compilation. It is deliberately not a live third-party notification collector. Use the Android Agent tab to exercise the synthetic listener. Because this app is not an accessibility tool, do not add AccessibilityService-based automation or bypass protected content.
 
 ## iOS companion later
 On a Mac with the required Xcode version, run npm install, npm run ios:setup, npm run ios:open. The shared UI works in browser and is designed for a future iOS wrapper, but no iOS native build has been tested. iOS does not provide generic cross-app notification reading; the Agent screen falls back to manual comparison. Use authorized integrations or explicit sharing for future availability.
@@ -83,4 +85,4 @@ Open **Compare → Paste offer details for review** for explicit text with one l
 ## Tests
 Run `node tests/logic-test.cjs`, `node tests/shift-model.cjs` `node tests/offer-events.cjs`, `node tests/ride-economics.cjs` and `node tests/public-shell-cache.cjs` without network or a database. For the mobile and desktop browser suites, serve `www/` locally, set `TEST_URL` to that origin and provide Playwright plus Chromium (`CHROMIUM_PATH` if installed separately). Run `browser-test.cjs`, `r03-onboarding-browser.cjs`, `local-data-browser.cjs` `shift-browser.cjs` `offer-review-browser.cjs` `itemized-browser.cjs` and `share-review-browser.cjs` from `tests/`. These are not substitutes for Android device or iOS runtime tests.
 
-The non-deploying [worker database candidate](tests/local-db/README.md) can be rebuilt and checked locally without a Supabase login. Full Auth and PostgREST validation remains pending.
+The non-deploying [worker database candidate](tests/local-db/README.md) can be rebuilt and checked locally without a Supabase login. Real local Auth and PostgREST tests use a separate disposable database. Hosted access remains unverified.

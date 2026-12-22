@@ -1,5 +1,7 @@
 # Income OS development handoff
 
+**Resuming this build?** Start from the latest remote head of `build/income-pilot`. Read the [current checkpoint](agent/HANDOFF.md) first. Every checkpoint must update that note and `agent/progress.json` with evidence, gaps and the next action.
+
 Read [START-HERE](agent/START-HERE.md) and the [product and engineering brief](agent/Income-OS-Agent-Brief.md). The kit already lives in `agent/`. The README distinguishes the working prototype from planned features.
 
 ## New build or resumed work

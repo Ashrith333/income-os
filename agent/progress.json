@@ -12,9 +12,9 @@
       "updated": "2026-12-22T05:29:17.059Z"
     },
     "R17": {
-      "status": "running",
-      "note": "Rebuilt tests/local-db with npm ci and node tests/local-db/check.mjs. Disposable PGlite PostgreSQL 17.5 assertions passed. Auth and JWT claims simulated. No linked project or hosted deploy. Supabase Auth and PostgREST checks outstanding.",
-      "updated": "2026-12-22T05:29:17.858Z"
+      "status": "done",
+      "note": "Local disposable test only. Clean npm ci --prefix tests/local-db --ignore-scripts. node tests/local-db/check.mjs passes. node tests/local-db/auth-api.mjs passed twice from empty PostgreSQL 17.10 with real Supabase Auth 2.200.0 + PostgREST 16.8. Two signed-in sessions, owner CRUD, anonymous and cross-user denials, foreign-owner links, role and consent tests. Offline browser tests passed. No hosted claims. See tests/local-db/README.md.",
+      "updated": "2026-12-22T05:34:24.801Z"
     },
     "R03": {
       "status": "done",

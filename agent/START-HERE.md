@@ -1,5 +1,7 @@
 # Start here · Income OS
 
+**Resuming this build?** Start from the latest remote head of `build/income-pilot`. Read the [current checkpoint](HANDOFF.md) first. Every checkpoint must update that note and `agent/progress.json` with evidence, gaps and the next action.
+
 Give the coding agent the whole folder, or just the standalone brief. The first message below works in a fresh chat. The brief is the product authority. This folder contains instructions and local tracking tools. It does not run a background service or grant any system access.
 
 ## Paste this to the coding agent
