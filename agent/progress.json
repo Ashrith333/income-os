@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "API36 user eventually RUNNING_UNLOCKED; launcher resolved, installed prior exact digest matched. am start -W reported timeout at ~43s; UIAutomator accessibility root null during retry. Actual visible launch remains unproven. Continue screenshot/DevTools if ready, no native requirement credit until tests pass.",
-      "updated": "2026-12-22T08:13:29.859Z"
+      "note": "API36 visible launch failed: exact installed APK, unlocked user, foreground activity, repeated null accessibility root; screenshot black, Android exit info recorded native crash (status 5) and SIGTRAP frame in platform libwebviewchromium.so, not proof of cause. Independent no-network native/WebView reference fixture compiled/signed and installing to isolate platform vs pilot. No native pass.",
+      "updated": "2026-12-22T08:17:45.007Z"
     },
     "R17": {
       "status": "done",
