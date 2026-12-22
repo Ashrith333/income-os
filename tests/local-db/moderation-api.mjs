@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {openFixtureFeed,fixtureSignature} from '../../server/fixture-feed.mjs';
 export async function runModeration({db,account,api,expect}){
  const employer=await account(),other=await account(),reviewer=await account(),worker=await account(),org=randomUUID(),org2=randomUUID();
  await db.query('insert into public.pilot_orgs(id,name,host) values ($1,$2,$3),($4,$5,$6)',[org,'Fictional employer A','a.example.invalid',org2,'Fictional employer B','b.example.invalid']);
@@ -70,6 +74,28 @@ export async function runModeration({db,account,api,expect}){
  assert.equal((await view(employer)).listings.find(x=>x.id===listing).status,'removed');
  await db.query('insert into public.pilot_org_members(org_id,user_id) values ($1,$2)',[org2,reviewer.id]);
  await rpc(reviewer,'pilot_review_source',{p_org:org2,p_verified:true},403);
+ // Signed synthetic listing fixture is normalized, then passed to role-checked
+ // local review queue. A repeated import returns exactly the same database listing.
+ const scratch=await mkdtemp(join(tmpdir(),'income-import-proof-'));
+ try{
+  const now=Date.now(),secret=randomUUID()+randomUUID(),feed=await openFixtureFeed({mode:'disposable-local',file:join(scratch,'state.json'),sources:[{id:'approved-fixture',host:'a.example.invalid',secret,ratePerMinute:5,ttlMs:60000,refreshMs:30000}]});
+  await feed.setEnabled('approved-fixture',true,now);
+  const raw=JSON.stringify({eventId:'source-event-1',kind:'listing',recordId:'fixture-import-1',at:now,payload:{title:'Synthetic normalized import',workType:'job',city:'Bengaluru',link:'https://a.example.invalid/import',payPaise:30000,payUnit:'shift',expiresAt:now+86400000,upfrontFeePaise:0}});
+  assert.equal(await feed.webhook('approved-fixture',raw,fixtureSignature(secret,raw),now),'applied');
+  assert.equal(await feed.webhook('approved-fixture',raw,fixtureSignature(secret,raw),now),'duplicate');
+  const f=feed.visible(now).jobs[0];
+  const args={p_org:org,p_source:f.source,p_external:f.recordId,p_provenance:f.provenance,p_title:f.title,p_kind:f.workType,p_link:f.link,p_expires:new Date(f.expiresAt).toISOString(),p_pay:f.payPaise,p_pay_unit:f.payUnit,p_fee:f.upfrontFeePaise};
+  const imported=await rpc(employer,'pilot_import_fixture_listing',args);
+  assert.equal(await rpc(employer,'pilot_import_fixture_listing',args),imported);
+  await rpc(other,'pilot_import_fixture_listing',args,403);
+  await rpc(employer,'pilot_import_fixture_listing',{...args,p_pay:900},400);
+  await rpc(employer,'pilot_import_fixture_listing',{...args,p_external:'unknown-fee',p_fee:null},400);
+  await expect(api(worker,'pilot_import_receipts'),403);
+  assert.equal((await view(employer)).listings.filter(x=>x.id===imported).length,1);
+  assert.equal((await view(employer)).listings.find(x=>x.id===imported).status,'submitted');
+  assert.equal((await view(worker)).listings.some(x=>x.id===imported),false);
+  console.log('PASS signed local fixture import → normalized listing → idempotent actual review queue; no public availability');
+ }finally{await rm(scratch,{recursive:true,force:true});}
  console.log('PASS real local moderation role and organization isolation, fee/scam/expiry/link/duplicate quarantine, report/block, audit, purpose-bound consent and revocation, appeal/support');
  return {employer,other,reviewer,worker,org,org2};
 }

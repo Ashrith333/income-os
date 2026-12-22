@@ -105,6 +105,11 @@
       "status": "done",
       "note": "40 top-level suites incl. 20 browser, plus PGlite and real disposable Auth/API/browser passed. Eight source-labelled training/qualification routes: UC AC training, NCVET/NQR Assistant Electrician 600h reference, NCS PMKVY, SIDH, NQR mobility/cleaning/logistics and NCS career. Duration/cost/eligibility/issuer/validity/placement/tool gaps and unknowns explicit. Declared skills, free search filter, self-report completion and undo, no hazardous-work authorization, sponsorship separate/hideable synthetic test and none connected. No actual course seat, placement, paid referral or enrolment.",
       "updated": "2026-12-22T07:19:38.415Z"
+    },
+    "R35": {
+      "status": "done",
+      "note": "Persistent signed synthetic feed tests pass: duplicate webhook/listing/application, conflicting replay/stale status, strict inert normalization/link and action-field rejection, source-specific rate limits, cursor retry/rollback, refresh due plan, failed feed TTL expiry, disabled source preserving history after restart. Actual local Auth/PostgREST idempotent import receipt to unreviewed R26 queue, wrong org/conflict/unknown fee denied and worker cannot see unpublished item. No live listener, actual feed, automated app submission or external schedule enabled. All prior 40 suites passed, new fixture-feed and logic tests plus PGlite and actual full disposable integration passed.",
+      "updated": "2026-12-22T07:23:46.826Z"
     }
   }
 }

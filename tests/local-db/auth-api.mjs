@@ -70,6 +70,7 @@ try{
   console.log('Local Auth started');
   await db.query(fixtures('20261221183000_worker_foundation.sql'));
   await db.query(fixtures('20261222071100_pilot_moderation.sql'));
+  await db.query(fixtures('20261222072200_fixture_import_receipts.sql'));
   await db.query(fixtures('seed.sql'));
   await db.query(fixtures('worker_foundation.sql'));
   console.log('PostgreSQL migration, seed and role assertions passed');

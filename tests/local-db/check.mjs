@@ -7,6 +7,7 @@ import {PGlite} from '@electric-sql/pglite';
 const paths = [
   'fixtures/20261221183000_worker_foundation.sql',
   'fixtures/20261222071100_pilot_moderation.sql',
+  'fixtures/20261222072200_fixture_import_receipts.sql',
   'fixtures/seed.sql',
   'fixtures/worker_foundation.sql'
 ];
@@ -30,7 +31,8 @@ try {
   await db.exec(files[0]);
   await db.exec(files[1]);
   await db.exec(files[2]);
-  const result = await db.exec(files[3]);
+  await db.exec(files[3]);
+  const result = await db.exec(files[4]);
   const tap = result.flatMap(row => row.rows.map(x => x.tap)).filter(Boolean);
   assert.deepEqual(tap,['1..1','ok 1 - worker foundation ownership, constraints and consent']);
   assert.equal((await db.query('select count(*)::int as n from public.consent_events')).rows[0].n,2);

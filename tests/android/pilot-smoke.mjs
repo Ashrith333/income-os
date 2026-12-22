@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 const serial=process.env.ANDROID_SERIAL, name=process.env.INCOME_TEST_AVD;
 assert.match(serial??'',/^emulator-\d+$/);
 assert.ok(name && process.env.INCOME_DISPOSABLE==='yes','Opt in to a disposable AVD');
@@ -218,6 +218,18 @@ try{
     console.log('PASS separate app → system chooser → Income OS');
   }
   assert.ok(['permissions','offline','share','all','chooser','decisions','background'].includes(stage));
+  // Screenshot is real device output, only this explicitly authorized disposable fixture.
+  try{
+    mkdirSync('.tool-cache/device-screens',{recursive:true});
+    const png=execFileSync('adb',['-s',serial,'exec-out','screencap','-p'],{timeout:20000,maxBuffer:8*1024*1024});
+    if(png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))writeFileSync('.tool-cache/device-screens/'+stage+'.png',png);
+  }catch{}
+}catch(error){
+  console.error('Stage failed:',String(error.message||error));
+  for(const [label,cmd] of [['activity','dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"'],['webview','dumpsys webviewupdate'],['runtime','logcat -d -t 80 -s AndroidRuntime chromium Capacitor']]){
+    try{console.error(label,execFileSync('adb',['-s',serial,'shell',cmd],{encoding:'utf8',timeout:15000,maxBuffer:256*1024}).slice(-3500));}catch{}
+  }
+  throw error;
 }finally{
   disconnect();
   if(['permissions','all','background'].includes(stage))permission(false);
