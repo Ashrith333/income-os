@@ -51,11 +51,54 @@
       ...(inputSource?{inputSource,payBasis:['worker-payout','before-fees'].includes(r.payBasis)?r.payBasis:null,
         ...(destination?{destination}:{}),...(expiry?{validUntil:expiry}:{}),...(hasDetails?{details:detail}:{})}:{})};
   };
+  const paymentMethods=['Cash','UPI','Pending','Unknown'];
   const entry = (r,id) => {
-    const source=required(r.source,75), amount=number(r.amount,1,1000000);
-    return source!==null && amount!==null && date(r.date) && ['Income','Expense'].includes(r.kind)
-      ? {id,kind:r.kind,amount,source,date:r.date} : null;
+    const source=required(r.source,75), amount=number(r.amount,0.01,1000000);
+    if(source===null||amount===null||Math.abs(amount*100-Math.round(amount*100))>1e-6||!date(r.date)||!['Income','Expense','Payout'].includes(r.kind))return null;
+    const method=paymentMethods.includes(r.method)?r.method:null;
+    if(r.kind==='Payout'&&(!['Cash','UPI'].includes(method)||!required(r.parent,128)))return null;
+    return {id,kind:r.kind,amount,source,date:r.date,...(method?{method}:{}),...(r.kind==='Payout'?{parent:r.parent}:{})};
   };
+  const paise=r=>Math.round(r.amount*100);
+  function ledgerSummary(rows,workDate){
+    const dayRows=rows.filter(r=>r.date===workDate),settled=new Map(),invalid=[];
+    let incoming=0,cash=0,upi=0,unknown=0,unpaid=0;
+    for(const r of rows.filter(r=>r.kind==='Payout')){
+      const parent=rows.find(x=>x.id===r.parent&&x.kind==='Income'&&x.method==='Pending');
+      const prior=settled.get(r.parent)||0;
+      if(!parent||r.date<parent.date||prior+paise(r)>paise(parent)){invalid.push(r.id);continue;}
+      settled.set(r.parent,prior+paise(r));
+      if(r.date===workDate){incoming+=paise(r);if(r.method==='Cash')cash+=paise(r);else upi+=paise(r);}
+    }
+    for(const r of dayRows){
+      if(r.kind==='Payout')continue;
+      const sign=r.kind==='Income'?1:-1;
+      if(r.method==='Cash'){cash+=sign*paise(r);incoming+=sign*paise(r);}
+      else if(r.method==='UPI'){upi+=sign*paise(r);incoming+=sign*paise(r);}
+      else if(r.method==='Pending'&&r.kind==='Expense')unpaid+=paise(r);
+      else if(r.method!=='Pending')unknown++;
+    }
+    const pending=rows.filter(r=>r.kind==='Income'&&r.method==='Pending').map(r=>({...r,remainingPaise:paise(r)-(settled.get(r.id)||0)})).filter(r=>r.remainingPaise>0);
+    const earned=dayRows.filter(r=>r.kind==='Income').reduce((a,r)=>a+paise(r),0);
+    const expenses=dayRows.filter(r=>r.kind==='Expense').reduce((a,r)=>a+paise(r),0);
+    return {earned,expenses,net:earned-expenses,incoming,cash,upi,unknown,unpaid,invalid,pending,pendingPaise:pending.reduce((a,r)=>a+r.remainingPaise,0)};
+  }
+  function actualRecap(raw){
+    const r=object(raw)?raw:{},start=localTime(r.start),end=localTime(r.end),duration=(istMs(end)-istMs(start))/60000;
+    if(!start||!end||duration<=0||duration>1440)return null;
+    const emptyKm=number(r.emptyKm,0,10000),waitMin=number(r.waitMin,0,duration,true);
+    if((r.emptyKm!=null&&r.emptyKm!==''&&emptyKm===null)||(r.waitMin!=null&&r.waitMin!==''&&waitMin===null))return null;
+    return {start,end,emptyKm,waitMin};
+  }
+  function cleanRecaps(raw){
+    const results={};
+    for(const [k,v] of Object.entries(object(raw)?raw:{})){
+      const r=actualRecap(v);
+      if(!date(k)||!r||r.start.slice(0,10)!==k||Object.values(results).some(q=>q.start<r.end&&r.start<q.end))continue;
+      results[k]=r;
+    }
+    return results;
+  }
   const list = (rows, parse, label) => {
     if (!Array.isArray(rows)) return [];
     const reserved=new Set(rows.filter(object).map(r=>required(r.id,128)).filter(Boolean));
@@ -170,6 +213,7 @@
           .map(({area,job,vehicle,when,minutes})=>({area,job,vehicle,when,minutes}))}}:{}),
       profile:normalizeProfile(x.profile),
       ledger:list(x.ledger,entry,'transaction'),
+      ...(Object.hasOwn(x,'recaps')?{recaps:cleanRecaps(x.recaps)}:{}),
       offers:list(x.offers,offer,'offer'),
       saved:Array.isArray(x.saved)?[...new Set(x.saved.filter(id=>CATALOG_IDS.includes(id)))]:[],
       filter:FILTERS.includes(x.filter)?x.filter:defaults.filter,
@@ -179,7 +223,7 @@
     const repaired=raw!=null && (invalid || Object.entries(x).some(([k,v])=>!Object.hasOwn(state,k)||!same(v,state[k])));
     return {state,repaired};
   };
-  const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?Number(r.amount):-Number(r.amount)),0);
+  const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
 });

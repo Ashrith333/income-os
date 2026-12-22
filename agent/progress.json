@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "24fc382 installed on API 33, matching hash in HANDOFF. Initial launch timed out. Android reported top-resumed, then system processes restarted before the WebView assertion. Retrying on df62fed after stabilizing disposable TCG AVD. APK packaging passed again for conditional pairs. No native UI acceptance claimed yet.",
-      "updated": "2026-12-22T05:49:45.822Z"
+      "note": "Astra API33 installed two earlier verified builds but native WebView assertions unfinished. In the resumed isolated VM no system image is installed; sdkmanager failed source manifest fetch, no device to run. Latest debug APK SHA256 0e44d0371f027ef9f4327b5d597983395f6d41b6e372823009938c7e02f5cde4 compiled, signed and exact 10 assets verified. Device permission, offline, decision and share stages remain open.",
+      "updated": "2026-12-22T06:03:34.873Z"
     },
     "R17": {
       "status": "done",
@@ -38,7 +38,7 @@
     },
     "R08": {
       "status": "running",
-      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14–C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
+      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14\u2013C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
       "updated": "2026-12-22T05:49:45.655Z"
     },
     "R18": {
@@ -50,6 +50,11 @@
       "status": "blocked",
       "note": "No provider authorization or consented field cohort. Keep every external adapter disabled. Retry only with specific field-test approval and suitable devices. Synthetic events cannot qualify.",
       "updated": "2026-12-22T05:29:17.406Z"
+    },
+    "R15": {
+      "status": "ready",
+      "note": "Partial local implementation only; R09 prerequisite remains open. Actual earnings, expenses, linked later/partial payouts, payment status, single non-overlapping overnight shift recap, correction and persistence pass new model and mobile browser tests. No projected earnings count. Full R15 acceptance and native demo pending; no additional requirements accepted.",
+      "updated": "2026-12-22T06:03:34.914723+00:00"
     }
   }
 }

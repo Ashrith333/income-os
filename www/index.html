@@ -10,6 +10,7 @@
 @media(max-width:600px){.shell{display:block}.sidebar{display:none}.main{padding:19px 15px 95px}.mobile-brand{display:flex;align-items:center;gap:8px;margin-bottom:22px;font-weight:800;font-size:19px;letter-spacing:-.5px}.mobile-brand .logo{width:30px;height:30px;border-radius:9px}.top{margin-bottom:19px;align-items:start}.top h1{font-size:26px}.top .sub{font-size:13px}.header-right .tag{display:none}.hero{padding:21px;grid-template-columns:1fr;gap:15px;border-radius:18px}.hero h2{font-size:33px}.hero>div:last-child{border-top:1px solid #ffffff24;padding-top:15px}.cards3{grid-template-columns:1fr 1fr}.grid{gap:10px}.card{padding:15px;border-radius:15px}.card h3{font-size:15px}.card p{font-size:13px}.card .stat{font-size:25px}.section-head{margin-top:23px}.section-head h2{font-size:17px}.mobile-nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-evenly;z-index:5;background:white;border-top:1px solid var(--line);padding:8px 4px max(9px,env(safe-area-inset-bottom))}.mobile-nav button{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;border:0;background:transparent;color:var(--muted);font-size:10px;padding:7px 4px;min-width:56px;border-radius:10px}.mobile-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.mobile-nav button.active{background:var(--mint);color:var(--brand);font-weight:800}.full-mobile{grid-template-columns:1fr}.toast{bottom:89px;right:12px}.formgrid{gap:9px}.offer .metrics{gap:6px}.offer .metrics div{padding:8px}.offer .metrics strong{font-size:15px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .14s,transform .14s}button:active{transform:scale(.985)}}
 .pilot-language{max-width:22rem;margin:1rem 0}.pilot-platform{min-width:0;border:1px solid var(--line);border-radius:12px;margin:1rem 0 0;padding:.75rem}.pilot-platform legend{font-weight:700;padding:0 .35rem}.pilot-platform select,.pilot-language select{min-width:0;width:100%}.pilot-guide{margin-top:1rem}
+#recapForm .formgrid,#payoutForm .formgrid,#ledgerForm .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#recapForm input,#payoutForm input,#ledgerForm input,#payoutForm select,#ledgerForm select{min-width:0;max-width:100%}.item.row>div{min-width:0;overflow-wrap:anywhere}.cards3 .stat{overflow-wrap:anywhere}@media(max-width:600px){#recapForm .formgrid,#payoutForm .formgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -149,7 +150,7 @@ function downloadLocal(name,type,content){
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
 const num=x=>Number(x)||0;
-const day=()=>{const now=new Date();return now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')};
+const day=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
 const id=()=>globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2);
 const catalog=[
 {id:'ncs',type:'Jobs',name:'Local jobs',desc:'Search security, driver, retail and housekeeping openings on the National Career Service portal.',url:'https://www.ncs.gov.in/',label:'Official job portal',asset:'Any'},
@@ -497,7 +498,40 @@ function updateOfferResults(){
   }
   scheduleOfferExpiry();
 }
-function earn(){let es=state.ledger.filter(x=>x.date===day()),ins=es.filter(x=>x.kind==='Income').reduce((s,x)=>s+x.amount,0),out=es.filter(x=>x.kind==='Expense').reduce((s,x)=>s+x.amount,0);return head('Your earnings','Track actual cash, payouts and work expenses.')+'<div class="grid cards3"><div class="card"><div class="small-label">Today’s income</div><div class="stat">'+money(ins)+'</div></div><div class="card"><div class="small-label">Today’s costs</div><div class="stat">'+money(out)+'</div></div><div class="card"><div class="small-label">Today’s net</div><div class="stat money-positive">'+money(ins-out)+'</div></div></div><div class="section-head"><h2>Add a transaction</h2></div><div class="card"><form id="ledgerForm"><div class="formgrid"><div class="field"><label for="kind">Type</label><select id="kind" name="kind"><option>Income</option><option>Expense</option></select></div><div class="field"><label for="amount">Amount (₹)</label><input id="amount" name="amount" type="number" min="1" max="1000000" required></div><div class="field"><label for="source">Source or expense</label><input id="source" name="source" placeholder="e.g. cash ride, fuel" maxlength="75" required></div><div class="field"><label for="date">Date</label><input id="date" type="date" name="date" value="'+day()+'" required></div></div><div class="button-row"><button class="action" type="submit">Save transaction</button></div></form></div><div class="section-head"><h2>Transaction history</h2><button class="link-btn" id="exportLedger">Export CSV</button></div><div class="card">'+(state.ledger.length?[...state.ledger].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="item row"><div><div class="row-title">'+esc(x.source)+'</div><p class="sub">'+esc(x.date)+' · Self-reported</p></div><div style="text-align:right"><strong class="'+(x.kind==='Income'?'money-positive':'money-negative')+'">'+(x.kind==='Income'?'+':'−')+money(x.amount)+'</strong><br><button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>'}
+let recapDate=null,editEntryId=null;
+function earn(){
+  const date=recapDate??day(),tot=IncomeCore.ledgerSummary(state.ledger,date),recap=state.recaps?.[date],edit=state.ledger.find(x=>x.id===editEntryId&&x.kind!=='Payout');
+  const fmt=p=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(p/100);
+  const duration=recap?(IncomeCore.istMs(recap.end)-IncomeCore.istMs(recap.start))/60000:null;
+  const input=(name,label,type,value,extra='')=>'<div class="field"><label for="'+name+'">'+label+'</label><input id="'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>';
+  const select=(name,label,choices,value)=>'<div class="field"><label for="'+name+'">'+label+'</label><select id="'+name+'" name="'+name+'">'+htmlOptions(choices,choices,value)+'</select></div>';
+  const card=(label,value)=>'<div class="card"><div class="small-label">'+label+'</div><div class="stat">'+value+'</div></div>';
+  return head('Your earnings','Only actual completed work and self-reported costs count. Offers and projections never enter earnings.')+
+    '<div class="card">'+input('recapDate','Work / payment date','date',date,'required')+'</div>'+
+    '<div class="grid cards3">'+card('Income earned',fmt(tot.earned))+card('Work costs',fmt(tot.expenses))+card('Net earnings',fmt(tot.net))+'</div>'+
+    '<div class="card"><h3>Money received and paid</h3><p>Cash movement: <strong>'+fmt(tot.cash)+'</strong> · UPI movement: <strong>'+fmt(tot.upi)+'</strong></p><p>Pending payouts across all dates: <strong>'+fmt(tot.pendingPaise)+'</strong></p><p>Unpaid costs on selected date: '+fmt(tot.unpaid)+'</p>'+
+    (tot.unknown?'<p class="note">'+tot.unknown+' transactions have unknown payment status; cash movement is incomplete.</p>':'')+
+    (tot.invalid.length?'<p class="note">Some payout records do not match an outstanding earning. They are excluded from receipts; correct them below.</p>':'')+
+    '<p class="field-help">Cash and UPI movement are recorded inflows less paid expenses, not your wallet balance. A later payout is not new earnings.</p></div>'+
+    '<div class="section-head"><h2>Shift recap</h2></div><div class="card"><p>Net per actual hour: <strong>'+(duration?fmt(tot.net*60/duration):'Unknown')+'</strong></p><form id="recapForm"><div class="formgrid">'+
+    input('actualStart','Actual start (India time)','datetime-local',recap?.start,'required')+
+    input('actualEnd','Actual end (India time)','datetime-local',recap?.end,'required')+
+    input('emptyKm','Empty distance (km)','number',recap?.emptyKm,'min="0" max="10000" step="0.01"')+
+    input('actualWait','Actual waiting (min)','number',recap?.waitMin,'min="0" max="1440" step="1"')+
+    '</div><p class="field-help">Use the shift start date for all earnings and costs from that shift, even across midnight. Enter one elapsed work window including waiting; never add online time from separate apps. Blank means unknown.</p><div class="button-row"><button class="action" type="submit">Save recap</button>'+
+    (recap?'<button class="secondary" type="button" id="removeRecap">Remove recap</button>':'')+'</div></form></div>'+
+    '<div class="section-head"><h2>'+(edit?'Correct transaction':'Add a transaction')+'</h2></div><div class="card"><form id="ledgerForm"><div class="formgrid">'+
+    select('kind','Type',['Income','Expense'],edit?.kind??'Income')+
+    input('amount','Amount (₹)','number',edit?.amount,'min="0.01" max="1000000" step="0.01" required')+
+    input('source','Source or expense','text',edit?.source,'maxlength="75" required placeholder="e.g. ride, tip, fuel"')+
+    input('date','Work date','date',edit?.date??date,'required')+
+    select('method','Payment status',['Unknown','Cash','UPI','Pending'],edit?.method??'Unknown')+
+    '</div><div class="button-row"><button class="action" type="submit">Save transaction</button>'+(edit?'<button class="secondary" type="button" id="cancelEntryEdit">Cancel</button>':'')+'</div></form></div>'+
+    (tot.pending.length?'<div class="section-head"><h2>Record a received payout</h2></div><div class="card"><form id="payoutForm"><div class="field"><label for="payoutParent">Outstanding earning</label><select name="parent" id="payoutParent">'+tot.pending.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.source)+' · '+fmt(r.remainingPaise)+' due</option>').join('')+'</select></div><div class="formgrid">'+input('payoutAmount','Amount received (₹)','number','','min="0.01" step="0.01" required')+input('payoutDate','Payment date','date',day(),'required')+select('payoutMethod','Received via',['UPI','Cash'],'UPI')+'</div><button class="action" type="submit">Record payout</button></form></div>':'')+
+    '<div class="section-head"><h2>Transaction history</h2><button class="link-btn" id="exportLedger">Export CSV</button></div><div class="card">'+
+    (state.ledger.length?[...state.ledger].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="item row"><div><div class="row-title">'+esc(x.source)+'</div><p class="sub">'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(x.method??'Unknown')+' · Self-reported</p></div><div style="text-align:right"><strong>'+fmt(x.amount*100)+'</strong><br>'+
+    (x.kind!=='Payout'?'<button class="link-btn" data-edit-entry="'+esc(x.id)+'">Correct</button>':'')+'<button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>';
+}
 function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
 function nativeAgent(){return !!window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'&&window.Capacitor?.Plugins?.IncomeAgent}
 function agent(){const native=!!nativeAgent();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(agentStatus?.enabled?'checked':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
@@ -511,7 +545,10 @@ function render(){
   scheduleOfferExpiry();
 }
 document.getElementById('brand').innerHTML='<span class="logo">'+svg('logo')+'</span><span>Income OS<small>Personal earning assistant</small></span>';document.getElementById('mobileBrand').innerHTML='<span class="logo">'+svg('logo')+'</span>Income OS';
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.nav){go(d.nav);return}if(d.filter){state.filter=d.filter;save();go('discover');return}if(d.save){state.saved=state.saved.includes(d.save)?state.saved.filter(x=>x!==d.save):[...state.saved,d.save];save();render();return}if(d.removeOffer){if(d.removeOffer===planFor)forgetPlan();state.offers=state.offers.filter(x=>x.id!==d.removeOffer);save();render();return}if(d.deleteEntry){state.ledger=state.ledger.filter(x=>x.id!==d.deleteEntry);save();render();toast('Transaction removed');return}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.nav){go(d.nav);return}if(d.filter){state.filter=d.filter;save();go('discover');return}if(d.save){state.saved=state.saved.includes(d.save)?state.saved.filter(x=>x!==d.save):[...state.saved,d.save];save();render();return}if(d.removeOffer){if(d.removeOffer===planFor)forgetPlan();state.offers=state.offers.filter(x=>x.id!==d.removeOffer);save();render();return}if(d.deleteEntry){if(state.ledger.some(x=>x.parent===d.deleteEntry)&&!confirm('Remove this earning and its linked payout receipts?'))return;state.ledger=state.ledger.filter(x=>x.id!==d.deleteEntry&&x.parent!==d.deleteEntry);editEntryId=null;save();render();toast('Transaction removed');return}
+if(d.editEntry){if(state.ledger.some(x=>x.parent===d.editEntry)){toast('Remove linked payout receipts before correcting the earning.');return}editEntryId=d.editEntry;render();document.getElementById('amount')?.focus();return}
+if(b.id==='cancelEntryEdit'){editEntryId=null;render();return}
+if(b.id==='removeRecap'){delete state.recaps[recapDate??day()];save();render();return}
 if(d.pair){forgetPlan();planFor=d.pair;render();document.getElementById('pairProvider')?.focus();return}
 if(b.id==='forgetPlan'||d.cancelPlan){forgetPlan();render();return}
 if(d.editOffer){const row=state.offers.find(o=>o.id===d.editOffer&&!o.demo);if(row){editingOffer=row.id;draftOffer={...row};render();document.getElementById('platform').focus();}return}
@@ -535,12 +572,12 @@ if(b.id==='demoOffers'){
   if(state.offers.some(x=>!x.demo)){toast('Examples stay separate. Clear your estimates first to try the demo.');return}
   state.offers=[...state.offers.filter(x=>!x.demo),...demo.map(x=>({...x,id:id(),demo:true}))];save();render();toast('Fictional offers loaded');}
 if(b.id==='clearOffers'){forgetPlan();state.offers=[];draftOffer=null;editingOffer=null;save();render()}
-if(b.id==='exportLedger'){const csvCell=v=>'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';const csv=['Date,Type,Source,Amount,Evidence',...state.ledger.map(x=>[x.date,x.kind,x.source,x.amount,'Self-reported'].map(csvCell).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='income-os-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
+if(b.id==='exportLedger'){const csvCell=v=>'"'+String(v).replace(/^[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"';const csv=['Date,Type,Source,Amount,Evidence,Payment status,Parent earning',...state.ledger.map(x=>[x.date,x.kind,x.source,x.amount,'Self-reported',x.method??'Unknown',x.parent??''].map(csvCell).join(','))].join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='income-os-ledger.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 if(b.id==='exportLocal')downloadLocal('income-os-local-data.json','application/json',JSON.stringify(state,null,2));
 if(b.id==='downloadRecovery'&&recoveries.length)downloadLocal('income-os-original-data.json','application/json',JSON.stringify({originalSnapshots:recoveries},null,2));
 if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved opportunities, offers, ledger and recovery data? Downloads you already saved will not be erased.')){
   try{localStorage.removeItem(key);localStorage.removeItem(recoveryKey)}catch{toast('Could not erase all local data on this device.');return}
-  state=structuredClone(DEFAULT);draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
+  state=structuredClone(DEFAULT);recapDate=null;editEntryId=null;draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
   try{await nativeAgent()?.discardSharedText?.();await nativeAgent()?.setEnabled({enabled:false})}catch{go('today');toast('Local records erased. Turn off Android notification access in Settings.');return}
   go('today');toast('Local data cleared');
 }
@@ -549,7 +586,7 @@ const a=nativeAgent();if(a){try{if(b.id==='openSettings')await a.openSettings();
 document.addEventListener('input',e=>{
   if(e.target.form?.id==='pairForm'&&plan){plan=null;updateOfferResults()}
 });
-document.addEventListener('change',async e=>{if(e.target.id==='waitOptIn'){
+document.addEventListener('change',async e=>{if(e.target.id==='recapDate'){recapDate=e.target.value||day();editEntryId=null;render();return;}if(e.target.id==='waitOptIn'){
   if(e.target.checked)state.waitHistory={enabled:true,version:1,rows:[]};else delete state.waitHistory;
   save();document.getElementById('waitSettings').outerHTML=waitPanel();document.getElementById('waitSettings').open=true;
   updateOfferResults();return;
@@ -581,6 +618,19 @@ document.addEventListener('submit',e=>{
   updateOfferResults();toast('Wait recorded on this device.');
 });
 document.addEventListener('submit',e=>{const form=e.target;
+if(form.id==='recapForm'){
+  e.preventDefault();const d=Object.fromEntries(new FormData(form)),date=recapDate??day();
+  const r=IncomeCore.actualRecap({start:d.actualStart,end:d.actualEnd,emptyKm:d.emptyKm,waitMin:d.actualWait});
+  if(!r||r.start.slice(0,10)!==date||IncomeCore.istMs(r.end)>Date.now()||Object.entries(state.recaps??{}).some(([k,q])=>k!==date&&q.start<r.end&&r.start<q.end)){toast('Choose a completed, non-overlapping shift starting on the selected date.');return}
+  state.recaps={...(state.recaps??{}),[date]:r};save();render();toast('Actual shift saved');return;
+}
+if(form.id==='payoutForm'){
+  e.preventDefault();const d=Object.fromEntries(new FormData(form));
+  const parent=IncomeCore.ledgerSummary(state.ledger,d.payoutDate).pending.find(x=>x.id===d.parent);
+  const row=parent&&IncomeCore.entry({kind:'Payout',parent:parent.id,source:parent.source,amount:d.payoutAmount,date:d.payoutDate,method:d.payoutMethod},id());
+  if(!row||row.date<parent.date||row.date>day()||Math.round(row.amount*100)>parent.remainingPaise){toast('Check the date and outstanding amount.');return}
+  state.ledger.push(row);save();render();toast('Payout recorded without adding earnings');return;
+}
 if(form.id==='pairForm'){
   e.preventDefault();
   if(shiftState().mode!=='available')return;
@@ -614,8 +664,8 @@ if(form.id==='offerForm'){
   if(editingOffer)state.offers=state.offers.map(o=>o.id===editingOffer?row:o);else state.offers.push(row);
   draftOffer=null;editingOffer=null;
 }else if(form.id==='ledgerForm'){
-  row=IncomeCore.entry(d,id());if(!row){toast('Check the transaction and date, then try again.');return}
-  state.ledger.push(row);
+  row=IncomeCore.entry(d,editEntryId??id());if(!row||row.kind==='Payout'||row.date>day()){toast('Check the transaction and date, then try again.');return}
+  if(editEntryId){state.ledger=state.ledger.map(x=>x.id===editEntryId?row:x);editEntryId=null;}else state.ledger.push(row);
 }else{state.profile=IncomeCore.normalizeProfile(d);}
 if(save())toast(form.id==='offerForm'?'Offer added':form.id==='ledgerForm'?'Transaction saved':'Profile saved');
 render()});
