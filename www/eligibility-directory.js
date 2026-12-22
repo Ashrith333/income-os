@@ -251,5 +251,51 @@
     organic.sort((a,b)=>b.score-a.score||a.entry.id.localeCompare(b.entry.id));
     return {organic,sponsored};
   }
-  return Object.freeze({records:Object.freeze(records),eligibility,rank,workType,trainingRecords:Object.freeze(trainingRecords),trainingRank,types:Object.freeze(TYPES),labels,allChecks:Object.freeze(allChecks)});
+  const ncs='https://ncs.gov.in/job-listing';
+  const additionalRecords=[
+    {id:'remote-digital',category:'remote',title:'Remote digital tasks',kind:'search',provider:'National Career Service',url:ncs,description:'Search remote administrative, data entry or digital support roles. Check each employer independently.',pay:'Unknown; ask whether hourly, task or salaried.',schedule:'Unknown; confirm exact working days and hours.',location:'Remote work search, location requirements vary.',accessibility:'Confirm device, internet, language, assistive technology and any travel.',conditions:'Search official portal; no vendor or specific task has been vetted here.'},
+    {id:'language-qa',category:'language',title:'Language support and QA',kind:'search',provider:'National Career Service',url:ncs,description:'Search for translation, transcription, language review or quality assurance roles. This is a suggested search, not an available task.',pay:'Unknown; confirm per task or hourly terms.',schedule:'Unknown.',location:'Remote or site-based, confirm.',accessibility:'Confirm language proficiency, device and audio/access needs.',conditions:'Do not upload private recordings or pay for recruitment; validate the employer and terms.'},
+    {id:'field-audit',category:'field',title:'Field audit and survey search',kind:'search',provider:'National Career Service',url:ncs,description:'Search for field survey, audit assistance or stock-check roles. Verify the employer and actual assignment.',pay:'Unknown; confirm shift or task pay and travel reimbursement.',schedule:'Unknown; confirm travel and check-in times.',location:'Field work; exact address and radius unknown.',accessibility:'Confirm travel, equipment, safety and physical demands.',conditions:'No location capture or assignment acceptance; confirm scope, safety and data handling directly.'},
+    {id:'part-time',category:'parttime',title:'Part-time or weekend work search',kind:'search',provider:'National Career Service',url:ncs,description:'Search part-time jobs and verify the actual schedule with the employer.',pay:'Unknown; ask for hourly, shift or monthly amount.',schedule:'Weekend availability is not verified.',location:'Use actual city or remote filter on portal.',accessibility:'Check commute, hours and accommodation needs.',conditions:'Portal search is free; employer legitimacy and each role remain unverified.'},
+    {id:'no-asset',category:'noasset',title:'Work without owning a vehicle or tools',kind:'search',provider:'National Career Service',url:ncs,description:'Explore office support, customer support, retail or housekeeping and confirm employer-provided equipment.',pay:'Unknown.',schedule:'Unknown.',location:'On-site or remote, confirm.',accessibility:'Confirm equipment, travel and role-specific accessibility.',conditions:'No asset needed to search; actual job may require equipment or training.'},
+    {id:'naps',category:'training',title:'National Apprenticeship Promotion Scheme 2.0',kind:'program',provider:'National Career Service / Government of India',url:'https://ncs.gov.in/naps2',description:'Employer-selected workplace training with an apprenticeship contract and qualification-specific stipend.',pay:'Monthly stipend depends on qualification and contract. Government support is 25% up to ₹1,500 per month, not the total stipend.',schedule:'Trade-specific; often 6–36 months, confirm employer hours.',location:'Approved establishment; local opening unverified.',accessibility:'Check trade prerequisites, worksite and accommodation.',conditions:'Adult pilot only; eligibility, employer selection, contract and training requirements apply. No job, placement, stipend or seat guaranteed by this app.'},
+    {id:'eshram',category:'welfare',title:'e-Shram worker registration',kind:'program',provider:'Ministry of Labour & Employment',url:'https://eshram.gov.in/faqs',description:'Official registration information for eligible unorganised workers and social-security access.',pay:'Not paid work. Registration does not itself guarantee cash or benefits.',schedule:'Registration is not a work shift.',location:'Online or assisted CSC/SSK.',accessibility:'Official assisted registration route exists for eligible people without linked mobile.',conditions:'Free registration; official eligibility includes age 16–59, unorganised worker and other conditions. Adult pilot only. Aadhaar process stays on official portal; no ID collected here.'},
+    {id:'pmkvy',category:'training',title:'PMKVY approved training search',kind:'program',provider:'National Career Service / Skill India',url:'https://ncs.gov.in/pmKaushalYojna',description:'Official skill training scheme, no approved local seat confirmed.',pay:'Training, not guaranteed earnings or stipend.',schedule:'Course-specific; confirm approved batch.',location:'Approved training centre availability unknown.',accessibility:'Check specific course access and available support.',conditions:'Government-funded approved training and assessment; verify eligibility, actual costs and centre. No guaranteed placement.'}
+  ].map(r=>Object.freeze({...r,sourceVerified:true,checked:CHECKED,reviewBy:EXPIRES}));
+  const week=['mon','tue','wed','thu','fri','sat','sun'];
+  const pays=['hour','shift','task','month'];
+  function scheduleFits(schedule,days,from,until){
+    if(!Array.isArray(schedule)||!schedule.length)return false;
+    const fromM=toMinute(from),untilM=toMinute(until),window=fromM!==null&&untilM!==null&&fromM!==untilM;
+    return schedule.every(s=>{
+      if(!s||!week.includes(s.day)||!days.includes(s.day))return false;
+      const a=toMinute(s.start),b=toMinute(s.end);if(a===null||b===null||a===b)return false;
+      if(b<a&&!days.includes(week[(week.indexOf(s.day)+1)%7]))return false;
+      if(!window)return true;
+      const span=(untilM-fromM+1440)%1440,offset=(a-fromM+1440)%1440,duration=(b-a+1440)%1440;
+      return offset+duration<=span;
+    });
+  }
+  function additionalFilter(entries,filter={},now=Date.now()){
+    const days=filter.weekend===true?['sat','sun']:week;
+    const timeRequested=!!filter.from||!!filter.until;
+    const invalidTime=timeRequested&&(toMinute(filter.from)===null||toMinute(filter.until)===null||filter.from===filter.until);
+    const work=[],search=[],program=[];
+    for(const e of entries){
+      if(!e||e.sourceVerified!==true||!e.url?.startsWith('https://')||!Number.isFinite(dateMs(e.checked))||!Number.isFinite(dateMs(e.reviewBy))||now<dateMs(e.checked)||now>=dateMs(e.reviewBy)||!Number.isFinite(now))continue;
+      if(['search','program'].includes(e.kind)&&!additionalRecords.some(r=>r.id===e.id&&r.kind===e.kind&&r.url===e.url&&r.provider===e.provider))continue;
+      if(e.kind==='program'){program.push(e);continue;}
+      if(filter.category&&filter.category!=='all'&&e.category!==filter.category)continue;
+      if(e.kind==='search'){search.push(e);continue;} // never a verified schedule or pay match
+      // Only explicit reviewed synthetic test supply is allowed in this build. No live vendor data.
+      if(e.kind!=='job'||e.synthetic!==true||e.vendorVerified!==true||e.reviewed!==true||e.intakeVerified!==true||!pays.includes(e.payUnit)||!Number.isFinite(e.expiresAt)||e.expiresAt<=now||!e.sourceHost?.endsWith('.invalid'))continue;
+      try{const u=new URL(e.url);if(u.protocol!=='https:'||u.hostname!==e.sourceHost||u.username||u.password||u.port)continue;}catch{continue;}
+      if(filter.payUnit&&filter.payUnit!=='all'&&e.payUnit!==filter.payUnit)continue;
+      if(invalidTime)continue;
+      if((filter.weekend||timeRequested)&&!scheduleFits(e.shifts,days,filter.from,filter.until))continue;
+      work.push({...e,live:false,sourceLabel:'Reviewed synthetic test listing only'});
+    }
+    return {work,search,program,invalidTime,live:false};
+  }
+  return Object.freeze({records:Object.freeze(records),eligibility,rank,workType,trainingRecords:Object.freeze(trainingRecords),trainingRank,additionalRecords:Object.freeze(additionalRecords),additionalFilter,types:Object.freeze(TYPES),labels,allChecks:Object.freeze(allChecks)});
 });

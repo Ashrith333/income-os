@@ -112,9 +112,9 @@
       "updated": "2026-12-22T07:23:46.826Z"
     },
     "R45": {
-      "status": "running",
-      "note": "Primary-source research complete for official e-Shram, NAPS 2.0 and NCS search; implement weekend/pay-unit filtering with verified/synthetic facts only, unknown vendors hidden and welfare separate. No actual enrollment or live jobs.",
-      "updated": "2026-12-22T07:27:24.959Z"
+      "status": "done",
+      "note": "43 top-level suites (21 Chromium) plus PGlite and real isolated Auth/API/browser pass. Official NCS search routes for remote digital, language QA, field audit, part-time and no-asset; no actual vendors/availability inferred. e-Shram, NAPS and PMKVY separate programme information, no guaranteed benefits, affiliation, stipend or enrollment. Source freshness and synthetic reviewed weekend/pay/time fit, overnight and unknown vendor/credential gates. No live jobs or external application.",
+      "updated": "2026-12-22T07:33:25.536Z"
     }
   }
 }
