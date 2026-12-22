@@ -155,6 +155,11 @@
 
 - Parent `a25f330d3a29a2b128ad5937e8c65cdaa8eaa6bc`. Interactive retry of official API36 AOSP with two software cores reached actual **full boot**: `adb emu avd name` income-api36, `getprop ro.kernel.qemu` 1, `getprop sys.boot_completed` 1, release 16 confirmed. Newest signed APK `2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145` installation/installed hash checks then native visible launch and permissions started in the active isolated interactive shell. Do not credit until actual outputs pass. No installed digest or UI/permission result for latest version yet. Keep the same disposable AVD/process if available to avoid repeated software boot; do not start a second emulator/rebuild concurrently. 16/52 unchanged. All 46 suites + PGlite passed. No Mac/hosted changes.
 
+## 13:34 IST installed digest and OS service failure
+
+- Parent `25473eafc98d5ef9c8bf4fa4167a96ff23613de2` verified remote. API36 disposable emulator successfully installed exact current signed APK and on-device SHA256 matched **2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145**. The fixture sender install returned Android service broken pipe; subsequent precheck observed stale boot flag with no system_server or package/settings services. Native launcher test stopped before launching app due to missing settings. This is an observed OS service failure, not app crash evidence. Same emulator now waiting for real service readiness and retrying actual launch, never concurrent rebuild. R02 remains running, R04/R08 still pending actual device proof.
+- Added and ran `tests/erase-cross-feature-browser.cjs` against actual local Chromium (360px): recorded earnings, one explicitly consented history row and a due local reminder; visible Erase action removed all, and mocked native bridge cleared widget/shared draft/disarmed agent. Reload showed no ledger entries, reminder or history consent. This is a browser plus mocked bridge result, not Android deletion proof. R15 remains dependent on R09, no additional credit. 46 prior suites + this new targeted test pass, previous PGlite and real disposable Auth/API checks passed. **16/52** unchanged. No app asset changes since the installed digest, no Mac/hosted changes.
+
 ## Resume checks and order
 
 ```sh
