@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Exact signed v50 APK SHA256 16fbc26fcf71e105751d3e542fb4f38eef4f27ac06b9beba3e5ec3c62303997e installed successfully on isolated initialized read-only API33 emulator with ANGLE/SwiftShader and Vulkan disabled. Boot=1, RUNNING_UNLOCKED, stable system_server, resolved launcher, WebView package available and airplane mode on. Native probe passed actual C02 and distinct output; no normal UI success yet. Earlier AOSP API33/API36 normal and independent control WebView SIGTRAP; new launch am start timeout 13605ms, UI-automator poll pending. Fresh alternate AVD failed boot. No Mac or real data.",
-      "updated": "2026-12-22T11:00:57.761Z"
+      "note": "Latest v50 APK SHA256 16fbc26fcf71e105751d3e542fb4f38eef4f27ac06b9beba3e5ec3c62303997e exact installed on isolated initialized read-only API33 ANGLE/SwiftShader Vulkan-off TCG emulator; stable OS ready. Native probe C02/distinct alert/disable PASS. Normal launch timeout 13605ms, activity top resumed but no accessible Home within 240s; new isolated WebView sandboxed renderer exited SIGNAL status=5 (SIGTRAP), WebView 101.0.4951.61. Same class of crash on standard API33/API36 independent minimal WebView control. Fresh alternate boot failed. No usable normal UI, no physical/device or active capture claim. Current cloud has no /dev/kvm, no other authorized Android environment; do not repeat unchanged software tests. Stable supported authorized Android runtime required.",
+      "updated": "2026-12-22T11:04:23.604Z"
     },
     "R17": {
       "status": "done",
@@ -63,8 +63,8 @@
     },
     "R11": {
       "status": "running",
-      "note": "Actual latest installed v50 API33 native-probe background-output PASS: direct test-only fixture arm, real OS dispatch reached C02 rate ₹300/hour, listener posted distinct SECRET 60s notification (no action), unarmed repeat ignored, stop cleared separate alert and count while OS grant retained, later event ignored. Prior actual 4x2 widget and deny/revoke/off-list passed. Not normal UI or actual notification-shade visibility; native-launch polling. No actual provider adapter, source data, overlay or auto acceptance. 79 suites + PGlite, local Auth/API prior pass. 500ms median/1s p95 unmeasured. Keep running until integrated supported-device proof.",
-      "updated": "2026-12-22T11:00:57.868Z"
+      "note": "Actual latest v50 API33 component probe PASS: direct fictional test-only arm, OS C02 ₹300/hour dispatch, distinct SECRET 60s result/no actions, unarmed repeat ignored, production stop removed alert/cleared count with OS grant retained, later event ignored. Prior actual 4x2 widget/deny/revoke/off-list passed. Normal app launch after probe timed out, no accessible Home within 240s, WebView sandboxed process SIGNAL status=5 (SIGTRAP); independent controls on API33/36 similarly crashed. No actual UI-triggered background, shade visibility, latency or source coverage. 79 suites + PGlite pass, local Auth/API prior pass. All independent queue tasks accepted. Keep running pending stable authorized Android device/runtime; no overlays/live captures or automatic acceptance.",
+      "updated": "2026-12-22T11:04:23.684Z"
     },
     "R27": {
       "status": "done",
