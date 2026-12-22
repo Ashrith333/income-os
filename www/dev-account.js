@@ -170,7 +170,7 @@
       const result=await request(cfg.rest+'/rpc/worker_sync_delete','POST',{p_epoch:syncState.epoch,p_mutation:mutation,p_confirmed:true},s.token,g);
       if(result!=='deleted')throw Error('Deletion not confirmed.');return true;
     }
-    const PILOT_ACTIONS=new Set(['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_referral_view','pilot_referral_event','pilot_passport_list','pilot_passport_get','pilot_passport_revoke']);
+    const PILOT_ACTIONS=new Set(['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_referral_view','pilot_referral_event','pilot_passport_list','pilot_passport_get','pilot_passport_revoke','pilot_attribution_view','pilot_attribution_action']);
     async function pilotAction(action,args={}){
       if(!PILOT_ACTIONS.has(action))throw Error('Unknown local console action.');
       const g=generation,s=ensure(g);
@@ -199,6 +199,20 @@
       if(!uuid.test(id??'')||!['accepted','booking','handover','first-paid','cancelled'].includes(kind))throw Error('Invalid fictional event.');
       return pilotAction('pilot_referral_event',{p_referral:id,p_kind:kind,p_event:cryptoObj.randomUUID(),p_confirmed:true});
     }
+    async function attribution(referral,confirmed,withdraw=false){
+      if(confirmed!==true)return false;
+      if(!uuid.test(referral?.id??'')||!uuid.test(referral?.org_id??''))throw Error('Invalid fictional attribution recipient.');
+      const g=generation,s=ensure(g),recipient=referral.org_id+'_'+referral.id+'_a';
+      const receipt=await request(cfg.rest+'/rpc/record_worker_consent','POST',{p_purpose:'share',p_notice_version:2,p_decision:withdraw?'revoke':'grant',p_recipient:recipient,p_client_mutation_id:cryptoObj.randomUUID()},s.token,g);
+      ensure(g);if(withdraw)return true;
+      const result=await request(cfg.rest+'/rpc/pilot_attribution_create','POST',{p_ref:referral.id,p_receipt:receipt,p_request:cryptoObj.randomUUID(),p_disclosed:true,p_confirmed:true},s.token,g);
+      ensure(g);return result;
+    }
+    async function attributionEvent(id,kind,confirmed){
+      if(confirmed!==true)return false;
+      if(!uuid.test(id??'')||!['approve','reject','settle','dispute','resolve-approve','resolve-reject'].includes(kind))throw Error('Invalid fictional attribution action.');
+      return pilotAction('pilot_attribution_action',{p_id:id,p_action:kind,p_event:cryptoObj.randomUUID(),p_confirmed:true});
+    }
     async function passportShare(org,from,to,fields,hours,confirmed){
       if(confirmed!==true)return false;
       if(!uuid.test(org??'')||!Array.isArray(fields)||!fields.length||fields.some(x=>!['finance','evidence'].includes(x))||!Number.isInteger(hours)||hours<1||hours>24)throw Error('Invalid fictional passport scope.');
@@ -206,7 +220,7 @@
       const receipt=await request(cfg.rest+'/rpc/record_worker_consent','POST',{p_purpose:'share',p_notice_version:2,p_decision:'grant',p_recipient:recipient,p_client_mutation_id:cryptoObj.randomUUID()},s.token,g);
       ensure(g);return request(cfg.rest+'/rpc/pilot_passport_create','POST',{p_org:org,p_from:from,p_to:to,p_fields:fields,p_expires:new Date(now()+hours*3600000).toISOString(),p_receipt:receipt,p_request:cryptoObj.randomUUID(),p_confirmed:true},s.token,g);
     }
-    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger,syncStatus,syncControl,privacyState,canImport,deleteSynced,pilotAction,interest,referral,referralEvent,passportShare});
+    return Object.freeze({available:!!cfg,phoneOtpEnabled:false,current,signIn,recover,completeRecovery,signOut,listLedger,importLedger,syncStatus,syncControl,privacyState,canImport,deleteSynced,pilotAction,interest,referral,referralEvent,passportShare,attribution,attributionEvent});
   }
   return Object.freeze({config,create,preview,deterministicUuid});
 });

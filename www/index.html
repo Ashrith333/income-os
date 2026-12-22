@@ -1187,7 +1187,7 @@ function accountLedger(){
    '<div class="card"><strong>Today’s imported net</strong><div class="stat">'+money(sums.net/100)+'</div><p>'+state.ledger.length+' records in this account; no projected income. Payment settlement history is not imported.</p>'+action('account','Manage import',true)+' <button class="secondary" id="exportLedger">Export account ledger (CSV)</button></div><div class="card">'+
    (state.ledger.length?state.ledger.map(x=>'<div class="item row"><div>'+esc(x.date)+' · '+esc(x.source)+'</div><div>'+esc(x.kind)+' · '+money(x.amount)+' <button class="danger" data-sync-delete="'+esc(x.mutation??'')+'">Delete synced copy</button></div></div>').join(''):'<p>No records imported yet.</p>')+'</div>';
 }
-async function readPilotSnapshot(){const [view,referrals]=await Promise.all([devAccount.pilotAction('pilot_view'),devAccount.pilotAction('pilot_referral_view')]);return {...view,referrals};}
+async function readPilotSnapshot(){const [view,referrals,attributions]=await Promise.all([devAccount.pilotAction('pilot_view'),devAccount.pilotAction('pilot_referral_view'),devAccount.pilotAction('pilot_attribution_view')]);return {...view,referrals,attributions};}
 async function loadPilotView(){
   if(!accountMode||!devAccount.current()||pilotBusy)return;
   const session=devAccount.current().id;pilotBusy=true;
@@ -1202,6 +1202,8 @@ async function pilotDo(action,args,interest=false,withdraw=false){
     if(interest)await devAccount.interest(args,true,withdraw);
     else if(action==='referral-consent')await devAccount.referral(args,true,withdraw);
     else if(action==='referral-transition')await devAccount.referralEvent(args.id,args.kind,true);
+    else if(action==='attribution-consent')await devAccount.attribution(args,true,withdraw);
+    else if(action==='attribution-transition')await devAccount.attributionEvent(args.id,args.kind,true);
     else await devAccount.pilotAction(action,args);
     if(accountMode&&devAccount.current()?.id===session){
       pilotSnapshot=await readPilotSnapshot();pilotMessage='Local test action recorded.';
@@ -1224,7 +1226,7 @@ function workConsole(){
   '<div class="button-row"><span class="tag">'+(d.reviewer?'Reviewer':d.employer?'Employer':'Worker')+'</span><button class="secondary" id="pilotRefresh">Refresh</button></div>'+
   (pilotMessage?'<p class="note">'+label(pilotMessage)+'</p>':'')+
   (d.reviewer?'<div class="card"><h3>Source verification and feature flags</h3>'+list('orgs').map(o=>'<div class="item">'+label(o.name)+' · '+(o.verified?'Verified synthetic source':'Unreviewed')+' '+btn(o.verified?'unverify':'verify',o.id,o.verified?'Revoke verification':'Verify synthetic source')+'</div>').join('')+
-     ['listing-submissions','application-interest','passport-sharing'].map(k=>'<div class="item">'+label(k)+' · '+(d.flags?.[k]?'On':'Off')+' '+btn(d.flags?.[k]?'flag-off':'flag-on',k,d.flags?.[k]?'Disable':'Enable')+'</div>').join('')+'</div>':'')+
+     ['listing-submissions','application-interest','passport-sharing','sandbox-attribution'].map(k=>'<div class="item">'+label(k)+' · '+(d.flags?.[k]?'On':'Off')+' '+btn(d.flags?.[k]?'flag-off':'flag-on',k,d.flags?.[k]?'Disable':'Enable')+'</div>').join('')+'</div>':'')+
   (d.employer&&ownOrgs.length?'<form class="card" id="pilotListingForm"><h3>Submit fictional listing for review</h3><div class="field"><label for="pilotOrg">Organization</label><select id="pilotOrg" name="org">'+ownOrgs.map(o=>'<option value="'+label(o.id)+'">'+label(o.name)+'</option>').join('')+'</select></div>'+
    '<div class="field"><label for="pilotTitle">Fictional listing title</label><input id="pilotTitle" name="title" required maxlength="100"></div>'+
    '<div class="field"><label for="pilotKind">Kind</label><select id="pilotKind" name="kind"><option>job</option><option>shift</option><option>training</option></select></div>'+
@@ -1238,9 +1240,13 @@ function workConsole(){
   '<div class="card"><h3>Application interests</h3>'+ (list('interests').length?list('interests').map(i=>'<div class="item" data-pilot-interest="'+label(i.id)+'">Fictional interest · '+label(i.listing_id)+(i.own?btn('withdraw',i.id,'Revoke sharing'):'')+'</div>').join(''):'<p>No consented interests visible.</p>')+'</div>'+
   '<div class="card"><h3>Fictional referral status</h3><p>No external contact. Only the opaque referral identifier, listing, purpose, status and expiry are visible to the reviewed recipient while consent remains active.</p>'+
   (list('referrals').length?list('referrals').map(r=>'<div class="item" data-pilot-referral="'+label(r.id)+'"><strong>'+label(r.status)+'</strong> · '+label(r.listing_id)+'<p>'+ (r.active?'Active until '+label(r.expires_at):'Expired or revoked; recipient access off')+'</p><div class="button-row">'+
-   (r.own?((r.active&&r.status==='handover')?btn('referral-first-paid',r.id,'Confirm fictional first paid work'):'')+(r.active?btn('referral-revoke',r.id,'Revoke referral sharing'):'')+(!['cancelled','first-paid'].includes(r.status)?btn('referral-cancelled',r.id,'Cancel fictional referral'):''):
+   (r.own?((r.active&&r.status==='handover')?btn('referral-first-paid',r.id,'Confirm fictional first paid work'):'')+(r.active?btn('referral-revoke',r.id,'Revoke referral sharing'):'')+(d.flags?.['sandbox-attribution']&&r.status==='first-paid'&&!list('attributions').some(a=>a.own_referral_id===r.id)?btn('attribution-start',r.id,'Review fictional sponsor attribution'):'')+(!['cancelled','first-paid'].includes(r.status)?btn('referral-cancelled',r.id,'Cancel fictional referral'):''):
    (r.active?(r.status==='lead'?btn('referral-accepted',r.id,'Accept fictional enquiry'):r.status==='accepted'?btn('referral-booking',r.id,'Record fictional booking'):r.status==='booking'?btn('referral-handover',r.id,'Record fictional handover'):''):''))+
    '</div></div>').join(''):'<p>No consented referral visible.</p>')+'</div>'+
+  '<div class="card"><h3>Fictional activation attribution</h3><p>Optional, separate from work access. A click is not an activation. Only a completed fictional first-paid milestone can be reviewed. Simulated sponsor credit is not a worker charge, real payout or input to work ranking.</p><p>Attribution flag: '+(d.flags?.['sandbox-attribution']?'Enabled in local sandbox':'Off')+'</p>'+
+  (list('attributions').length?list('attributions').map(a=>'<div class="item" data-pilot-attribution="'+label(a.id)+'"><strong>'+label(a.status)+'</strong><p>'+label(a.sponsor_disclosure)+'</p><p>'+ (a.active?'Active until '+label(a.expires_at):'Expired or revoked; recipient access off')+'</p><p>Fictional net journal: '+money(a.fictional_net_journal_paise/100)+'</p><div class="button-row">'+
+  (a.own?((a.active?btn('attribution-revoke',a.id,'Revoke sponsor sharing'):'')+(['submitted','approved','settled'].includes(a.status)?btn('attribution-dispute',a.id,'Dispute fictional credit'):'')):
+  (d.reviewer?(a.status==='submitted'?((a.active?btn('attribution-approve',a.id,'Approve fictional claim'):'')+btn('attribution-reject',a.id,'Reject claim')):a.status==='approved'&&a.active?btn('attribution-settle',a.id,'Record fictional credit'):a.status==='disputed'?((a.active?btn('attribution-resolve-approve',a.id,'Resolve as approved'):'')+btn('attribution-resolve-reject',a.id,'Resolve as rejected')):''):''))+'</div></div>').join(''):'<p>No attribution record visible.</p>')+'</div>'+
   '<div class="card"><h3>Blocked sources</h3>'+list('blocks').map(id=>'<div class="item">'+label(id)+' '+btn('unblock',id,'Unblock')+'</div>').join('')+'<button class="secondary" data-pilot-action="support" data-pilot-id="privacy">Local privacy support request</button></div>'+
   (d.reviewer?'<div class="card"><h3>Review evidence</h3><p>Reports '+list('reports').length+' · appeals '+list('appeals').length+' · support '+list('support').length+'</p>'+list('reports').map(x=>'<div class="item">Report · '+label(x.reason)+' · '+label(x.listing_id)+'</div>').join('')+list('appeals').map(x=>'<div class="item">Appeal · '+label(x.reason)+' · '+label(x.status)+' · '+label(x.listing_id)+(x.status==='open'?btn('review-appeal',x.listing_id,'Mark reviewed'):'')+'</div>').join('')+list('support').map(x=>'<div class="item">Support · '+label(x.reason)+' · '+label(x.status)+(x.status==='open'?btn('review-support',x.id,'Mark reviewed'):'')+'</div>').join('')+list('audit').map(x=>'<div class="item">'+label(x.action)+' · '+label(x.reason)+' · '+label(x.listing_id??x.org_id??'flag')+'</div>').join('')+'</div>':'');
 }
@@ -1269,7 +1275,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 if(d.pilotAction&&accountMode&&pilotSnapshot){
  const a=d.pilotAction,id=d.pilotId,listing=pilotSnapshot.listings?.find(x=>x.id===id),org=pilotSnapshot.orgs?.find(x=>x.id===id),interest=pilotSnapshot.interests?.find(x=>x.id===id&&x.own);
  if(['verify','unverify'].includes(a)&&org)await pilotDo('pilot_review_source',{p_org:id,p_verified:a==='verify'});
- else if(['flag-on','flag-off'].includes(a)&&['listing-submissions','application-interest','passport-sharing'].includes(id))await pilotDo('pilot_flag',{p_code:id,p_enabled:a==='flag-on'});
+ else if(['flag-on','flag-off'].includes(a)&&['listing-submissions','application-interest','passport-sharing','sandbox-attribution'].includes(id))await pilotDo('pilot_flag',{p_code:id,p_enabled:a==='flag-on'});
  else if(['publish','quarantine','remove'].includes(a)&&listing)await pilotDo('pilot_moderate',{p_listing:id,p_action:a});
  else if(a==='report'&&listing)await pilotDo('pilot_report',{p_listing:id,p_reason:'scam'});
  else if(a==='block'&&pilotSnapshot.listings?.some(x=>x.org_id===id))await pilotDo('pilot_block',{p_org:id,p_block:true});
@@ -1283,6 +1289,16 @@ if(d.pilotAction&&accountMode&&pilotSnapshot){
  else if(a==='referral-start'&&listing&&confirm('Fictional contact request to '+listing.org_name+' for '+listing.title+'. Recipient sees referral ID, listing, purpose, status and expiry (maximum 24 hours, or earlier listing expiry). No name, phone, income, routes or documents. No real contact or booking. Continue?'))await pilotDo('referral-consent',listing);
  else if(a==='referral-revoke'){const r=pilotSnapshot.referrals?.find(x=>x.id===id&&x.own);if(r&&confirm('Revoke this fictional referral recipient’s access?'))await pilotDo('referral-consent',{id:r.listing_id,org_id:r.org_id},false,true);}
  else if(['referral-accepted','referral-booking','referral-handover','referral-first-paid','referral-cancelled'].includes(a)&&pilotSnapshot.referrals?.some(r=>r.id===id)&&confirm('Record only a fictional '+a.slice(9)+' status? Nothing is booked, paid or sent outside the local test server.'))await pilotDo('referral-transition',{id,kind:a.slice(9)});
+
+ else if(a==='attribution-start'){
+  const r=pilotSnapshot.referrals?.find(x=>x.id===id&&x.own&&x.status==='first-paid');
+  if(r&&pilotSnapshot.flags?.['sandbox-attribution']&&confirm('Allow fictional sponsor attribution for this completed milestone? Only the opaque record ID, organization, status, expiry and fictional journal amount are shown. No name, contact details, actual earnings, fee or payment. Maximum 24 hours. Decline does not affect work access.'))await pilotDo('attribution-consent',r);
+ }
+ else if(a==='attribution-revoke'){
+  const r=pilotSnapshot.attributions?.find(x=>x.id===id&&x.own&&x.own_referral_id);
+  if(r&&confirm('Revoke fictional sponsor access? The private dispute history remains.'))await pilotDo('attribution-consent',{id:r.own_referral_id,org_id:r.org_id},false,true);
+ }
+ else if(['attribution-approve','attribution-reject','attribution-settle','attribution-dispute','attribution-resolve-approve','attribution-resolve-reject'].includes(a)&&pilotSnapshot.attributions?.some(x=>x.id===id)&&confirm('Record this fictional attribution action? No real money or external communication.'))await pilotDo('attribution-transition',{id,kind:a.slice(12)});
 
  return;
 }if(d.trainingComplete){

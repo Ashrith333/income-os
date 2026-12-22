@@ -9,7 +9,7 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
 const allowedAuth=new Set(['/auth/token','/auth/recover','/auth/logout','/auth/verify','/auth/user']);
-const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent',...['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_share_interest','pilot_referral_view','pilot_referral_event','pilot_referral_start','worker_sync_status','worker_sync_control','worker_sync_put','worker_sync_delete','pilot_passport_list','pilot_passport_create','pilot_passport_get','pilot_passport_revoke'].map(n=>'/rest/rpc/'+n)]);
+const allowedRest=new Set(['/rest/ledger_entries','/rest/rpc/record_worker_consent',...['pilot_view','pilot_review_source','pilot_flag','pilot_submit_listing','pilot_moderate','pilot_report','pilot_block','pilot_appeal','pilot_support_request','pilot_review_appeal','pilot_review_support','pilot_share_interest','pilot_referral_view','pilot_referral_event','pilot_referral_start','worker_sync_status','worker_sync_control','worker_sync_put','worker_sync_delete','pilot_passport_list','pilot_passport_create','pilot_passport_get','pilot_passport_revoke','pilot_attribution_view','pilot_attribution_create','pilot_attribution_action'].map(n=>'/rest/rpc/'+n)]);
 export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation}){
   const {chromium}=require('playwright');
   const files=resolve('www');let failNextInsert=false,proxyWrites=0,holdNextInsert=false,heldInsert=null,releaseInsert=null;
@@ -119,6 +119,8 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation})
       await signOut();await login(moderation.worker);await openConsole();assert.equal(await card().count(),0);
       await signOut();await login(moderation.reviewer);await openConsole();await card().locator('[data-pilot-action=publish]').click();
       await card().getByText('published',{exact:false}).waitFor({timeout:15000});
+      await p.locator('[data-pilot-action=flag-on][data-pilot-id=sandbox-attribution]').click();await p.getByText('Local test action recorded.',{exact:true}).waitFor();
+
       await signOut();await login(moderation.worker);await openConsole();
       await p.locator('[data-pilot-listing]').filter({hasText:'Browser fictional listing'}).waitFor();
       p.once('dialog',x=>x.accept());await card().locator('[data-pilot-action=interest]').click();
@@ -143,6 +145,31 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation})
       }
       await signOut();await login(moderation.worker);await openConsole();
       p.once('dialog',x=>x.accept());await ref().locator('[data-pilot-action=referral-first-paid]').click();await ref().getByText('first-paid',{exact:true}).waitFor({timeout:15000});
+      // Sponsor attribution is separate from interest and first-paid. Decline no record.
+      const rid=await ref().getAttribute('data-pilot-referral');
+      const attrButton=()=>ref().locator('[data-pilot-action=attribution-start]');
+      await attrButton().waitFor();
+      const beforeCount=await p.locator('[data-pilot-attribution]').count();
+      p.once('dialog',x=>x.dismiss());await attrButton().click();assert.equal(await p.locator('[data-pilot-attribution]').count(),beforeCount);
+      p.once('dialog',x=>x.accept());await attrButton().click();
+      const attribution=p.locator('[data-pilot-attribution]').filter({has:p.locator('[data-pilot-action=attribution-revoke]')});
+      await attribution.waitFor();const aid=await attribution.getAttribute('data-pilot-attribution');
+      const attr=()=>p.locator('[data-pilot-attribution="'+aid+'"]');
+      assert.match(await attr().innerText(),/submitted/);
+      await signOut();await login(moderation.other);await openConsole();assert.equal(await attr().count(),0);
+      await signOut();await login(moderation.reviewer);await openConsole();
+      p.once('dialog',x=>x.accept());await attr().locator('[data-pilot-action=attribution-approve]').click();await attr().getByText('approved',{exact:true}).waitFor();
+      p.once('dialog',x=>x.accept());await attr().locator('[data-pilot-action=attribution-settle]').click();await attr().getByText('settled',{exact:true}).waitFor();
+      await signOut();await login(moderation.employer);await openConsole();await attr().waitFor();assert.equal(await attr().locator('button').count(),0);
+      await signOut();await login(moderation.worker);await openConsole();
+      p.once('dialog',x=>x.accept());await attr().locator('[data-pilot-action=attribution-dispute]').click();await attr().getByText('disputed',{exact:true}).waitFor();
+      p.once('dialog',x=>x.accept());await attr().locator('[data-pilot-action=attribution-revoke]').click();await attr().getByText('Expired or revoked; recipient access off',{exact:true}).waitFor();
+      await signOut();await login(moderation.employer);await openConsole();assert.equal(await attr().count(),0);
+      await signOut();await login(moderation.reviewer);await openConsole();
+      p.once('dialog',x=>x.accept());await attr().locator('[data-pilot-action=attribution-resolve-reject]').click();await attr().getByText('reversed',{exact:true}).waitFor();
+      await signOut();await login(moderation.worker);await openConsole();await ref().waitFor();
+      assert.equal(await ref().getAttribute('data-pilot-referral'),rid);
+      console.log('PASS actual mobile browser optional sponsor attribution decline, independent approve, credit, dispute, revoke, reversal and unrelated partner isolation');
       p.once('dialog',x=>x.accept());await ref().locator('[data-pilot-action=referral-revoke]').click();
       await ref().getByText('Expired or revoked; recipient access off',{exact:true}).waitFor({timeout:15000});
       await signOut();await login(moderation.employer);await openConsole();assert.equal(await ref().count(),0);

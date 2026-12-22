@@ -89,9 +89,22 @@ declare u uuid:=auth.uid();begin
  if u is null then raise exception 'Sign in required' using errcode='42501';end if;
  return coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'org_id',r.org_id,'own',r.worker_id=u,'status',r.status,'active',public.pilot_attribution_active(r),
  'sponsor_disclosure','Fictional sponsor credit, never charged to worker or paid; ranking unaffected',
- 'fictional_credit_paise',r.credit_paise,'fictional_net_journal_paise',coalesce((select sum(j.amount_paise) from public.pilot_attribution_journal j where j.attribution_id=r.id),0),'expires_at',r.expires_at))
+ 'fictional_credit_paise',r.credit_paise,'fictional_net_journal_paise',coalesce((select sum(j.amount_paise) from public.pilot_attribution_journal j where j.attribution_id=r.id),0),'expires_at',r.expires_at) || case when r.worker_id=u then jsonb_build_object('own_referral_id',r.referral_id) else '{}'::jsonb end)
  from public.pilot_attributions r where r.worker_id=u or public.pilot_is_reviewer() or (public.pilot_is_employer(r.org_id) and public.pilot_attribution_active(r))),'[]'::jsonb);
 end $$;
+-- Disabled attribution cannot silently reappear on a later enable. Retain only
+-- the fictional journal and worker/reviewer dispute record; no partner view.
+create function public.pilot_attribution_flag_expire() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+ if new.code='sandbox-attribution' and old.enabled and not new.enabled then
+  update public.pilot_attributions set expires_at=least(expires_at,now());
+ end if;
+ return new;
+end $$;
+create trigger pilot_attribution_flag_expiry after update on public.pilot_flags
+for each row execute function public.pilot_attribution_flag_expire();
+revoke all on function public.pilot_attribution_flag_expire() from public,anon,authenticated;
 revoke all on function public.pilot_attribution_consent(uuid,uuid,uuid,uuid),public.pilot_attribution_active(public.pilot_attributions),public.pilot_attribution_create(uuid,uuid,uuid,boolean,boolean),public.pilot_attribution_action(uuid,text,uuid,boolean),public.pilot_attribution_view() from public,anon,authenticated;
 grant execute on function public.pilot_attribution_create(uuid,uuid,uuid,boolean,boolean),public.pilot_attribution_action(uuid,text,uuid,boolean),public.pilot_attribution_view() to authenticated;
 commit;

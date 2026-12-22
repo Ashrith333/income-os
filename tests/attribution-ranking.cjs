@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),D=require('../www/eligibility-directory.js'),G=require('../www/income-growth.js');
+const now=Date.parse('2026-12-22T12:00:00+05:30'),worker={city:'Bengaluru',vehicles:['Car'],skills:[{name:'AC servicing'}]};
+const shape=rows=>rows.map(r=>[r.entry.id,r.status,r.score,r.reasons]);
+const irrelevant=(e,i)=>({...e,fictional_credit_paise:i*1000000,fictional_net_journal_paise:i*900000,commissionPaise:i*1200000,sponsorRevenue:i%2?9999999:0,attribution:{status:i%2?'settled':'reversed'}});
+assert.deepEqual(shape(D.rank(D.records.map(irrelevant),worker,{},now)),shape(D.rank(D.records,worker,{},now)));
+const original=D.trainingRank(D.trainingRecords,worker,{},now);
+const modified=D.trainingRank(D.trainingRecords.map(irrelevant),worker,{},now);
+assert.deepEqual(shape(modified.organic),shape(original.organic));
+assert.deepEqual(shape(G.organicOptions(modified.organic)),shape(G.organicOptions(original.organic)));
+const sponsored={...irrelevant(D.trainingRecords[0],100),id:'fictional-sponsored-only',sponsored:true};
+assert.deepEqual(shape(D.trainingRank([...D.trainingRecords,sponsored],worker,{hideSponsored:true},now).organic),shape(original.organic));
+console.log('PASS removing fictional attribution/credit/commission metadata leaves organic work and training ordering unchanged');
