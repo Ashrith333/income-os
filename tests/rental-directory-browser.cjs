@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'),{chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const p=await b.newPage({viewport:{width:360,height:800}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.clock.install({time:Date.parse('2026-12-22T12:00:00+05:30')});await p.goto(process.env.TEST_URL);
+ await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=readiness]');await p.click('[data-nav=rentalDirectory]');
+ assert.equal(await p.locator('[data-rental-listing]').count(),5);
+ assert.equal(await p.getByText('Indicative catalog · no stock verified',{exact:true}).count(),5);
+ assert.equal(await p.getByText('Not ready to pay',{exact:true}).count(),5);
+ await p.selectOption('#licence','missing');await p.selectOption('#insurance','verified');await p.selectOption('#platform','Swiggy');await p.click('#rentalDirForm .action');
+ assert.match(await p.locator('[data-rental-listing=yulu-dex]').innerText(),/Required licence missing/);
+ assert.match(await p.locator('[data-rental-listing=royal-brothers]').innerText(),/Commercial work-use unknown/);
+ assert.equal(await p.getByRole('link',{name:'Official licence route ↗'}).count(),5);
+ assert.equal(await p.getByRole('link',{name:/buy|rent now|book|pay now/i}).count(),0);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')||'{"ledger":[]}').ledger.length),0);
+ await p.reload();await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=readiness]');await p.click('[data-nav=rentalDirectory]');
+ assert.equal(await p.inputValue('#licence'),'');
+ await p.clock.setSystemTime(Date.parse('2027-01-21T12:00:00+05:30'));await p.reload();await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=readiness]');await p.click('[data-nav=rentalDirectory]');
+ assert.equal(await p.locator('[data-rental-listing]').count(),0);assert.deepEqual(errors,[]);
+ console.log('PASS actual mobile catalog, missing licence and unknown commercial gates, links, no paid action, temporary checklist, stale hidden');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

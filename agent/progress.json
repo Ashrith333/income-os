@@ -140,6 +140,16 @@
       "status": "done",
       "note": "All C26-C29 rental fixtures passed; actual mobile UI now compares available asset/bike/EV options to no-spend baseline without saving quote, low/base/high jobs capped by known time/distance including charging or swap and other downtime; extra fixed insurance/maintenance/fees, upfront/exit allocation, lost existing income, refundable deposit cash only. Unknown costs/limits explicitly incomplete and no readiness claim; negative case discourages paid upgrade, licence/stock/work-use/insurance/terms gates. Tested 360px rental-browser, rental-economics and readiness-browser. No actual provider quote/availability or payment.",
       "updated": "2026-12-22T09:11:53.801Z"
+    },
+    "R22": {
+      "status": "done",
+      "note": "Read-only Bengaluru catalog with five public-source rental routes reviewed 22 Dec (Yulu DeX, Bounce Daily/Swiggy, Zypp, Swiggy vendor FAQ, Royal Brothers general rental); no actual stock, price, work-use or partner status claimed. Actual mobile browser shows indicative label, missing licence blocks readiness, uncertain commercial use, stock/terms unknown, official info/support links, no buy/pay action; stale catalog hidden. Model separate fictional reviewed stock with timestamp max 24h, availability, work-use/licence/insurance/fees/deposit/refund/range/period/platform gates and no paid rank influence, sponsored isolated. Real inventory and owner/provider commercial approval separately pending, no outreach.",
+      "updated": "2026-12-22T09:14:32.163Z"
+    },
+    "R23": {
+      "status": "running",
+      "note": "Implementation in progress",
+      "updated": "2026-12-22T09:15:03.483Z"
     }
   }
 }

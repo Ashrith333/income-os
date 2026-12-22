@@ -133,8 +133,60 @@
     }
     return {showPaidRentalAsReady:!missing.length&&!unknown.length,showLicencePath:raw.requiresLicence===true&&raw.licence!=='verified',missing,unknown};
   }
+  const RENTAL_REVIEWED='2026-12-22', RENTAL_REVIEW_BY='2027-01-21';
+  const rentalEntry=x=>Object.freeze({city:'Bengaluru',stock:'indicative',checked:RENTAL_REVIEWED,reviewBy:RENTAL_REVIEW_BY,
+    workUse:'advertised',licence:'unknown',sponsored:false,fee:null,deposit:null,refund:null,range:null,period:null,
+    inventoryAt:null,inventoryUntil:null,localTermsVerified:false,reviewedStock:false,...x});
+  // Read-only public-source paths, not owner-approved stock, quote or booking.
+  // Keep all price/deposit/availability values null until specific verified offer.
+  const rentalDirectory=Object.freeze([
+    rentalEntry({id:'yulu-dex',name:'Yulu DeX',asset:'Delivery EV',platforms:['Swiggy','Zomato','Zepto'],area:'Bengaluru service advertised; local zone/stock unknown',
+      services:'Provider describes flexible rental packs and battery swaps; current inclusions, actual range and costs unknown.',
+      sources:['https://www.yulu.bike/blogposts/faqs-about-the-yulu-dex/','https://www.yulu.bike/blogposts/explore-delivery-logistics-in-bengaluru-mumbai-and-delhi-with-yulu-dex-delivery-bike','https://newsroom.yulu.bike/assets/pdf/2023-april-3-yulu-zomato-press_release.pdf','https://newsroom.yulu.bike/assets/pdf/yulu_zepto_partnership.pdf','https://www.swiggy.com/corporate/press-release/swiggy-joins-deliver-e-coalition-to-accelerate-shift-towards-zero-emission-deliveries/'],
+      help:'https://www.yulu.bike/',terms:'Confirm exact model and licence, deposit/refund, usage, range, insurance, swap fees and exit terms in official app/support.'}),
+    rentalEntry({id:'bounce-daily',name:'Bounce Daily',asset:'Delivery EV',platforms:['Swiggy','Instamart'],area:'Bengaluru deployment announced in August 2025; local stock not verified.',
+      services:'2025 Swiggy announcement describes Bounce-managed maintenance and flexible rental; exact current inclusions unknown.',
+      sources:['https://www.swiggy.com/corporate/press-release/swiggy-and-bounce-join-forces-to-accelerate-ev-adoption-among-delivery-partners/'],
+      help:'https://ride.swiggy.com/',terms:'Confirm current rider plan, licence/insurance, refund, deposit, range, swap and exit terms through official partner support.'}),
+    rentalEntry({id:'zypp-ev',name:'Zypp Electric',asset:'Delivery EV',platforms:['Swiggy'],area:'Provider lists a Bengaluru office; local vehicle stock and delivery assignment unknown.',
+      services:'Official rental and partnership routes exist; no current rider-specific pricing or included service verified.',
+      sources:['https://zypp.app/zypp-rental','https://zypp.app/contact','https://www.swiggy.com/corporate/press-release/swiggy-joins-deliver-e-coalition-to-accelerate-shift-towards-zero-emission-deliveries/'],
+      help:'https://zypp.app/contact',terms:'Check model-specific licence, commercial authorization, compatible platform and complete rental/deposit/refund/exit terms.'}),
+    rentalEntry({id:'swiggy-vendor',name:'Swiggy onboarding rental route',asset:'Bike / e-bike / cycle',platforms:['Swiggy'],area:'Provider describes vendor referral possibility; neighborhood inventory unknown.',
+      services:'Onboarding FAQ describes bike/e-bike/cycle rental options. No named local vendor or current quote verified.',
+      sources:['https://ride.swiggy.com/'],help:'https://ride.swiggy.com/',
+      terms:'Provider may help locate a vendor; separately confirm exact vehicle permissions, licence, insurance, costs and refund terms.'}),
+    rentalEntry({id:'royal-brothers',name:'Royal Brothers',asset:'General bike rental',platforms:[],workUse:'unknown',area:'Bengaluru catalog advertised; delivery/commercial use and stock unverified.',
+      services:'General city rental, not a confirmed delivery rental. No platform compatibility verified.',
+      sources:['https://www.royalbrothers.com/bangalore/bike-rentals','https://www.royalbrothers.com/terms-and-conditions'],help:'https://www.royalbrothers.com/reach',
+      terms:'Do not rent for gig work unless commercial use, insurance, contract and platform permission are confirmed.'})
+  ]);
+  const rentalDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)?Date.parse(s+'T00:00:00+05:30'):NaN;
+  function rentalDirectoryMatch(entry,worker={},now=Date.now()){
+    if(!entry||!Array.isArray(entry.sources)||!entry.sources.length||entry.sources.some(x=>!/^https:\/\//.test(x))||
+      !Number.isFinite(now)||!(rentalDate(entry.checked)<=now&&now<rentalDate(entry.reviewBy)))return {status:'stale',show:false,reasons:['Catalog evidence expired or invalid']};
+    if(entry.city!=='Bengaluru'||!['Bengaluru','Bangalore'].includes(worker.city??'Bengaluru'))return {status:'outside',show:false,reasons:['Outside catalog scope']};
+    const verified=entry.stock==='verified'&&entry.reviewedStock===true&&Number.isSafeInteger(entry.availableCount)&&entry.availableCount>0&&
+      Number.isSafeInteger(entry.inventoryAt)&&Number.isSafeInteger(entry.inventoryUntil)&&entry.inventoryAt<=now&&now<entry.inventoryUntil&&
+      entry.inventoryUntil<=entry.inventoryAt+86400000;
+    if(entry.stock==='verified'&&!verified)return {status:'stale',show:false,reasons:['Stock review missing or expired']};
+    if(entry.stock==='unavailable')return {status:'unavailable',show:false,reasons:['No stock']};
+    const reasons=[];
+    if(!verified)reasons.push('Inventory not verified');
+    if(entry.workUse!=='verified')reasons.push('Commercial work-use not independently verified for this model');
+    if(entry.licence!=='verified-exempt'&&worker.licence!=='verified')reasons.push(worker.licence==='missing'?'Required licence missing':'Licence class/requirement not confirmed');
+    if(!entry.localTermsVerified||[entry.fee,entry.deposit,entry.refund,entry.range,entry.period].some(v=>v===null||v===undefined||v===''))reasons.push('Exact local fees, deposit, refund, range or term missing');
+    if(!worker.platform||!entry.platforms?.includes(worker.platform)||entry.platformCompatibility!=='verified')reasons.push('Platform compatibility not verified for worker');
+    if(worker.insurance!=='verified')reasons.push('Work-use insurance not verified');
+    return {show:true,stock:verified?'verified':'indicative',status:reasons.length?'check':'ready',reasons,licencePath:entry.licence!=='verified-exempt'&&worker.licence!=='verified',purchaseAllowed:false};
+  }
+  function rankRentalDirectory(entries,worker={},now=Date.now()){
+    const rows=entries.map(entry=>({entry,result:rentalDirectoryMatch(entry,worker,now)})).filter(row=>row.result.show);
+    const rank=(a,b)=>Number(b.result.status==='ready')-Number(a.result.status==='ready')||Number(b.result.stock==='verified')-Number(a.result.stock==='verified')||a.entry.name.localeCompare(b.entry.name)||a.entry.id.localeCompare(b.entry.id);
+    return {organic:rows.filter(r=>!r.entry.sponsored).sort(rank),sponsored:rows.filter(r=>r.entry.sponsored===true).sort(rank)};
+  }
   function rentalScenarios(raw={}){
     return Object.fromEntries(['low','base','high'].map(k=>[k,rentalScenario(raw[k])]));
   }
-  return Object.freeze({assess,evaluatePath,rentalScenario,rentalScenarios,rentalDetails,detailedRental,rentalGate,paths:Object.freeze(paths),statuses:Object.freeze(statuses)});
+  return Object.freeze({assess,evaluatePath,rentalScenario,rentalScenarios,rentalDetails,detailedRental,rentalGate,rentalDirectory,rentalDirectoryMatch,rankRentalDirectory,paths:Object.freeze(paths),statuses:Object.freeze(statuses)});
 });
