@@ -1,0 +1,22 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const page=await browser.newPage({viewport:{width:360,height:800}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.clock.install({time:Date.parse('2026-12-22T10:00:00+05:30')});await page.goto(process.env.TEST_URL);await page.click('#mobileNav [data-nav=compare]');
+ const add=async(provider,expiry)=>{for(const [k,v] of Object.entries({platform:provider,gross:'180',cost:'30',pickup:'5',duration:'20',destination:'Central',validUntil:expiry}))await page.fill('#'+k,v);await page.click('#offerForm [type=submit]')};
+ await add('A','2026-12-22T10:10');await add('B','2026-12-22T11:00');
+ page.once('dialog',d=>d.accept());await page.locator('[data-record-active]').first().click();
+ assert.match(await page.innerText('#content'),/One active job/);assert.equal(await page.locator('#offerResults').count(),0);
+ await page.reload();await page.click('#mobileNav [data-nav=compare]');assert.match(await page.innerText('#content'),/One active job/);
+ await page.click('[data-nav=shift]');await page.selectOption('#shift-mode','available');await page.click('#shiftForm [type=submit]');assert.equal(await page.locator('#offerResults').count(),0);
+ await page.click('[data-nav=shift]');await page.selectOption('#shift-mode','driving');await page.click('#shiftForm [type=submit]');assert.equal(await page.locator('#finishCommitmentForm').count(),0);
+ await page.click('[data-nav=shift]');await page.selectOption('#shift-mode','paused');await page.click('#shiftForm [type=submit]');
+ await page.clock.fastForward(29*60000);
+ await page.fill('#actualDropArea','Actual Central');await page.check('#finishCommitmentForm input[name=safe]');await page.click('#finishCommitmentForm button[value=completed]');
+ assert.equal(await page.locator('[data-record-active]').count(),0);assert.match(await page.innerText('#content'),/Recorded before last drop/);
+ await page.clock.fastForward(2000);await add('Fresh C','2026-12-22T11:00');assert.equal(await page.locator('[data-record-active]').count(),1);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')).ledger.length),0);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(errors,[]);console.log('PASS: manual active ride, restart, shift change, driving suppression, delayed drop and fresh alternatives');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

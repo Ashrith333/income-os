@@ -210,13 +210,30 @@
     const netPaise=pay===null||cost===null?null:pay-cost;
     return {netPaise,cycleMinutes,ratePaisePerHour:netPaise===null||!cycleMinutes?null:netPaise*60/cycleMinutes};
   };
+  function commitment(raw){
+    const r=object(raw)?raw:{},offerId=required(r.offerId,128),platform=required(r.platform,60);
+    const startedAt=number(r.startedAt,1,8e15,true),expectedEnd=number(r.expectedEnd,1,8e15,true);
+    if(!offerId||!platform||startedAt===null||expectedEnd===null||expectedEnd<=startedAt)return null;
+    return {offerId,platform,startedAt,expectedEnd,destination:str(r.destination,80)??''};
+  }
+  function lastDrop(raw){
+    const r=object(raw)?raw:{},at=number(r.at,1,8e15,true),area=required(r.area,80);
+    return at&&area&&['completed','cancelled','recovered'].includes(r.status)?{at,area,status:r.status}:null;
+  }
+  function afterDropFresh(o,proof){
+    return !proof||o.demo===true||(Number.isSafeInteger(o.recordedAt)&&o.recordedAt>proof.at);
+  }
   const clean = (raw, defaults, cleanOnboarding) => {
     let x=null,invalid=false;
     if (raw!=null) {
       try { x=JSON.parse(raw); invalid=!object(x); } catch { invalid=true; }
     }
     if (!object(x)) x={};
+    const active=commitment(x.activeCommitment),drop=lastDrop(x.lastDrop);
     const state={
+      ...(active?{activeCommitment:active}:{}),
+      ...((Object.hasOwn(x,'activeCommitment')&&!active)||x.commitmentInvalid===true?{commitmentInvalid:true}:{}),
+      ...(drop?{lastDrop:drop}:{}),
       ...(typeof x.tripOnly==='boolean'?{tripOnly:x.tripOnly}:{}),
       ...(x.waitHistory?.enabled===true&&x.waitHistory.version===1&&Array.isArray(x.waitHistory.rows)
         ?{waitHistory:{enabled:true,version:1,rows:x.waitHistory.rows.filter(v=>object(v)&&required(v.area,48)&&
@@ -238,5 +255,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
 });

@@ -31,6 +31,13 @@
 - **22 top-level suites including 12 Chromium, plus disposable PGlite, passed**; APK build + checker passed (10 exact web files; signed debug SHA-256 **260cb1bdfd837f3eb099bdce79e2dee3045a9221e1b5694aaac113a5dc721a75**). Latest native launch still unverified. **5/52 accepted** stays unchanged because full source/city and Android gates remain open.
 - Next priority: obtain supported isolated emulator, test all five Android stages, otherwise advance P0 single commitment/recheck with explicit worker confirmation and no auto booking. Expand R18's real verified pathways only with official source evidence. No hosted write, live source capture, PR or release.
 
+## Third Toxxy checkpoint · 22 December 2026, 11:40 IST
+
+- Parent `f08ac0195a92b046a071857aa13fff3889b48f84`; preview 03 (SHA-256 260cb1bdfd837f3eb099bdce79e2dee3045a9221e1b5694aaac113a5dc721a75) and four actual mobile browser screenshots delivered privately to Ashrith.
+- R14 partial local guard: record a timed job only after worker explicitly confirms already accepting it in original app, never book it. One active local commitment persists through reload and mode changes; no recommendations while active, no finish control in driving mode. Explicit safe parked completion/cancellation records actual area and time, removes A and excludes all offers captured before drop. Corrupt lock fails closed with explicit recovery. Does not background-monitor provider updates, save a separate confirmed next booking, or claim actual availability. `tests/commitment.cjs` and `tests/commitment-browser.cjs` pass including delayed drop, reload, second-job suppression and fresh alternatives.
+- **24 top-level suites (13 Chromium), plus PGlite passed**. Rebuilt signed debug APK SHA-256 **2b064cbb204d11ca60db80d8c4ec0b467920a1f7ae344365646976d41b99b161**, all 10 embedded assets exact. No native launch assertion. 5/52 formally accepted, including 5/17 P0; R14/R15 partial and their prerequisite gates remain open.
+- Next: prioritize actual isolated Android runtime. If unavailable after a legitimate retry, implement safe versioned synthetic background feed contract and complete fixture coverage; avoid pretending background proof. Then independent R24/R27 and more source-reviewed R18 work. Continue private branch only, check non-force expected head; no deployment or billing.
+
 ## Resume checks and order
 
 ```sh

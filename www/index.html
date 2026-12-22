@@ -169,7 +169,7 @@ const {net,score}=IncomeCore;
 function today(){const p=state.profile,todayEntries=state.ledger.filter(x=>x.date===day()),total=net(todayEntries),target=p.target/Math.max(1,p.days);return head(p.name?'Hello, '+esc(p.name):'Make every hour count','Find work that fits your skills, time and earning goals.')+'<section class="hero"><div><div class="kicker">Today’s net income</div><h2>'+money(total)+'</h2><p class="sub">of '+money(target)+' daily goal</p><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(Math.max(0,Math.min(100,total/target*100)))+'"><span style="width:'+Math.max(0,Math.min(100,total/target*100))+'%"></span></div><p class="sub">'+money(Math.max(0,target-total))+' remaining</p><button class="action" data-nav="earn">Record earnings '+svg('arrow')+'</button></div><div><div class="kicker">Your monthly goal</div><strong>'+money(p.target)+'</strong><p class="sub">'+p.days+' work days · '+p.hours+' hours/day</p><p class="sub">Target: '+money(target/Math.max(1,p.hours))+' net/hour</p><button class="link-btn" style="color:#ffcab7;padding-left:0;margin-top:10px" data-nav="profile">Edit target →</button></div></section><div class="section-head"><h2>What do you want to do?</h2></div><div class="grid"><article class="card"><div class="icon-tile">↗</div><h3>Find more work</h3><p>Explore jobs, gig platforms and local services based on your profile.</p><div class="button-row">'+action('discover','Explore work',true)+'</div></article><article class="card"><div class="icon-tile">⇄</div><h3>Earn more per hour</h3><p>Compare offers by net income, pickup, job and expected waiting time.</p><div class="button-row">'+action('compare','Compare offers',true)+'</div></article><article class="card"><div class="icon-tile">◎</div><h3>Grow your skills</h3><p>Find official training pathways and new earning options.</p><div class="button-row"><button class="secondary" data-filter="Training">Explore training</button></div></article><article class="card"><div class="icon-tile">◉</div><h3>Phone-side agent</h3><p>Check the Android notification test and its privacy controls.</p><div class="button-row">'+action('agent','Agent settings',true)+'</div></article></div><div class="section-head"><h2>Your profile</h2></div><div class="card row"><div><div class="row-title">'+esc(p.city)+'</div><p>'+esc(p.asset)+' · '+(p.skills?esc(p.skills):'Add your skills to personalize discovery')+'</p></div>'+action('profile','Edit',true)+'</div><div class="button-row">'+setupAction()+'</div>'}
 function discover(){const filters=['All','Jobs','Gig platforms','Local services','Training','Saved'];const eligible=c=>c.asset==='Any'||['Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car'].includes(state.profile.asset);let entries=catalog.filter(c=>state.filter==='All'||(state.filter==='Saved'?state.saved.includes(c.id):c.type===state.filter));entries.sort((a,b)=>Number(eligible(b))-Number(eligible(a)));return head('Find work','Browse starting points for your earning journey.')+'<div class="button-row">'+action('readiness','Unlock more work')+'</div><div class="note">These are curated official starting points, not verified vacancies or live assignments. Check eligibility and terms directly with each provider.</div><div class="filter">'+filters.map(f=>'<button class="pill '+(state.filter===f?'active':'')+'" data-filter="'+esc(f)+'">'+f+'</button>').join('')+'</div><div class="grid full-mobile">'+(entries.length?entries.map(c=>'<article class="card"><div class="row"><span class="tag '+(eligible(c)?'green':'amber')+'">'+(eligible(c)?'Explore':'Vehicle may be needed')+'</span><button class="link-btn" data-save="'+c.id+'" aria-label="'+(state.saved.includes(c.id)?'Remove saved':'Save')+'">'+(state.saved.includes(c.id)?'★ Saved':'☆ Save')+'</button></div><h3>'+c.name+'</h3><p>'+c.desc+'</p><div class="button-row"><a class="action" href="'+c.url+'" target="_blank" rel="noopener noreferrer">'+c.label+' ↗</a></div></article>').join(''):'<div class="card empty">No saved opportunities yet.</div>')+'</div>'}
 const demo=[{platform:'Example A',gross:250,cost:60,pickup:10,duration:35,wait:25},{platform:'Example B',gross:180,cost:30,pickup:5,duration:20,wait:5},{platform:'Example C',gross:220,cost:50,pickup:8,duration:27,wait:15}];
-const shiftState=()=>IncomeCore.normalizeShift(state.shift??{asset:state.profile.asset});
+const shiftState=()=>{const s=IncomeCore.normalizeShift(state.shift??{asset:state.profile.asset});return (state.activeCommitment||state.commitmentInvalid)&&s.mode==='available'?{...s,mode:'busy'}:s};
 const shiftLabels={available:'Available',paused:'Paused',busy:'Busy',rest:'Resting',driving:'Driving'};
 const shiftJobLabels=['Any work','Passenger rides','Delivery','Cargo','Local service'];
 const offerPaise=v=>typeof v==='number'&&Number.isFinite(v)?Math.round(v*100):null;
@@ -254,7 +254,7 @@ function waitPanel(){
 }
 function checkedOffers(){
   const s=shiftState(),now=Date.now(),offers=[],excluded=[];
-  if(s.mode!=='available')return {s,offers,excluded};
+  if(s.mode!=='available'||state.activeCommitment||state.commitmentInvalid)return {s,offers,ranked:[],excluded};
   const book=IncomeOfferEvents.createBook(),lookup=new Map();
   const pool=o=>IncomeCore.offerPool(o,now);
   const hasPersonal=state.offers.some(o=>!o.demo);
@@ -263,6 +263,7 @@ function checkedOffers(){
     const expiresAt=IncomeCore.istMs(o.validUntil);
     if(pool(o)==='invalid'){excluded.push({o,reason:'Needs details: review the recorded time and deadline'});return}
     if(pool(o)==='demo'&&hasPersonal)return;
+    if(!IncomeCore.afterDropFresh(o,state.lastDrop)){excluded.push({o,reason:'Recorded before last drop. Check availability and enter a new offer from your actual pickup area.'});return;}
     if(pool(o)==='expired'){excluded.push({o,reason:'Expired at your stated time'});return}
     if(s.appointment&&o.onward==null){excluded.push({o,reason:'Add travel time to the appointment'});return}
     const reason=sourceEligibility(o);
@@ -415,13 +416,21 @@ function afterDrop(row,s,group){
     '<strong>Second fare excluded</strong><p>'+esc(result.reason)+'</p>';
   return '<div class="note" id="pairResult">'+answer+'<button class="link-btn" data-cancel-plan="yes">Remove plan</button></div>';
 }
+function commitmentPanel(s){
+  const c=state.activeCommitment;
+  if(!c||state.commitmentInvalid)return '<div class="card note warning"><strong>Commitment record needs review</strong><p>Recommendations are locked until you confirm there is no active job. No booking is changed.</p>'+(s.mode==='driving'?'': '<form id="recoverCommitmentForm"><label class="switch"><input name="safe" type="checkbox" required> I am parked and have no active job</label>'+offerInput('recoverArea','Actual area','text','','maxlength="80" required')+'<button class="secondary" type="submit">Clear local lock and recheck</button></form>')+'</div>';
+  const clock=ms=>new Date(ms+19800000).toISOString().slice(0,16).replace('T',' ');
+  return '<div class="card"><span class="tag green">One active job · local lock</span><h2>'+esc(c.platform)+'</h2><p>Expected finish: '+clock(c.expectedEnd)+' IST. '+esc(c.destination)+'</p><p>No other offers are recommended while this job is recorded as active. Confirm any booking, completion or cancellation in the original app.</p>'+
+    (s.mode==='driving'?'<p class="note">Wait until safely parked before entering an update.</p>':'<form id="finishCommitmentForm">'+offerInput('actualDropArea','Current area after job','text','','maxlength="80" required')+'<label class="switch"><input name="safe" type="checkbox" required> I’m safely parked and the active job has ended</label><div class="button-row"><button class="action" type="submit" value="completed">Record completion</button><button class="secondary" type="submit" value="cancelled">Record cancellation</button></div></form>')+'</div>';
+}
 function compare(){
   const s=shiftState();
   const top=head('Compare offers','Choose using estimated net income and total time.')+shiftStatus(s);
+  if(state.activeCommitment||state.commitmentInvalid)return top+commitmentPanel(s);
   if(s.mode!=='available')return top+'<div class="note" role="status">Recommendations are off while your shift is '+shiftLabels[s.mode].toLowerCase()+'. <button class="link-btn" data-nav="shift">Change shift availability</button></div>';
   const choices=state.onboarding.byRole[state.onboarding.activeRole]?.platforms??{};
   const count=Object.keys(choices).length;
-  return top+'<div class="note warning">No gig platforms are connected. '+count+' selected for this role. Estimates only. Confirm eligibility and availability in the original app.</div>'+
+  return top+(state.lastDrop?'<div class="note">Last '+esc(state.lastDrop.status)+' in '+esc(state.lastDrop.area)+'. Enter fresh offers from this location.</div>':'')+'<div class="note warning">No gig platforms are connected. '+count+' selected for this role. Estimates only. Confirm eligibility and availability in the original app.</div>'+
     '<section id="offerResults" aria-live="polite">'+offerResults()+'</section>'+planForm()+offerReview()+waitPanel()+replayView();
 }
 function offerResults(){
@@ -457,7 +466,7 @@ function offerResults(){
     '<div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(loss?'money-negative':'money-positive')+'">'+money(q.hoursRate/100)+'</div><p class="field-help">'+eligibleRideFloor(q,s)+'</p></div><p>'+q.minutes+' min total</p></div>'+
     '<div class="metrics"><div><span class="small-label">Quoted pay</span><strong>'+money(q.pay/100)+'</strong></div><div><span class="small-label">Remaining costs</span><strong>'+money(q.cost/100)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(q.net/100)+'</strong></div></div>'+
     ('<p class="field-help">'+(o.details?.method==='itemized'?'Itemized costs':'Your total cost estimate')+' · '+(o.details?.pickupKm!=null?esc(o.details.pickupKm)+' km unpaid pickup':'Unpaid pickup distance unknown')+(q.perKm!=null?' · '+money(q.perKm/100)+'/km net':' · Net/km unknown')+'</p>')+
-    afterDrop(row,s,group)+context+(reason?'<p class="field-help">'+reason+'</p>':'')+
+    (group==='timed'&&!o.demo?'<div class="button-row"><button class="secondary" data-record-active="'+esc(o.id)+'">Record accepted ride</button></div>':'')+afterDrop(row,s,group)+context+(reason?'<p class="field-help">'+reason+'</p>':'')+
     (q.bonus?'<p class="field-help">Includes '+money(q.bonus/100)+' assured extra bonus.</p>':'')+'</article>';
     }).join(''):
     '<div class="card empty">'+(state.offers.length?'No saved offer fits these shift settings.':'Add an offer to estimate your take-home per hour.')+'</div>')+'</div>'+
@@ -576,6 +585,13 @@ function render(){
 document.getElementById('brand').innerHTML='<span class="logo">'+svg('logo')+'</span><span>Income OS<small>Personal earning assistant</small></span>';document.getElementById('mobileBrand').innerHTML='<span class="logo">'+svg('logo')+'</span>Income OS';
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.nav){go(d.nav);return}if(d.filter){state.filter=d.filter;save();go('discover');return}if(d.save){state.saved=state.saved.includes(d.save)?state.saved.filter(x=>x!==d.save):[...state.saved,d.save];save();render();return}if(d.removeOffer){if(d.removeOffer===planFor)forgetPlan();state.offers=state.offers.filter(x=>x.id!==d.removeOffer);save();render();return}if(d.deleteEntry){if(state.ledger.some(x=>x.parent===d.deleteEntry)&&!confirm('Remove this earning and its linked payout receipts?'))return;state.ledger=state.ledger.filter(x=>x.id!==d.deleteEntry&&x.parent!==d.deleteEntry);editEntryId=null;save();render();toast('Transaction removed');return}
 if(b.id==='forgetReadiness'){delete state.readiness;save();render();return}
+if(d.recordActive){
+  if(state.activeCommitment||state.commitmentInvalid||shiftState().mode!=='available')return;
+  const row=checkedOffers().ranked.find(x=>x.id===d.recordActive&&!x.o.demo&&IncomeCore.offerPool(x.o,Date.now())==='timed');
+  if(!row||!confirm('Have you already accepted this job in the original app and are safely parked? Income OS will only record a local lock.'))return;
+  const now=Date.now(),c=IncomeCore.commitment({offerId:row.id,platform:row.o.platform,destination:row.o.destination,startedAt:now,expectedEnd:now+row.tripMin*60000});
+  if(!c)return;state.activeCommitment=c;state.shift={...shiftState(),mode:'busy'};forgetPlan();save();render();return;
+}
 if(d.editEntry){if(state.ledger.some(x=>x.parent===d.editEntry)){toast('Remove linked payout receipts before correcting the earning.');return}editEntryId=d.editEntry;render();document.getElementById('amount')?.focus();return}
 if(b.id==='cancelEntryEdit'){editEntryId=null;render();return}
 if(b.id==='removeRecap'){delete state.recaps[recapDate??day()];save();render();return}
@@ -648,6 +664,17 @@ document.addEventListener('submit',e=>{
   updateOfferResults();toast('Wait recorded on this device.');
 });
 document.addEventListener('submit',e=>{const form=e.target;
+if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
+  e.preventDefault();const d=Object.fromEntries(new FormData(form)),c=state.activeCommitment;
+  const recovered=form.id==='recoverCommitmentForm';
+  if(shiftState().mode==='driving'||d.safe!=='on'||(recovered?!state.commitmentInvalid:!c))return;
+  const status=recovered?'recovered':e.submitter?.value;
+  const drop=IncomeCore.lastDrop({area:recovered?d.recoverArea:d.actualDropArea,at:Date.now(),status});
+  if(!drop){toast('Enter the actual area and confirm the job has ended.');return;}
+  if(c)state.offers=state.offers.filter(o=>o.id!==c.offerId);
+  state.lastDrop=drop;delete state.activeCommitment;delete state.commitmentInvalid;state.shift={...shiftState(),mode:'available',area:drop.area};
+  forgetPlan();save();render();toast('Local lock cleared. Review fresh offers from here.');return;
+}
 if(form.id==='readinessForm'){
   e.preventDefault();const d=Object.fromEntries(new FormData(form)),docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit'];
   const documents={},registrations={};

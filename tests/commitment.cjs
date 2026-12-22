@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),C=require('../www/core.js');
+const t=Date.parse('2026-12-22T10:00:00+05:30');
+const c=C.commitment({offerId:'a',platform:'Example',destination:'Central',startedAt:t,expectedEnd:t+20*60000});
+assert.ok(c);assert.equal(C.commitment({...c,expectedEnd:t}),null);assert.equal(C.commitment({...c,offerId:''}),null);
+const d=C.lastDrop({at:t+25*60000,area:'Central',status:'completed'});
+assert.equal(C.afterDropFresh({recordedAt:t},d),false);assert.equal(C.afterDropFresh({},d),false);assert.equal(C.afterDropFresh({recordedAt:d.at},d),false);
+assert.equal(C.afterDropFresh({recordedAt:d.at+1},d),true);
+assert.equal(C.lastDrop({...d,status:'unknown'}),null);
+const reload=C.clean(JSON.stringify({activeCommitment:c,lastDrop:d}),{filter:'All'},()=>({})).state;
+assert.deepEqual(reload.activeCommitment,c);
+assert.equal(C.clean(JSON.stringify({activeCommitment:{}}),{filter:'All'},()=>({})).state.commitmentInvalid,true);
+console.log('PASS: one persistent manual commitment, fail-closed corruption, post-drop freshness');
