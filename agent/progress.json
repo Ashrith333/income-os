@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "24fc382 installed with matching d20da6f88392922af37dc973f307427358949e71eeff5bd64218744e569417b4 on disposable Linux software AVD Android 13 API 33. Initial am start -W timed out. Synthetic sender installed. UI, native permissions, offline restart and chooser pending. New comparison APK signed, check-debug-apk.mjs passed for 10 exact assets. SHA-256 163aaedd102e07f6e835ff665de49f3e67abc29d28678b0b4cf6449488b461bf. Reinstall and run each tests/android stage.",
-      "updated": "2026-12-22T05:43:46.824Z"
+      "note": "24fc382 installed on API 33, matching hash in HANDOFF. Initial launch timed out. Android reported top-resumed, then system processes restarted before the WebView assertion. Retrying on df62fed after stabilizing disposable TCG AVD. APK packaging passed again for conditional pairs. No native UI acceptance claimed yet.",
+      "updated": "2026-12-22T05:49:45.822Z"
     },
     "R17": {
       "status": "done",
@@ -38,8 +38,8 @@
     },
     "R08": {
       "status": "running",
-      "note": "17 Node and browser suites pass, including decision-boundaries, offer-boundaries-browser, destination and decision-flow-browser. No cross-pool ranking, capture time preserved, missing waits use common trip-only basis, personal history requires opt-in and 5 gaps on 3 days, selected platform policy and below-floor UI tested. Android direct share and system chooser pending. Conditional pairs and shift totals pending.",
-      "updated": "2026-12-22T05:43:46.685Z"
+      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14–C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
+      "updated": "2026-12-22T05:49:45.655Z"
     },
     "R18": {
       "status": "running",

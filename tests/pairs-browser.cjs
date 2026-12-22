@@ -1,0 +1,58 @@
+'use strict';
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:360,height:800}});
+  page.setDefaultTimeout(6500);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const start=Date.parse('2026-12-22T10:00:00+05:30');
+  await page.clock.install({time:start-1000});
+  await page.clock.pauseAt(start);
+  await page.goto(process.env.TEST_URL);
+  await page.click('#mobileNav [data-nav=compare]');
+  await page.click('[data-nav=shift]');
+  await page.selectOption('#shift-asset','Passenger auto');
+  await page.fill('#shift-rangeKm','9');
+  await page.click('#shiftForm [type=submit]');
+  const fill=async data=>{for(const [id,value] of Object.entries(data))await page.fill('#'+id,value)};
+  const at=hour=>'2026-12-22T'+hour;
+  await fill({platform:'First',gross:'180',cost:'30',pickup:'5',duration:'20',destination:'Central',validUntil:at('10:12')});
+  await page.selectOption('#category','passenger');
+  await page.click('#offerForm [type=submit]');
+  await page.click('[data-pair]');
+  await fill({pairProvider:'Example second',pairArea:'Central',pairEarliest:at('10:45'),pairLatest:at('10:45'),pairExpiry:at('10:40'),
+    pairUnload:'3',pairTravel:'6',pairBuffer:'4',pairKm:'1',pairAKm:'5',pairBKm:'3',pairDuration:'20',pairNet:'140',pairCost:'10'});
+  await page.selectOption('#pairType','passenger');
+  await page.selectOption('#pairStatus','scheduled_available');
+  const check=async pattern=>{await page.click('#pairForm .action');assert.match(await page.innerText('#pairResult'),pattern)};
+  await check(/Check source rules/);
+  for(const id of ['Rules','Fit','Safe'])await page.check('#pair'+id);
+  await check(/₹280 over 65 min · ₹258.46/);
+  const result=await page.innerText('#pairResult');
+  assert.match(result,/7 min extra wait/);assert.match(result,/Keep A separate/);
+  assert.match(result,/A alone ₹150/);
+  await fill({pairExpiry:at('10:28')});
+  assert.equal(await page.locator('#pairResult').count(),0);
+  await check(/Expires before a safe decision/);
+  await fill({pairExpiry:at('10:40'),pairEarliest:at('10:35'),pairLatest:at('10:37')});
+  await check(/Too late/);
+  await fill({pairLatest:at('10:38')});
+  await check(/Conditional pair/);
+  await page.clock.fastForward(60000);
+  assert.match(await page.innerText('#pairResult'),/Too late/);
+  await fill({pairLatest:at('10:45'),pairBKm:'4'});
+  await check(/Not enough remaining range/);
+  await page.selectOption('#pairStatus','withdrawn');
+  await check(/Second offer withdrawn/);
+  await page.click('[data-cancel-plan]');
+  assert.equal(await page.locator('#pairForm').count(),0);
+  assert.equal(await page.locator('.offer.best').count(),1);
+  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('Example second')),false);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')).ledger.length),0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual(errors,[]);
+  console.log('PASS paired manual estimate, time boundary, no speculative earnings, delayed A, energy and withdrawal');
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

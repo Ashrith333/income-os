@@ -48,5 +48,64 @@
     if(record.online!=='online')return {allowed:false,reason:record.online==='offline'?'Marked offline':'Online status unknown'};
     return {allowed:true};
   }
-  return Object.freeze({compare,history,policy});
+  // Absolute timestamps in milliseconds. The decision deadline limits when B
+  // can still be chosen. Its pickup window independently limits arrival.
+  function pairWindow(p){
+    const base={autoAccept:false,showAction:false,countSecondFare:false};
+    const reject=reason=>({...base,suggestion:'reject',reason});
+    const needs=reason=>({...base,suggestion:'needs_details',reason});
+    if(p.status==='historical_only')return {...base,suggestion:'context_only',reason:'History is not a booking'};
+    if(['withdrawn','cancelled'].includes(p.status))return reject('Second offer withdrawn');
+    if(p.compatible===false)return reject('The second job is incompatible');
+    if(p.compatible!==true)return needs('Check vehicle, energy, capacity and source rules');
+    if(!['scheduled_available','instant','confirmed'].includes(p.status))return needs('Check second offer status');
+    const confirmed=p.status==='confirmed'&&p.confirmedByWorker===true;
+    if(p.status==='confirmed'&&!confirmed)return needs('Confirm the booking in the original app first');
+    if(![p.pickupEarliest,p.pickupLatest,p.drop].every(t=>valid(t,1,8e15))||
+       ![p.connectorMin,p.unloadMin,p.bufferMin].every(t=>valid(t,0,1440)))return needs('Complete both pickup times and all travel times');
+    const free=p.drop+p.unloadMin*minutes;
+    if(!confirmed){
+      if(!valid(p.offerExpiry,1,8e15)||!valid(p.decisionAt,1,8e15))return needs('Check the decision deadline');
+      if(p.decisionSafe!==true||p.decisionAt<free)return needs('Recheck after drop-off when stationary');
+      if(p.decisionAt>=p.offerExpiry)return reject('Expires before a safe decision');
+      if(p.status==='instant')return needs('Recheck instant offers at drop-off');
+    }
+    const ready=(confirmed?free:p.decisionAt)+(p.connectorMin+p.bufferMin)*minutes;
+    const pickup=Math.max(ready,p.pickupEarliest);
+    if(p.pickupEarliest>p.pickupLatest)return reject('Invalid pickup window');
+    if(pickup>p.pickupLatest)return {...reject('Too late for the next pickup'),ready};
+    return {...base,ready,pickup,waitAfterBufferMin:(pickup-ready)/minutes,
+      countSecondFare:true,suggestion:confirmed?'confirmed':'conditional'};
+  }
+  function pairValue({startA,endB,netAPaise,netBBeforeConnectorPaise,unaccountedConnectorPaise}){
+    if(!valid(startA,1,8e15)||!valid(endB,startA+1,8e15)||!valid(netAPaise,-1e10,1e10)||
+       !valid(netBBeforeConnectorPaise,-1e10,1e10)||!valid(unaccountedConnectorPaise,0,1e10))return null;
+    const netPaise=netAPaise+netBBeforeConnectorPaise-unaccountedConnectorPaise;
+    const elapsed=(endB-startA)/minutes;
+    return {netPaise,minutes:elapsed,rate:60*netPaise/elapsed,postToLedger:false};
+  }
+  function link(p){
+    const window=pairWindow(p);
+    const stop=(reason,suggestion='reject')=>({suggestion,reason,autoAccept:false,showAction:false,countSecondFare:false});
+    if(!window.countSecondFare)return window;
+    if(!valid(p.startA,1,p.drop-1)||!valid(p.durationB,1,1440)||!valid(p.connectorMetres,0,1e7))
+      return stop('Check trip duration and empty distance','needs_details');
+    if(p.rangeMetres!=null){
+      if(!valid(p.rangeMetres,0,1e7)||![p.distanceA,p.distanceB].every(n=>valid(n,0,1e7)))
+        return stop('Add both trip distances to check remaining range','needs_details');
+      if(p.distanceA+p.distanceB+p.connectorMetres>p.rangeMetres)return stop('Not enough remaining range');
+    }
+    const endB=window.pickup+p.durationB*minutes;
+    if(p.appointment!=null&&(!valid(p.onwardMin,0,1440)||!valid(p.anchorBufferMin,0,1440)))
+      return stop('Add travel time after B','needs_details');
+    const free=endB+(p.appointment==null?0:p.onwardMin*minutes);
+    if(p.appointment!=null&&free+p.anchorBufferMin*minutes>p.appointment)return stop('Conflicts with next appointment');
+    if(p.endShift!=null&&free>p.endShift)return stop('Finishes after shift end');
+    const value=pairValue({...p,endB:free});
+    if(!value)return stop('Check both net amounts and extra travel cost','needs_details');
+    const better=value.netPaise>p.netAPaise&&value.netPaise>0&&value.rate>p.singleRate&&
+      (p.floor==null||value.rate>=p.floor);
+    return {...window,...value,better,endB};
+  }
+  return Object.freeze({compare,history,policy,pairWindow,pairValue,link});
 });
