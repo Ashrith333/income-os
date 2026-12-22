@@ -1,0 +1,28 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const p=await browser.newPage({viewport:{width:360,height:800}}),errors=[];p.on('pageerror',x=>errors.push(x.message));
+ await p.goto(process.env.TEST_URL);await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=readiness]');await p.click('[data-nav=rental]');
+ assert.match(await p.locator('#content').innerText(),/No rental offer, stock, quote or earnings is verified/);
+ await p.selectOption('#rentalAsset','ev');await p.selectOption('#requiresLicence','yes');await p.selectOption('#licence','missing');
+ for(const [k,v] of Object.entries({rentalPay:100,rentalCost:40,rentalRent:180,rentalDisplaced:60,rentalDeposit:1000,rentalJobsLow:3,rentalJobsBase:4,rentalJobsHigh:5}))await p.fill('#'+k,String(v));
+ await p.click('#rentalForm .action');
+ const result=()=>p.locator('#rentalResult').innerText();
+ assert.match(await result(),/Not ready to spend/);
+ assert.match(await result(),/Required licence/);
+ assert.match(await p.locator('[data-rental-case=low]').innerText(),/Do not pay for the upgrade/);
+ assert.match(await p.locator('[data-rental-case=base]').innerText(),/₹0 extra net/);
+ assert.match(await p.locator('[data-rental-case=high]').innerText(),/₹60 extra net/);
+ assert.match(await result(),/₹1,180/);assert.match(await result(),/Break-even extra jobs: 4/);
+ assert.equal(await p.locator('#rentalResult a').getAttribute('href'),'https://sarathi.parivahan.gov.in/');
+ await p.fill('#rentalJobsHigh','2');assert.equal(await p.locator('#rentalResult').innerText(),'');
+ await p.click('#rentalForm .action');assert.match(await result(),/Needs details/);
+ await p.fill('#rentalJobsHigh','5');await p.fill('#rentalDeposit','');await p.click('#rentalForm .action');assert.match(await result(),/Needs details/);
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')||'{"ledger":[]}').ledger.length),0);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await p.reload();await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=readiness]');await p.click('[data-nav=rental]');
+ assert.equal(await p.inputValue('#rentalRent'),'');
+ assert.deepEqual(errors,[]);
+ console.log('PASS 360px rental scenario, negative/no-upgrade case, break-even and cash deposit, unverified licence/stock/terms gates, no ledger or persisted quote');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

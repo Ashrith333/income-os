@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "API36 boot and exact installed APK SHA256 2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145 verified. Fixture sender install returned broken pipe, then system_server/package/settings disappeared; launcher runner stopped at device precheck before touching app. Retry service readiness on same disposable AVD, not reinstall or rebuild; no app launch or permission claim.",
-      "updated": "2026-12-22T08:03:59.289Z"
+      "note": "Android 16 exact installed digest verified, but OS restarted twice: package service returned broken pipe; after stale boot flag recovered, user 0 BOOTING and launcher resolution failed despite manifest and package resolver table. Explicit read-only guard now requires unlocked user, resolved launcher, WebView package and stable system_server. Readiness regression fixture passed. Retrying same disposable image. Native launch not established.",
+      "updated": "2026-12-22T08:09:15.704Z"
     },
     "R17": {
       "status": "done",

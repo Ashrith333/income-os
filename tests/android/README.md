@@ -1,6 +1,6 @@
 # Private Android verification
 
-Use an empty disposable **Linux** Android 13 AVD with no real accounts, other data or external providers. The scripts require Node 22+, JDK 21, the API 36 SDK platform, Build Tools 36.0.0 and platform-tools on PATH. They do not create a release or use a hosted runner. The native unit test installed by Capacitor is a sample. Only the device protocol exercises the real bridge.
+Use an empty disposable **Linux** Android 13 or 16 AVD with no real accounts, other data or external providers. The scripts require Node 22+, JDK 21, the API 36 SDK platform, Build Tools 36.0.0 and platform-tools on PATH. They do not create a release or use a hosted runner. The native unit test installed by Capacitor is a sample. Only the device protocol exercises the real bridge.
 
 ## Build and verify
 
@@ -22,14 +22,19 @@ Use an explicitly authorized disposable AVD only. Replace the serial and AVD nam
 ```sh
 export ANDROID_SERIAL=emulator-5554 INCOME_TEST_AVD=pilot INCOME_DISPOSABLE=yes
 adb -s "$ANDROID_SERIAL" install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb -s "$ANDROID_SERIAL" shell 'svc wifi disable; svc data disable; cmd connectivity airplane-mode enable; wm dismiss-keyguard'
+node tests/android/device-ready.mjs
+node tests/android/native-launch.mjs
 adb -s "$ANDROID_SERIAL" install -g tests/android/sender/sender.apk
-adb -s "$ANDROID_SERIAL" shell 'svc wifi disable; svc data disable; wm dismiss-keyguard'
+node tests/android/device-ready.mjs
 node tests/android/pilot-smoke.mjs permissions
 node tests/android/pilot-smoke.mjs decisions
 node tests/android/pilot-smoke.mjs offline
 node tests/android/pilot-smoke.mjs share
 node tests/android/pilot-smoke.mjs chooser
 ```
+
+The readiness guard checks user 0 unlocked, launcher resolution, WebView preparation, airplane mode and the same system_server PID across two observations. The boot-completed flag alone can remain stale after an OS restart. Treat an AVD readiness failure as untested app launch, not an app crash.
 
 The runner checks the installed package digest and attaches only to the pilot debug WebView. It uses the AVD shell for OS permission controls. It changes the pilot's notification settings, disables its listener grant after the permission test and keeps synthetic data on the disposable AVD. Discard the AVD after testing. The direct share intent and actual Android chooser are separate checks. A stage is pending until its assertions pass on that build. Never substitute browser mocks for an AVD run.
 

@@ -587,7 +587,7 @@ function readiness(){
   const providers=[['uber-cab','Uber car owner-driver'],['uber-fleet','Uber partner driver'],['uc-ac','Urban Company AC partner'],['ncs','NCS jobseeker'],['swiggy','Swiggy delivery'],['porter','Porter goods delivery'],['namma','Namma Yatri']];
   const status={ready:'Prepared to explore, not verified work','needs-signup':'Needs signup / approval','needs-document':'Needs document','needs-resource':'Needs vehicle or resource','needs-training':'Needs training','unavailable':'Not currently available','unknown':'Needs details'};
   const results=IncomeWorkReadiness.paths.map(p=>({p,r:IncomeWorkReadiness.evaluatePath(p,w)})).sort((a,b)=>IncomeWorkReadiness.statuses.indexOf(a.r.status)-IncomeWorkReadiness.statuses.indexOf(b.r.status));
-  return head('Unlock more work','See the next step from your own preparation, not a promise of available jobs.')+'<div class="button-row">'+action('directory','Detailed Bengaluru eligibility',true)+'</div>'+
+  return head('Unlock more work','See the next step from your own preparation, not a promise of available jobs.')+'<div class="button-row">'+action('directory','Detailed Bengaluru eligibility',true)+action('rental','Compare rental costs',true)+'</div>'+
     '<div class="note">Current local intake and earnings are not verified for any path. Hours and budget are only assessed against verified thresholds. All checklist answers are self-reported, stored on this device only. No ID numbers or document uploads.</div>'+
     '<form id="readinessForm" class="card"><h3>Your preparation</h3><div class="formgrid">'+
     opts('readyAsset','Vehicle or tools',['',...IncomeCore.ASSETS],['Not specified',...IncomeCore.ASSETS],w.asset)+
@@ -605,6 +605,40 @@ function readiness(){
       '<p>Intake / city: unknown. '+(p.costDisplay?esc(p.costDisplay):r.cost!=null?'Published fee: '+money(r.cost)+' ('+esc(p.costScope)+')':'Setup cost: unknown')+'.</p><p>Activation: '+esc(p.activation??'unknown')+' · Payout: '+esc(p.payout??'unknown')+'</p>'+
       '<p class="field-help">Public information checked '+esc(p.evidence.checked)+'; reconfirm directly.</p><a class="action" href="'+p.url+'" target="_blank" rel="noopener noreferrer">Official requirements ↗</a>'+
       (p.next?'<p><a href="'+p.next+'" target="_blank" rel="noopener noreferrer">Official registration ↗</a></p>':'')+'</article>').join('')+'</div>';
+}
+function rental(){
+ const choices=(id,label,options,labels)=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label><select id="'+id+'" name="'+id+'">'+htmlOptions(options,labels,'')+'</select></div>';
+ const gateChoices=[['requiresLicence','Is a driving licence required?'],['assetAvailableForRent','Vehicle availability confirmed?'],['workUseVerified','Commercial work use explicitly allowed?'],['insuranceVerified','Insurance covers work use?'],['platformCompatible','Platform accepts this vehicle?'],['termsVerified','Full costs, distance, downtime and exit terms (if applicable) checked?']];
+ const amount=(id,label)=>offerInput(id,label,'number','','min="0" max="1000000" step="0.01"');
+ const jobs=['Low','Base','High'].map(k=>offerInput('rentalJobs'+k,k+' case: additional jobs / day','number','','min="0" max="1000" step="1"')).join('');
+ return head('Is renting worth it?','Compare one upgrade with your current work or waiting. Do not rent on an unverified estimate.')+
+   '<p class="note">No rental offer, stock, quote or earnings is verified. Enter your own assumptions. This calculation is temporary and does not enter your earnings.</p>'+
+   '<form id="rentalForm" class="card"><h3>Daily scenario</h3><div class="formgrid">'+
+    choices('rentalAsset','Option',['','bike','ev','available'],['Choose an option','Rent a bike','Rent an EV','Use an available asset'])+
+    amount('rentalPay','Pay per additional job (₹)')+amount('rentalCost','Cost per extra job (₹; energy, fees, wear)')+
+    amount('rentalRent','Daily rent / fixed extra cost (₹)')+amount('rentalDisplaced','Existing income lost (₹/day)')+
+    amount('rentalDeposit','Refundable deposit (₹)')+jobs+
+   '</div><p class="field-help">Reduce the extra jobs for charging, battery swaps, travel, downtime and distance limits. Include any additional fixed insurance or maintenance in daily cost; do not count fees twice.</p>'+
+   '<h3>Check before spending</h3><div class="formgrid">'+gateChoices.map(([id,label])=>choices(id,label,['','yes','no'],['Unknown','Yes','No'])).join('')+
+   choices('licence','Required licence status',['','verified','missing'],['Unknown','Verified','Missing'])+
+   '</div><button class="action" type="submit">Compare three cases</button></form><div id="rentalResult" class="list" aria-live="polite"></div>'+action('readiness','Back to zero-spend pathways',true);
+}
+function renderRentalResult(form){
+ const d=Object.fromEntries(new FormData(form));
+ const num=(k,integer=false)=>d[k]!==''&&/^\d+(?:\.\d{1,2})?$/.test(d[k]??'')?Number(d[k])*(integer?1:100):null;
+ const paise=k=>{const v=num(k);return v===null?null:Math.round(v);};
+ const common={payPerJobPaise:paise('rentalPay'),costPerJobPaise:paise('rentalCost'),dailyRentPaise:paise('rentalRent'),displacedIncomePaise:paise('rentalDisplaced'),refundableDepositPaise:paise('rentalDeposit')};
+ const scenarios=IncomeWorkReadiness.rentalScenarios(Object.fromEntries(['Low','Base','High'].map(k=>[k.toLowerCase(),{...common,jobs:num('rentalJobs'+k,true)}])));
+ const yn=k=>d[k]==='yes'?true:d[k]==='no'?false:null;
+ const gate=IncomeWorkReadiness.rentalGate({requiresLicence:yn('requiresLicence'),licence:d.licence,...Object.fromEntries(['assetAvailableForRent','workUseVerified','insuranceVerified','platformCompatible','termsVerified'].map(k=>[k,yn(k)]))});
+ const valid=d.rentalAsset&&Object.values(scenarios).every(r=>r.status==='scenario-only')&&num('rentalJobsLow',true)<=num('rentalJobsBase',true)&&num('rentalJobsBase',true)<=num('rentalJobsHigh',true);
+ const out=document.getElementById('rentalResult');
+ if(!valid){out.innerHTML='<p class="note warning">Needs details: enter all costs and ordered whole-number low/base/high job counts. Use 0 only for confirmed zero costs.</p>';return;}
+ const gateText=gate.showPaidRentalAsReady?'Checklist self-reported complete; no provider or income verified.':'Not ready to spend: '+[...gate.missing,...gate.unknown].join(', ');
+ out.innerHTML='<p class="note '+(gate.showPaidRentalAsReady?'':'warning')+'">'+esc(gateText)+'</p>'+
+ (gate.showLicencePath?'<p class="card"><a href="https://sarathi.parivahan.gov.in/" target="_blank" rel="noopener noreferrer">Official driving licence route ↗</a></p>':'')+
+ '<div class="grid full-mobile">'+Object.entries(scenarios).map(([k,r])=>'<article class="card" data-rental-case="'+k+'"><span class="tag">'+k+' case · estimate only</span><h3>'+money(r.extraNetPaise/100)+' extra net / day</h3><p>Break-even extra jobs: '+(r.breakEvenJobs??'Not possible on these assumptions')+'</p><p>Cash needed at start: '+money(r.cashNeededStartPaise/100)+' (refundable deposit is not a daily expense).</p><p>'+esc(r.guidance)+'</p></article>').join('')+'</div>'+
+ '<p class="card">Current work / waiting: ₹0 incremental net and no new rental spend. Positive scenarios are not promises; if the low case is negative, preserve your existing work until the uncertainty is resolved.</p>';
 }
 let matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};
 function matchWorker(){
@@ -869,7 +903,7 @@ async function stopNativeAgentForShift(force=false){
 }
 function agent(){const native=!!nativeAgent(),can=agentCanMonitor();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?(!can?'<div class="note warning">Monitoring paused for this shift. Set work status to Available and explicitly enable the test again.</div>':'')+'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count and fixed fictional decision. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(can&&agentStatus?.enabled?'checked':'')+' '+(!can?'disabled':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!can||!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="backgroundTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Test background fixture</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+(agentStatus?.fixture?.version===1?'<br><strong>Fictional decision: </strong>'+esc(agentStatus.fixture.caseId)+' · '+money(agentStatus.fixture.ratePaisePerHour/100)+'/hour · '+(agentStatus.fixture.backgroundPost?'Background test post':'Foreground test post')+' (not live)':'')+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
 async function refreshAgent(){const a=nativeAgent();if(!a)return;if(!agentCanMonitor()&&!await stopNativeAgentForShift()){if(page==='agent')render();return;}try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError=String(e.message||e)}if(page==='agent')render()}
-const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage};
+const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,rental,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage};
 function render(){
   if(accountMode&&!devAccount.current())leaveDevAccount('Session expired. Guest data restored.');
   nav();
@@ -1000,6 +1034,7 @@ if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved op
 const a=nativeAgent();if(a){try{if(['openSettings','sendTest','backgroundTest'].includes(b.id)&&!agentCanMonitor()){await stopNativeAgentForShift();render();return;}if(b.id==='openSettings')await a.openSettings();if(b.id==='sendTest'){const r=await a.sendTest();toast(r.permissionRequired?'Approve notification permission, then tap again.':'Test notification requested. Refresh status in a moment.')}if(b.id==='backgroundTest'){await a.sendBackgroundTest();toast('Go to Home within five seconds, then reopen and refresh. Fictional test only.')}if(b.id==='refreshAgent'||b.id==='sendTest')await refreshAgent()}catch(err){agentError=String(err.message||err);render()}}
 });
 document.addEventListener('input',e=>{
+  if(e.target.form?.id==='rentalForm'){const out=document.getElementById('rentalResult');if(out)out.textContent='';}
   if(e.target.form?.id==='pairForm'&&plan){plan=null;updateOfferResults()}
 });
 document.addEventListener('change',async e=>{if(e.target.id==='trainingCategory'){trainingCategory=e.target.value;render();return;}if(e.target.id==='trainingFree'){trainingFree=e.target.checked;render();return;}if(e.target.id==='hideSponsored'){state.training={...IncomeCore.normalizeTraining(state.training),hideSponsored:e.target.checked};save();render();return;}if(e.target.id==='matchType'){matchFilter.type=e.target.value;render();return;}if(e.target.dataset?.matchFilter&&Object.hasOwn(matchFilter,e.target.dataset.matchFilter)){matchFilter[e.target.dataset.matchFilter]=e.target.checked;render();return;}if(e.target.id==='activationPath'){activationId=e.target.value;render();return;}if(e.target.id==='directoryKind'||e.target.id==='directoryRole'){if(e.target.id==='directoryKind')directoryKind=e.target.value;else directoryRole=e.target.value;render();return;}if(e.target.id==='workLang'){workDraft=readWorkDraft(e.target.form);render();document.getElementById('workLang').focus();return;}if(e.target.id==='recapDate'){recapDate=e.target.value||day();editEntryId=null;render();return;}if(e.target.id==='waitOptIn'){
@@ -1112,6 +1147,7 @@ if(form.id==='workProfileForm'){
   if((draft.from&&!draft.until)||(!draft.from&&draft.until)||draft.from&&draft.from===draft.until){toast('Choose both different availability times or leave blank.');return}
   state.workProfile=IncomeCore.normalizeWorkProfile(draft);state.onboarding.language=state.workProfile.lang;workDraft=null;syncPathways();save();render();toast('Work profile saved on this device.');return;
 }
+if(form.id==='rentalForm'){e.preventDefault();renderRentalResult(form);return;}
 if(form.id==='readinessForm'){
   e.preventDefault();const d=Object.fromEntries(new FormData(form)),docs=['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit','Government ID (Aadhaar or voter ID)','PAN','Bank details available','Provider KYC completed'];
   const documents={},registrations={};
