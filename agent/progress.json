@@ -165,6 +165,11 @@
       "status": "running",
       "note": "Partial, deliberately no live mic. 60 top-level CJS suites + PGlite passed. Actual 360px browser strict typed preview: ₹250 CNG expense payment unknown + ₹180 cash ride income, no auto-save, confirm/cancel/ambiguous/unit/code-switch failure, goal/city/skill/availability/application help (no external application); Tamil onboarding/profile/navigation draft labels, English fallback. Mock native permission-denied/recognized-text preview and cancellation pass. Real Android native plugin compiles on-device SpeechRecognizer API31+, explicitly foreground, tap again after permission, 12s timeout, cancel/pause/destroy, no raw/audio persistence or network recognizer, fixed local-only TTS reminder. Signed APK SHA256 aee3e75c26bd6a8d300531e3e369f274bb8e05ba36d481272f7bae12f6a1f167 exact installed on disposable API33; RECORD_AUDIO granted=false, OS query no recognition services / TTS services. No actual capture or speech playback; native UI WebView gate and human translation review remain. Keep R30 running; resume on authorized supported Android runtime. Proceed R33 independently.",
       "updated": "2026-12-22T09:45:25.917Z"
+    },
+    "R33": {
+      "status": "done",
+      "note": "62 top-level CJS + PGlite pass. Actual 360px browser manually accepted timed offer snapshot (pay/cost/trip/wait and basis), completed outcome only; ignored/cancelled offers no history/ledger/savings. Explicit actual pay, cost, trip, empty km, wait and basis, unknown cost net unavailable; same basis deltas, appointment onward not mistaken for wait, corrected actual records persist reload, local forget. Source-level known subtotal and missing coverage; target gap from actual ledger, outcomes never mutate ledger. Privacy-review allow-list summary excludes source, areas, exact date, identifiers and notes, explicit private text download bytes verified; no sending. No native or live source claims.",
+      "updated": "2026-12-22T09:49:35.028Z"
     }
   }
 }

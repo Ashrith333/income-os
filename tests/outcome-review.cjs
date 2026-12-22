@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict'),C=require('../www/core');
+const date='2026-12-22',at=Date.parse(date+'T10:00:00+05:30'),active={offerId:'private-id',platform:'private-source',destination:'private-destination',startedAt:at,expectedEnd:at+25*60000,quote:{payPaise:18000,costPaise:3000,tripMin:25,waitMin:10,basis:'worker-payout',waitBasis:'expected-wait'}};
+assert.equal(C.outcomeDraft(active,{area:'Private',at:at+25*60000,status:'cancelled'}),null);
+assert.equal(C.outcomeDraft(null,{area:'Private',at:at+25*60000,status:'completed'}),null);
+const draft=C.outcomeDraft(active,{area:'Private',at:at+30*60000,status:'completed'});
+assert.equal(draft.date,date);assert.equal(draft.actual,null);assert.equal(JSON.stringify(draft).includes('private-destination'),false);
+let r={...draft,basis:'worker-payout',actual:{payPaise:17000,costPaise:null,tripMin:30,emptyKm:3,waitMin:12}};
+let v=C.outcomeComparison(r);assert.equal(v.netPaise,null);assert.equal(v.payDelta,-1000);assert.equal(v.costDelta,null);assert.equal(v.tripDelta,5);assert.equal(v.waitDelta,2);
+r.actual.costPaise=4000;v=C.outcomeComparison(r);assert.equal(v.netPaise,13000);assert.equal(v.costDelta,1000);assert.equal(v.totalMin,42);assert.equal(v.ratePaise,13000*60/42);
+assert.equal(C.outcomeComparison({...r,basis:'before-fees'}).payDelta,null);
+assert.equal(C.outcomeComparison({...r,quote:{...r.quote,waitBasis:'appointment-travel'}}).waitDelta,null);
+assert.equal(C.reviewActual({payPaise:100.5}),null);assert.equal(C.reviewActual({tripMin:-1}),null);
+const summary=C.summarizeOutcomes([r,{...draft,id:'incomplete',source:'B'}],date);
+assert.equal(summary.completed,2);assert.equal(summary.reviewed,1);assert.equal(summary.missing,1);assert.equal(summary.netPaise,13000);assert.equal(summary.emptyKm,3);assert.equal(summary.waitMin,12);assert.equal(summary.bySource.length,2);
+assert.equal(C.reviewHistory([r,r]).length,1);
+console.log('PASS accepted/completed only, private route absent, prediction vs actual basis, missing costs, actual net/time/wait/empty km and by-source coverage');

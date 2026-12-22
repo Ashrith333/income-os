@@ -1,0 +1,25 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});try{
+const p=await b.newPage({viewport:{width:360,height:800}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+await p.clock.install({time:Date.parse('2026-12-22T10:00:00+05:30')});await p.goto(process.env.TEST_URL);await p.click('#mobileNav [data-nav=compare]');
+const add=async(name)=>{for(const [k,v] of Object.entries({platform:name,gross:'180',cost:'30',pickup:'5',duration:'20',wait:'10',destination:'Private destination',validUntil:'2026-12-22T11:00'}))await p.fill('#'+k,v);await p.selectOption('#payBasis','worker-payout');await p.click('#offerForm [type=submit]')};
+await add('Private source A');await add('Ignored source B');
+p.once('dialog',x=>x.accept());await p.locator('[data-record-active]').first().click();await p.clock.fastForward(30*60000);
+await p.fill('#actualDropArea','Private actual drop');await p.check('#finishCommitmentForm input[name=safe]');await p.click('#finishCommitmentForm button[value=completed]');
+const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')));
+assert.equal((await state()).ledger.length,0);assert.equal((await state()).offerReviews.length,1);
+assert.equal(JSON.stringify((await state()).offerReviews).includes('Private actual drop'),false);
+await p.clock.fastForward(2000);await add('Cancelled source C');p.once('dialog',x=>x.accept());await p.locator('[data-record-active]').first().click();
+await p.fill('#actualDropArea','Private cancel');await p.check('#finishCommitmentForm input[name=safe]');await p.click('#finishCommitmentForm button[value=cancelled]');
+assert.equal((await state()).offerReviews.length,1);
+await p.click('#mobileNav [data-nav=earn]');await p.click('[data-nav=review]');assert.match(await p.innerText('#content'),/Recorded shift net ₹0/);
+await p.locator('[data-review-edit]').click();await p.fill('#review-pay','170');await p.fill('#review-tripMin','30');await p.fill('#review-emptyKm','3');await p.fill('#review-waitMin','12');await p.check('#outcomeForm input[name=confirmed]');await p.click('#outcomeForm .action');
+assert.match(await p.innerText('#content'),/Missing cost or pay; profitability unknown/);assert.equal((await state()).ledger.length,0);
+await p.reload();await p.click('#mobileNav [data-nav=earn]');await p.click('[data-nav=review]');await p.locator('[data-review-edit]').click();await p.fill('#review-cost','40');await p.check('#outcomeForm input[name=confirmed]');await p.click('#outcomeForm .action');
+assert.match(await p.innerText('#content'),/net ₹130/);assert.match(await p.innerText('#content'),/Known subtotal ₹130/);assert.equal((await state()).ledger.length,0);
+await p.click('#previewReviewShare');const share=await p.locator('pre').innerText();assert.match(share,/Recorded net: ₹0/);assert.match(share,/Known outcome empty distance: 3 km/);assert.doesNotMatch(share,/Private source|Private destination|Private actual|Ignored source|Cancelled source/);
+const dl=p.waitForEvent('download');await p.click('#downloadReviewShare');const downloaded=await dl;assert.equal(downloaded.suggestedFilename(),'income-os-shift-summary.txt');assert.equal(fs.readFileSync(await downloaded.path(),'utf8'),share);
+p.once('dialog',x=>x.accept());await p.locator('[data-review-remove]').click();assert.equal((await state()).offerReviews.length,0);assert.equal((await state()).ledger.length,0);
+assert.deepEqual(errors,[]);console.log('PASS actual mobile completion snapshot, ignored/cancelled no outcomes, missing costs and correction, separate ledger and private user-download summary');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

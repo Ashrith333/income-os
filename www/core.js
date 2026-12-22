@@ -343,12 +343,66 @@
     const netPaise=pay===null||cost===null?null:pay-cost;
     return {netPaise,cycleMinutes,ratePaisePerHour:netPaise===null||!cycleMinutes?null:netPaise*60/cycleMinutes};
   };
+  function reviewQuote(raw){
+    if(!object(raw))return null;
+    const payPaise=number(raw.payPaise,0,100000000,true),costPaise=number(raw.costPaise,0,100000000,true),tripMin=number(raw.tripMin,0.01,1440),waitMin=number(raw.waitMin,0,1440);
+    const basis=['worker-payout','before-fees'].includes(raw.basis)?raw.basis:null,waitBasis=['expected-wait','appointment-travel'].includes(raw.waitBasis)?raw.waitBasis:null;
+    if(payPaise===null||costPaise===null||tripMin===null||!basis)return null;
+    return {payPaise,costPaise,tripMin,waitMin,basis,waitBasis};
+  }
+  function reviewActual(raw){
+    if(!object(raw))return null;
+    const vals={payPaise:number(raw.payPaise,0,100000000,true),costPaise:number(raw.costPaise,0,100000000,true),
+      tripMin:number(raw.tripMin,1,1440),emptyKm:number(raw.emptyKm,0,10000),waitMin:number(raw.waitMin,0,1440)};
+    for(const k of Object.keys(vals))if(raw[k]!=null&&raw[k]!==''&&vals[k]===null)return null;
+    if(Object.values(vals).every(v=>v===null))return null;
+    return vals;
+  }
+  function reviewRecord(raw){
+    if(!object(raw)||!required(raw.id,128)||!required(raw.source,60)||!date(raw.date))return null;
+    const quote=reviewQuote(raw.quote),actual=reviewActual(raw.actual);
+    const basis=['worker-payout','before-fees'].includes(raw.basis)?raw.basis:null;
+    if(actual&&!basis)return null;
+    return {id:raw.id,source:raw.source,date:raw.date,quote,actual,basis};
+  }
+  function reviewHistory(raw){
+    if(!Array.isArray(raw))return [];
+    const byId=new Map();for(const r of raw.slice(-200)){const cleaned=reviewRecord(r);if(cleaned&&!byId.has(cleaned.id))byId.set(cleaned.id,cleaned);}
+    return [...byId.values()];
+  }
+  function outcomeDraft(active,drop){
+    const c=commitment(active),d=lastDrop(drop);if(!c||d?.status!=='completed'||d.at<c.startedAt)return null;
+    const workDate=new Date(c.startedAt+19800000).toISOString().slice(0,10);
+    return reviewRecord({id:c.offerId,source:c.platform,date:workDate,quote:c.quote??null,actual:null,basis:null});
+  }
+  function outcomeComparison(raw){
+    const r=reviewRecord(raw);if(!r?.actual)return null;
+    const a=r.actual,q=r.quote,sameBasis=q&&r.basis===q.basis;
+    const net=a.payPaise===null||a.costPaise===null?null:a.payPaise-a.costPaise;
+    const totalMin=a.tripMin===null||a.waitMin===null?null:a.tripMin+a.waitMin;
+    const delta=(x,y)=>x===null||y===null?null:x-y;
+    return {netPaise:net,totalMin,ratePaise:net===null||totalMin===null?null:net*60/totalMin,
+      payDelta:sameBasis?delta(a.payPaise,q.payPaise):null,costDelta:sameBasis?delta(a.costPaise,q.costPaise):null,
+      tripDelta:q?delta(a.tripMin,q.tripMin):null,waitDelta:q?.waitBasis==='expected-wait'?delta(a.waitMin,q.waitMin):null,
+      basisMatches:!!sameBasis};
+  }
+  function summarizeOutcomes(raw,date){
+    const reviews=reviewHistory(raw).filter(r=>r.date===date),bySource=new Map();
+    for(const r of reviews){
+      if(!bySource.has(r.source))bySource.set(r.source,{source:r.source,completed:0,reviewed:0,netKnown:0,netPaise:0,missing:0,waitKnown:0,waitMin:0,emptyKnown:0,emptyKm:0});
+      const s=bySource.get(r.source),a=r.actual,c=outcomeComparison(r);s.completed++;
+      if(a){s.reviewed++;if(a.waitMin!==null){s.waitKnown++;s.waitMin+=a.waitMin;}if(a.emptyKm!==null){s.emptyKnown++;s.emptyKm+=a.emptyKm;}}
+      if(c?.netPaise!=null){s.netKnown++;s.netPaise+=c.netPaise;}else s.missing++;
+    }
+    const totals=[...bySource.values()].reduce((v,r)=>{for(const k of ['completed','reviewed','netKnown','netPaise','missing','waitKnown','waitMin','emptyKnown','emptyKm'])v[k]+=r[k];return v;},{completed:0,reviewed:0,netKnown:0,netPaise:0,missing:0,waitKnown:0,waitMin:0,emptyKnown:0,emptyKm:0});
+    return {reviews,bySource:[...bySource.values()],...totals};
+  }
   function commitment(raw){
     const r=object(raw)?raw:{},offerId=required(r.offerId,128),platform=required(r.platform,60);
     const startedAt=number(r.startedAt,1,8e15,true),expectedEnd=number(r.expectedEnd,1,8e15,true);
     if(!offerId||!platform||startedAt===null||expectedEnd===null||expectedEnd<=startedAt)return null;
     const context=ASSETS.includes(r.vehicle)&&r.vehicle!=='None'&&JOBS.slice(1).includes(r.job)?{vehicle:r.vehicle,job:r.job}:{};
-    return {offerId,platform,startedAt,expectedEnd,destination:str(r.destination,80)??'',...context};
+    return {offerId,platform,startedAt,expectedEnd,destination:str(r.destination,80)??'',...context,...(reviewQuote(r.quote)?{quote:reviewQuote(r.quote)}:{})};
   }
   function lastDrop(raw){
     const r=object(raw)?raw:{},at=number(r.at,1,8e15,true),area=required(r.area,80);
@@ -398,6 +452,7 @@
       ...(Object.hasOwn(x,'activationRecords')?{activationRecords:normalizeActivation(x.activationRecords)}:{}),
       ledger:list(x.ledger,entry,'transaction'),
       ...(Object.hasOwn(x,'recaps')?{recaps:cleanRecaps(x.recaps)}:{}),
+      ...(Object.hasOwn(x,'offerReviews')?{offerReviews:reviewHistory(x.offerReviews)}:{}),
       offers:list(x.offers,offer,'offer'),
       saved:Array.isArray(x.saved)?[...new Set(x.saved.filter(id=>CATALOG_IDS.includes(id)))]:[],
       filter:FILTERS.includes(x.filter)?x.filter:defaults.filter,
@@ -409,5 +464,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,reviewQuote,reviewActual,reviewRecord,reviewHistory,outcomeDraft,outcomeComparison,summarizeOutcomes,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });
