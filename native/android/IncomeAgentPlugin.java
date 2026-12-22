@@ -46,6 +46,36 @@ public class IncomeAgentPlugin extends Plugin {
         }
         return false;
     }
+    // The Share sheet is an untrusted, explicit input path, not notification access.
+    // Nothing is read on launch; the UI requests one review, and consumes the intent.
+    @PluginMethod
+    public void consumeSharedText(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            JSObject result = new JSObject();
+            try {
+                Intent incoming = getActivity().getIntent();
+                if (incoming != null && Intent.ACTION_SEND.equals(incoming.getAction())
+                        && "text/plain".equals(incoming.getType())) {
+                    // Remove the launch payload before looking at its text. Do not retain or log it.
+                    getActivity().setIntent(new Intent(getActivity(), getActivity().getClass()));
+                    CharSequence payload = incoming.getCharSequenceExtra(Intent.EXTRA_TEXT);
+                    if (payload != null && payload.length() > 0 && payload.length() <= 2000) {
+                        result.put("text", payload.toString());
+                    }
+                }
+                call.resolve(result);
+            } catch (RuntimeException invalidInput) {
+                call.reject("Shared text could not be reviewed.");
+            }
+        });
+    }
+    @PluginMethod
+    public void discardSharedText(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            getActivity().setIntent(new Intent(getActivity(), getActivity().getClass()));
+            call.resolve();
+        });
+    }
     @PluginMethod
     public void getStatus(PluginCall call) {
         SharedPreferences p = prefs();
