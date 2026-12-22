@@ -8,7 +8,7 @@ await p.click('#mobileNav [data-nav=profile]');await p.fill('#target','39000');a
 await p.click('#mobileNav [data-nav=earn]');await p.fill('#amount','500');await p.fill('#source','ride');await p.selectOption('#method','Cash');await p.click('#ledgerForm .action');
 await p.selectOption('#kind','Expense');await p.fill('#amount','100');await p.fill('#source','fuel');await p.selectOption('#method','Cash');await p.click('#ledgerForm .action');
 await p.click('#mobileNav [data-nav=today]');assert.match(await p.locator('#dayGap').innerText(),/₹1,100/);
-await p.fill('#day-minutes','240');await p.fill('#day-breakMin','30');await p.fill('#day-commitMin','30');await p.fill('#day-stop','2026-12-22T13:00');await p.fill('#day-cashGoal','500');await p.click('#dayPlanForm button[type=submit]');
+await p.locator('#todayPlan summary').click();await p.fill('#day-minutes','240');await p.fill('#day-breakMin','30');await p.fill('#day-commitMin','30');await p.fill('#day-stop','2026-12-22T13:00');await p.fill('#day-cashGoal','500');await p.click('#dayPlanForm button[type=submit]');
 assert.match(await p.locator('#dayMinutes').innerText(),/(119|120) min/);assert.match(await p.locator('#dayRate').innerText(),/₹55[0-5]/);assert.match(await p.locator('#todayPlan').innerText(),/₹100 still needed/);
 await p.reload();assert.match(await p.locator('#dayRate').innerText(),/₹55[0-5]/);
 await p.clock.fastForward(181*60000);await p.waitForFunction(()=>document.querySelector('#dayStatus')?.textContent.includes('No work time remains'));assert.equal(await p.locator('#dayMinutes').innerText(),'0 min');

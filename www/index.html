@@ -11,6 +11,32 @@
 @media(prefers-reduced-motion:no-preference){button{transition:background .14s,transform .14s}button:active{transform:scale(.985)}}
 .pilot-language{max-width:22rem;margin:1rem 0}.pilot-platform{min-width:0;border:1px solid var(--line);border-radius:12px;margin:1rem 0 0;padding:.75rem}.pilot-platform legend{font-weight:700;padding:0 .35rem}.pilot-platform select,.pilot-language select{min-width:0;width:100%}.pilot-guide{margin-top:1rem}
 #extraFilterForm input,#extraFilterForm select,#trainingCategory,#pilotListingForm input,#pilotListingForm select,#reminderCreate input,#reminderQuiet input,#reminderCreate select{min-width:0;max-width:100%}#matchType{min-width:0;max-width:100%}[data-match-id]{min-width:0;overflow-wrap:anywhere}[data-match-id] .button-row{flex-wrap:wrap}#activationStatusForm .formgrid,#directoryForm .formgrid,#workProfileForm .formgrid,#readinessForm .formgrid,#recapForm .formgrid,#payoutForm .formgrid,#ledgerForm .formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}#activationStatusForm select,#directoryForm input,#directoryForm select,#workProfileForm input,#workProfileForm select,#readinessForm input,#readinessForm select,#recapForm input,#payoutForm input,#ledgerForm input,#payoutForm select,#ledgerForm select{min-width:0;max-width:100%}.item.row>div{min-width:0;overflow-wrap:anywhere}.cards3 .stat{overflow-wrap:anywhere}@media(max-width:600px){#recapForm .formgrid,#payoutForm .formgrid{grid-template-columns:minmax(0,1fr)}}
+/* Keep equal-width controls, accessible targets and glanceable decisions on small Indian phones. */
+.formgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.formgrid>.field,.formgrid>*{min-width:0}
+#offerForm .formgrid,#dayPlanForm .formgrid{align-items:stretch}
+#offerForm .formgrid>.field,#dayPlanForm .formgrid>.field{display:flex;flex-direction:column;justify-content:flex-end}
+input,select,textarea{min-width:0;max-width:100%}
+.formgrid .field:has(input[type=datetime-local]){grid-column:1/-1}
+#todayPlan summary{font-weight:700;cursor:pointer;padding:11px 0;min-height:44px}
+#todayPlan #dayPlanForm{margin-top:8px}
+#shiftControls .button-row{margin-top:0}
+#shiftControls{gap:8px}
+.offer .metrics strong{overflow-wrap:anywhere}
+@media(max-width:600px){
+  .mobile-nav button{flex:1 1 0;min-width:0;min-height:52px;padding:6px 2px;line-height:1.2}
+  .mobile-nav button span{max-width:100%;overflow-wrap:anywhere;text-align:center}
+  .mobile-brand{margin-bottom:15px}
+  .top{margin-bottom:15px}
+  #shiftControls{display:block;padding:12px}
+  #shiftControls>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #shiftControls .button-row{display:flex;flex-wrap:nowrap;margin-top:8px;gap:6px}
+  #shiftControls .button-row>*{flex:1 1 0;min-width:0;padding:8px 4px;min-height:44px;font-size:12px;text-align:center}
+  .offer .row .tag{white-space:normal;line-height:1.2}
+  .formgrid label{overflow-wrap:anywhere}
+  #todayPlan{margin-top:10px}
+}
+
 </style>
 </head>
 <body>
@@ -197,7 +223,7 @@ function today(){
  (total<0?'<p class="note">Recorded costs exceed earnings today. Review actual costs; do not chase losses.</p>':'')+
  '<p>Planned remaining work time: <strong id="dayMinutes">'+(t.minutes===null?'Unknown':t.minutes+' min')+'</strong></p><p>Required net rate: <strong id="dayRate">'+(t.requiredPaisePerHour===null?'Not applicable / unknown':money(Math.ceil(t.requiredPaisePerHour/100))+'/hour')+'</strong></p>'+
  (t.cashGoalPaise===null?'':'<p>Money needed today: '+money(t.cashGoalPaise/100)+' · recorded net cash, UPI and bank movement '+money(t.knownCashMovementPaise/100)+'. '+(t.cashIncomplete?'Payment status incomplete: remaining money needs are unknown.':money(t.cashGapPaise/100)+' still needed against this movement target.')+' This is not wallet balance; pending payouts are not money received.</p>')+
- '<details '+(!plan?'open':'')+'><summary>Plan remaining time and optional daily goal</summary><form id="dayPlanForm"><div class="formgrid">'+
+ '<details><summary>Set remaining time and daily goal</summary><form id="dayPlanForm"><div class="formgrid">'+
  field('minutes','Minutes available from now (before breaks)','number',plan?Math.max(0,Math.min(plan.minutes,p.hours*60)-Math.ceil((Date.now()-plan.reviewedAt)/60000)):'','min="0" max="960" step="1" required')+
  field('breakMin','Remaining break minutes','number',plan?.breakMin??0,'min="0" max="960" step="1" required')+
  field('commitMin','Reserved minutes for travel / commitments','number',plan?.commitMin,'min="0" max="960" step="1"')+
@@ -353,7 +379,7 @@ function checkedOffers(){
   return {s,offers:ranked.map(row=>row.o),ranked,excluded,group};
 }
 function shiftStatus(s){
-  return '<div class="card row" id="shiftControls"><div><div class="small-label">Shift status</div><strong>'+shiftLabels[s.mode]+'</strong></div><div class="button-row">'+action('shift','Edit shift',true)+(s.mode==='available'?'<button class="secondary" id="pauseShift">Pause recommendations</button>':'')+(!state.activeCommitment&&!state.commitmentInvalid&&s.mode!=='ended'?'<button class="secondary" id="endShift">End shift</button>':'')+'</div></div>';
+  return '<div class="card row" id="shiftControls"><div><div class="small-label">Shift status</div><strong>'+shiftLabels[s.mode]+'</strong></div><div class="button-row">'+action('shift','Edit shift',true)+(s.mode==='available'?'<button class="secondary" id="pauseShift" aria-label="Pause recommendations">Pause</button>':'')+(!state.activeCommitment&&!state.commitmentInvalid&&s.mode!=='ended'?'<button class="secondary" id="endShift">End shift</button>':'')+'</div></div>';
 }
 function offerReview(){
   const o=draftOffer??{},d=o.details??{};
@@ -530,7 +556,7 @@ function offerResults(){
 
       return '<article class="card offer '+(i===0&&row.recommend?'best':'')+'"><div class="row"><span class="tag '+(i===0&&row.recommend?'green':'')+'">'+
     (i===0?(loss?'Highest rate, still at a loss':!q.net?'No net income':row.recommend?'Highest estimated net/hour':'Highest rate, below your floor'):'Rank '+(i+1))+'</span><div>'+controls(o)+'</div></div>'+
-    '<h3>'+esc(o.platform)+(o.demo?' · Demo':'')+'</h3><p class="field-help">'+sourceText(o)+(o.destination?' · '+esc(o.destination):'')+'</p>'+
+    '<h3>'+esc(o.platform)+(o.demo?' · Demo':'')+'</h3>'+(o.demo?'':'<p class="field-help">'+sourceText(o)+(o.destination?' · '+esc(o.destination):'')+'</p>')+
     '<p class="field-help">'+timing(o)+(s.appointment?' · Includes '+o.onward+' min onward travel instead of expected wait.':'')+'</p>'+
     '<div class="row"><div><span class="small-label">Effective net/hour</span><div class="stat '+(loss?'money-negative':'money-positive')+'">'+money(q.hoursRate/100)+'</div><p class="field-help">'+eligibleRideFloor(q,s)+'</p></div><p>'+q.minutes+' min total</p></div>'+
     '<div class="metrics"><div><span class="small-label">Quoted pay</span><strong>'+money(q.pay/100)+'</strong></div><div><span class="small-label">Remaining costs</span><strong>'+money(q.cost/100)+'</strong></div><div><span class="small-label">Net</span><strong>'+money(q.net/100)+'</strong></div></div>'+

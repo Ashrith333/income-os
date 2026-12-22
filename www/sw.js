@@ -1,6 +1,6 @@
 'use strict';
 const prefix = 'income-os-public-shell:' + self.registration.scope + ':';
-const cacheName = prefix + '48';
+const cacheName = prefix + '49';
 const legacy = new Set(['income-os-shell-v1', 'income-os-shell-v2']);
 const publicUrls = ['./', './index.html', './core.js', './offer-events.js', './ride-economics.js', './decisions.js', './work-readiness.js', './eligibility-directory.js', './activation.js', './dev-account.js', './pilot-measurement.js', './income-growth.js', './work-passport.js', './financial-sandbox.js', './manifest.webmanifest', './icon-192.png', './icon-512.png']
   .map(path => new URL(path, self.registration.scope).href);
