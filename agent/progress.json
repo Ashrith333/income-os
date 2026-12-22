@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Android 16 exact installed digest verified, but OS restarted twice: package service returned broken pipe; after stale boot flag recovered, user 0 BOOTING and launcher resolution failed despite manifest and package resolver table. Explicit read-only guard now requires unlocked user, resolved launcher, WebView package and stable system_server. Readiness regression fixture passed. Retrying same disposable image. Native launch not established.",
-      "updated": "2026-12-22T08:09:15.704Z"
+      "note": "API36 user eventually RUNNING_UNLOCKED; launcher resolved, installed prior exact digest matched. am start -W reported timeout at ~43s; UIAutomator accessibility root null during retry. Actual visible launch remains unproven. Continue screenshot/DevTools if ready, no native requirement credit until tests pass.",
+      "updated": "2026-12-22T08:13:29.859Z"
     },
     "R17": {
       "status": "done",
