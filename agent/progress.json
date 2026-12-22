@@ -8,13 +8,13 @@
     },
     "R02": {
       "status": "running",
-      "note": "Share debug APK offline signed, SHA256 d30825d3ad17ce80147baa59f5a562d6f2a8d53542f75908aa959212ae614099; embedded source matches and manifest text/plain share target/backup-off verified. No native device launch or permission smoke yet.",
-      "updated": "2026-12-22T03:31:13.982Z"
+      "note": "Debug APK built offline on Linux, JDK 21 / Gradle 8.14.3 / SDK 36. node scripts/check-debug-apk.mjs verified signature, 9 source assets and backup/Share manifest. SHA-256 d20da6f88392922af37dc973f307427358949e71eeff5bd64218744e569417b4. Isolated API 33 AVD boot started. Runtime acceptance pending.",
+      "updated": "2026-12-22T05:29:17.059Z"
     },
     "R17": {
       "status": "running",
-      "note": "Disposable worker schema, seed and SQL policy tests staged in non-deployable tests/local-db/fixtures; pinned PGlite PostgreSQL 17.5 verifies ownership and constraints. Full Supabase auth/session integration pending.",
-      "updated": "2026-12-22T03:31:14.041Z"
+      "note": "Rebuilt tests/local-db with npm ci and node tests/local-db/check.mjs. Disposable PGlite PostgreSQL 17.5 assertions passed. Auth and JWT claims simulated. No linked project or hosted deploy. Supabase Auth and PostgREST checks outstanding.",
+      "updated": "2026-12-22T05:29:17.858Z"
     },
     "R03": {
       "status": "done",
@@ -28,8 +28,8 @@
     },
     "R04": {
       "status": "running",
-      "note": "Native shared lock compiled in debug APK; full fixture/permission/device acceptance remains pending.",
-      "updated": "2026-12-21T18:44:08.450Z"
+      "note": "API 33 disposable AVD protocol in tests/android. Sender compiled and signed separately. Access loss and disconnect clear diagnostics in pilot code. Device denial, revocation and off-list receipt still require evidence.",
+      "updated": "2026-12-22T05:29:17.235Z"
     },
     "R07": {
       "status": "done",
@@ -38,13 +38,18 @@
     },
     "R08": {
       "status": "running",
-      "note": "Text/plain Android Share target and explicit consume/discard review compile and pass mocked mobile bridge; native Share-sheet acceptance still unverified. Provider adapters disabled. All local review/replay tests pass.",
-      "updated": "2026-12-22T03:31:13.908Z"
+      "note": "b971697. node tests/decision-boundaries.cjs and tests/offer-boundaries-browser.cjs on Chromium 143 pass, plus existing suites. Captured time persists across edits, expired entries leave comparison, untimed estimates and demos remain separate, appointment uses onward travel once. Android Share-sheet and revocation checks pending. R09 partial economics UI present but unclaimed until R08 passes.",
+      "updated": "2026-12-22T05:29:17.617Z"
     },
     "R18": {
       "status": "running",
       "note": "Independent fictional readiness engine tests passed: personal preparation, missing resource/document/training/signup and current intake separated. Real source evidence and UI pending.",
       "updated": "2026-12-22T03:32:29.393Z"
+    },
+    "R05": {
+      "status": "blocked",
+      "note": "No provider authorization or consented field cohort. Keep every external adapter disabled. Retry only with specific field-test approval and suitable devices. Synthetic events cannot qualify.",
+      "updated": "2026-12-22T05:29:17.406Z"
     }
   }
 }

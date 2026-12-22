@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.incomeos.fixture">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="33" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application android:label="Synthetic offer sender" android:allowBackup="false">
+        <activity android:name=".Sender" android:exported="true" />
+    </application>
+</manifest>

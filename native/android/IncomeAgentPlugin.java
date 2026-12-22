@@ -36,15 +36,28 @@ public class IncomeAgentPlugin extends Plugin {
         return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    private boolean granted() {
-        String setting = Settings.Secure.getString(getContext().getContentResolver(),
+    static boolean granted(Context context) {
+        if (Build.VERSION.SDK_INT >= 27) {
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            return manager != null && manager.isNotificationListenerAccessGranted(
+                    new ComponentName(context, PilotNotificationListener.class));
+        }
+        String setting = Settings.Secure.getString(context.getContentResolver(),
                 "enabled_notification_listeners");
         if (setting == null) return false;
-        ComponentName expected = new ComponentName(getContext(), PilotNotificationListener.class);
+        ComponentName expected = new ComponentName(context, PilotNotificationListener.class);
         for (String s : setting.split(":")) {
             if (expected.equals(ComponentName.unflattenFromString(s))) return true;
         }
         return false;
+    }
+
+    static void stopTest(Context context) {
+        synchronized (STATE_LOCK) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
+            NotificationManager manager = context.getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(TAG, TEST_ID);
+        }
     }
     // The Share sheet is an untrusted, explicit input path, not notification access.
     // Nothing is read on launch; the UI requests one review, and consumes the intent.
@@ -81,16 +94,20 @@ public class IncomeAgentPlugin extends Plugin {
         SharedPreferences p = prefs();
         JSObject r = new JSObject();
         synchronized (STATE_LOCK) {
+            boolean access = granted(getContext());
+            if (!access && p.getBoolean("had_grant", false)) stopTest(getContext());
+            if (access && isEnabled(p)) p.edit().putBoolean("had_grant", true).apply();
+            r.put("granted", access);
             r.put("enabled", isEnabled(p));
             r.put("count", isEnabled(p) ? p.getInt("count", 0) : 0);
             r.put("requiredConsentVersion", CONSENT_VERSION);
         }
-        r.put("granted", granted());
         call.resolve(r);
     }
     @PluginMethod
     public void setEnabled(PluginCall call) {
         boolean enabled = Boolean.TRUE.equals(call.getBoolean("enabled", false));
+        if (!enabled) { stopTest(getContext()); call.resolve(); return; }
         if (enabled && !Integer.valueOf(CONSENT_VERSION).equals(call.getInt("consentVersion"))) {
             call.reject("Read the current disclosure before enabling the synthetic test."); return;
         }
@@ -100,6 +117,7 @@ public class IncomeAgentPlugin extends Plugin {
             if (!enabled || !isEnabled(p)) edit.remove("count");
             if (enabled) edit.putInt("consent_version", CONSENT_VERSION);
             else edit.remove("consent_version");
+            edit.putBoolean("had_grant", granted(getContext()));
             edit.apply();
         }
         call.resolve();
@@ -114,7 +132,7 @@ public class IncomeAgentPlugin extends Plugin {
     }
     @PluginMethod
     public void sendTest(PluginCall call) {
-        if (!granted() || !isEnabled(prefs())) {
+        if (!granted(getContext()) || !isEnabled(prefs())) {
             call.reject("Enable the synthetic test and grant Android notification access first."); return;
         }
         if (Build.VERSION.SDK_INT >= 33 && getContext().checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -131,7 +149,13 @@ public class IncomeAgentPlugin extends Plugin {
         Notification notification = builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("Income OS test").setContentText("Synthetic permission check — not a real offer")
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build();
-        manager.notify(TAG, TEST_ID, notification);
+        synchronized (STATE_LOCK) {
+            if (!granted(getContext()) || !isEnabled(prefs()) || !manager.areNotificationsEnabled()) {
+                call.reject("Notification access or alerts are off."); return;
+            }
+            prefs().edit().putBoolean("had_grant", true).apply();
+            manager.notify(TAG, TEST_ID, notification);
+        }
         JSObject r = new JSObject(); r.put("permissionRequired", false); call.resolve(r);
     }
 }
