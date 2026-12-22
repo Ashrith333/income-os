@@ -51,37 +51,148 @@
       ...(inputSource?{inputSource,payBasis:['worker-payout','before-fees'].includes(r.payBasis)?r.payBasis:null,
         ...(destination?{destination}:{}),...(expiry?{validUntil:expiry}:{}),...(hasDetails?{details:detail}:{})}:{})};
   };
-  const paymentMethods=['Cash','UPI','Pending','Unknown'];
+  const paymentMethods=['Cash','UPI','Bank','Pending','Unknown'];
   const entry = (r,id) => {
     const source=required(r.source,75), amount=number(r.amount,0.01,1000000);
-    if(source===null||amount===null||Math.abs(amount*100-Math.round(amount*100))>1e-6||!date(r.date)||!['Income','Expense','Payout'].includes(r.kind))return null;
+    if(source===null||amount===null||Math.abs(amount*100-Math.round(amount*100))>1e-6||!date(r.date)||!['Income','Expense','Payout','Reversal'].includes(r.kind))return null;
     const method=paymentMethods.includes(r.method)?r.method:null;
-    if(r.kind==='Payout'&&(!['Cash','UPI'].includes(method)||!required(r.parent,128)))return null;
-    return {id,kind:r.kind,amount,source,date:r.date,...(method?{method}:{}),...(r.kind==='Payout'?{parent:r.parent}:{})};
+    if(['Payout','Reversal'].includes(r.kind)&&(!['Cash','UPI','Bank'].includes(method)||!required(r.parent,128)))return null;
+    return {id,kind:r.kind,amount,source,date:r.date,...(method?{method}:{}),...(['Payout','Reversal'].includes(r.kind)?{parent:r.parent}:{})};
   };
   const paise=r=>Math.round(r.amount*100);
   function ledgerSummary(rows,workDate){
-    const dayRows=rows.filter(r=>r.date===workDate),settled=new Map(),invalid=[];
-    let incoming=0,cash=0,upi=0,unknown=0,unpaid=0;
-    for(const r of rows.filter(r=>r.kind==='Payout')){
-      const parent=rows.find(x=>x.id===r.parent&&x.kind==='Income'&&x.method==='Pending');
-      const prior=settled.get(r.parent)||0;
-      if(!parent||r.date<parent.date||prior+paise(r)>paise(parent)){invalid.push(r.id);continue;}
-      settled.set(r.parent,prior+paise(r));
-      if(r.date===workDate){incoming+=paise(r);if(r.method==='Cash')cash+=paise(r);else upi+=paise(r);}
+    const dayRows=rows.filter(r=>r.date===workDate),settled=new Map(),payouts=new Map(),invalid=[];
+    let incoming=0,cash=0,upi=0,bank=0,unknown=0,unpaid=0;
+    function movement(method,amount){incoming+=amount;if(method==='Cash')cash+=amount;else if(method==='UPI')upi+=amount;else bank+=amount;}
+    // Stable chronological order. Reversals reduce actual receipts on the
+    // reversal date (not earnings), and may permit a later re-settlement.
+    for(const r of rows.filter(r=>['Payout','Reversal'].includes(r.kind)).sort((a,b)=>a.date.localeCompare(b.date))){
+      if(r.kind==='Payout'){
+        const parent=rows.find(x=>x.id===r.parent&&x.kind==='Income'&&x.method==='Pending'),prior=settled.get(r.parent)||0;
+        if(!parent||r.date<parent.date||prior+paise(r)>paise(parent)){invalid.push(r.id);continue;}
+        settled.set(r.parent,prior+paise(r));payouts.set(r.id,{parent:r.parent,remaining:paise(r),method:r.method,date:r.date});
+        if(r.date===workDate)movement(r.method,paise(r));
+      }else{
+        const p=payouts.get(r.parent);
+        if(!p||p.method!==r.method||r.date<p.date||paise(r)>p.remaining){invalid.push(r.id);continue;}
+        p.remaining-=paise(r);settled.set(p.parent,(settled.get(p.parent)||0)-paise(r));
+        if(r.date===workDate)movement(r.method,-paise(r));
+      }
     }
     for(const r of dayRows){
-      if(r.kind==='Payout')continue;
+      if(['Payout','Reversal'].includes(r.kind))continue;
       const sign=r.kind==='Income'?1:-1;
-      if(r.method==='Cash'){cash+=sign*paise(r);incoming+=sign*paise(r);}
-      else if(r.method==='UPI'){upi+=sign*paise(r);incoming+=sign*paise(r);}
+      if(['Cash','UPI','Bank'].includes(r.method))movement(r.method,sign*paise(r));
       else if(r.method==='Pending'&&r.kind==='Expense')unpaid+=paise(r);
       else if(r.method!=='Pending')unknown++;
     }
     const pending=rows.filter(r=>r.kind==='Income'&&r.method==='Pending').map(r=>({...r,remainingPaise:paise(r)-(settled.get(r.id)||0)})).filter(r=>r.remainingPaise>0);
     const earned=dayRows.filter(r=>r.kind==='Income').reduce((a,r)=>a+paise(r),0);
     const expenses=dayRows.filter(r=>r.kind==='Expense').reduce((a,r)=>a+paise(r),0);
-    return {earned,expenses,net:earned-expenses,incoming,cash,upi,unknown,unpaid,invalid,pending,pendingPaise:pending.reduce((a,r)=>a+r.remainingPaise,0)};
+    return {earned,expenses,net:earned-expenses,incoming,cash,upi,bank,unknown,unpaid,invalid,pending,pendingPaise:pending.reduce((a,r)=>a+r.remainingPaise,0)};
+  }
+  const statementSources=['uber','ola','rapido','namma','swiggy','zomato','porter','other'];
+  const statementKinds=['settlement','bank-credit','expense','reversal'];
+  const digestText=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+  function statementCsv(raw){
+    if(typeof raw!=='string'||raw.length>128000)return null;
+    const rows=[];let row=[],cell='',quoted=false,closed=false;
+    for(let i=0;i<=raw.length;i++){
+      const ch=raw[i]??'\n';
+      if(quoted){if(ch==='"'){if(raw[i+1]==='"'){cell+='"';i++;}else {quoted=false;closed=true;}}else cell+=ch;continue;}
+      if(ch===','||ch==='\n'||ch==='\r'){
+        if(ch==='\r'&&raw[i+1]==='\n')i++;
+        row.push(cell.trim());cell='';closed=false;
+        if(ch!==','){if(row.some(x=>x))rows.push(row);row=[];if(rows.length>101)return null;}
+      }else if(ch==='"'&&!cell&&!closed){quoted=true;}
+      else {if(closed||ch==='"'||cell.length>4096)return null;cell+=ch;}
+    }
+    if(quoted||!rows.length)return null;
+    const header=rows.shift().map(x=>x.toLowerCase().replace(/^\uFEFF/,''));
+    const requiredHeader=['event_id','job_ref','kind','date','amount','method','reverses_event_id'];
+    if(new Set(header).size!==header.length||!requiredHeader.every(x=>header.includes(x)))return null;
+    const out=[];
+    for(const r of rows){
+      if(r.length!==header.length)return null;
+      const get=k=>r[header.indexOf(k)],ref=x=>/^[A-Za-z0-9_.:-]{1,120}$/.test(x),kind=get('kind'),method=get('method');
+      if(!ref(get('event_id'))||!ref(get('job_ref'))||!statementKinds.includes(kind)||!date(get('date'))||!['Cash','UPI','Bank'].includes(method)||!/^\d{1,7}(?:\.\d{1,2})?$/.test(get('amount')))return null;
+      const amount=number(get('amount'),0.01,1000000);
+      if(amount===null||(kind==='reversal'?!ref(get('reverses_event_id')):get('reverses_event_id')!==''))return null;
+      out.push({rawEvent:get('event_id'),rawJob:get('job_ref'),rawReverses:get('reverses_event_id')||null,kind,date:get('date'),amountPaise:Math.round(amount*100),method});
+    }
+    return out.length?out:null;
+  }
+  function statementItem(raw){
+    if(!object(raw)||!statementSources.includes(raw.source)||!statementKinds.includes(raw.kind)||!digestText(raw.key)||!digestText(raw.jobKey)||!date(raw.date)||!['Cash','UPI','Bank'].includes(raw.method))return null;
+    const amountPaise=number(raw.amountPaise,1,100000000,true);
+    if(amountPaise===null||(raw.kind==='reversal'?!digestText(raw.reverses):raw.reverses!=null))return null;
+    return {source:raw.source,kind:raw.kind,key:raw.key,jobKey:raw.jobKey,reverses:raw.reverses??null,date:raw.date,amountPaise,method:raw.method};
+  }
+  async function digestStatement(raw,source,cryptoObj=globalThis.crypto){
+    const rows=statementCsv(raw);if(!rows||!statementSources.includes(source)||!cryptoObj?.subtle)return null;
+    const digest=async(kind,value)=>[...new Uint8Array(await cryptoObj.subtle.digest('SHA-256',new TextEncoder().encode('income-local-statement-v1:'+source+':'+kind+':'+value)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    return Promise.all(rows.map(async r=>statementItem({source,kind:r.kind,key:await digest('event',r.rawEvent),jobKey:await digest('job',r.rawJob),reverses:r.rawReverses?await digest('event',r.rawReverses):null,date:r.date,amountPaise:r.amountPaise,method:r.method})));
+  }
+  function cleanStatementMatches(raw){
+    if(!Array.isArray(raw))return [];
+    const result=[],seen=new Set();
+    for(const r of raw.slice(-500)){const item=statementItem(r);if(!item||seen.has(item.key)||!required(r.ledgerId,128)||!required(r.parentId,128))continue;seen.add(item.key);result.push({...item,ledgerId:r.ledgerId,parentId:r.parentId,created:r.created===true});}
+    return result;
+  }
+  function statementStatus(item,raw){
+    const x=statementItem(item);if(!x)return 'invalid';
+    const prior=cleanStatementMatches(raw).find(r=>r.key===x.key);
+    if(!prior)return 'new';return same(x,statementItem(prior))?'duplicate':'conflict';
+  }
+  function reconcileStatement(raw,ledger,rawMatches,choice){
+    const item=statementItem(raw),matches=cleanStatementMatches(rawMatches);
+    const status=statementStatus(item,matches);
+    if(status!=='new'||!choice?.confirmed||typeof choice.ledgerId!=='string')return {status:status==='new'?'declined':status};
+    if(matches.length>=500)return {status:'limit'};
+    if(choice.today&&(!date(choice.today)||item.date>choice.today))return {status:'future-date'};
+    const target=ledger.find(r=>r.id===choice.ledgerId);if(!target)return {status:'missing-target'};
+    if(ledgerSummary(ledger,item.date).invalid.includes(target.id))return {status:'invalid-local-record'};
+    const binding=matches.find(m=>m.jobKey===item.jobKey);
+    let row=null,parentId=target.kind==='Payout'?target.parent:target.kind==='Reversal'?null:target.id,ledgerId=target.id;
+    const amount=item.amountPaise,exact=paise(target)===amount;
+    if(item.kind==='reversal'){
+      if(choice.mode!=='reverse')return {status:'invalid-choice'};
+      const prior=matches.find(m=>m.key===item.reverses&&m.jobKey===item.jobKey&&m.kind==='settlement');
+      if(!prior||prior.ledgerId!==target.id||target.kind!=='Payout'||item.method!==target.method||item.date<target.date)return {status:'missing-settlement'};
+      parentId=target.parent;
+      row=entry({kind:'Reversal',source:'Statement reversal',amount:amount/100,method:item.method,date:item.date,parent:target.id},choice.newId);
+    }else if(choice.mode==='create-payout'&&item.kind==='settlement'){
+      if(target.kind!=='Income'||target.method!=='Pending'||item.date<target.date)return {status:'not-pending'};
+      if(ledger.some(x=>x.kind==='Payout'&&x.parent===target.id&&x.date===item.date&&x.method===item.method&&paise(x)===amount))return {status:'match-existing'};
+      parentId=target.id;
+      row=entry({kind:'Payout',source:'Statement settlement',amount:amount/100,method:item.method,date:item.date,parent:target.id},choice.newId);
+    }else if(choice.mode==='match'){
+      // Evidence-only match. A bank credit never creates a second payout.
+      if(item.kind==='expense'){
+        if(target.kind!=='Expense'||!exact||target.method!==item.method||target.date!==item.date)return {status:'mismatch'};
+      }else if(item.kind==='bank-credit'){
+        if(!binding||!['Payout','Income'].includes(target.kind)||!exact||item.date<target.date||target.method==='Pending'||target.method==='Unknown'||item.method!=='Bank')return {status:'mismatch'};
+        if(!matches.some(m=>m.jobKey===item.jobKey&&m.kind==='settlement'&&m.ledgerId===target.id))return {status:'missing-settlement'};
+      }else if(!['Income','Payout'].includes(target.kind)||target.method==='Pending'||target.method==='Unknown'||!exact||target.method!==item.method||target.date!==item.date)return {status:'mismatch'};
+      if(matches.some(m=>m.ledgerId===target.id&&m.kind===item.kind))return {status:'already-matched'};
+    }else return {status:'invalid-choice'};
+    if(!parentId||binding&&binding.parentId!==parentId)return {status:'reference-conflict'};
+    let updated=ledger;
+    if(row){
+      if(!required(row.id,128)||ledger.some(x=>x.id===row.id))return {status:'invalid-choice'};
+      updated=[...ledger,row];ledgerId=row.id;
+      const before=new Set(ledgerSummary(ledger,item.date).invalid),after=ledgerSummary(updated,item.date).invalid;
+      if(after.some(x=>!before.has(x)))return {status:'overpayment-or-reversal'};
+    }else if(choice.mode!=='match')return {status:'invalid-choice'};
+    return {status:'matched',ledger:updated,matches:[...matches,{...item,ledgerId,parentId,created:!!row}]};
+  }
+  function unmatchStatement(key,ledger,rawMatches,confirmed){
+    const matches=cleanStatementMatches(rawMatches),m=matches.find(x=>x.key===key);
+    if(!confirmed||!m)return {status:'declined'};
+    if(matches.some(x=>x.key!==key&&(x.reverses===key||x.ledgerId===m.ledgerId&&(m.created||m.kind==='settlement'&&x.kind==='bank-credit')))||m.created&&ledger.some(x=>x.parent===m.ledgerId))return {status:'dependent'};
+    const updated=m.created?ledger.filter(x=>x.id!==m.ledgerId):ledger;
+    const priorInvalid=new Set(ledgerSummary(ledger,m.date).invalid);if(ledgerSummary(updated,m.date).invalid.some(x=>!priorInvalid.has(x)))return {status:'dependent'};
+    return {status:'unmatched',ledger:updated,matches:matches.filter(x=>x.key!==key)};
   }
   // A user's overlapping online intervals are elapsed once, not summed by app.
   // The actual recap uses a single elapsed shift; this helper supports audited
@@ -453,6 +564,7 @@
       ledger:list(x.ledger,entry,'transaction'),
       ...(Object.hasOwn(x,'recaps')?{recaps:cleanRecaps(x.recaps)}:{}),
       ...(Object.hasOwn(x,'offerReviews')?{offerReviews:reviewHistory(x.offerReviews)}:{}),
+      ...(Object.hasOwn(x,'statementMatches')?{statementMatches:cleanStatementMatches(x.statementMatches)}:{}),
       offers:list(x.offers,offer,'offer'),
       saved:Array.isArray(x.saved)?[...new Set(x.saved.filter(id=>CATALOG_IDS.includes(id)))]:[],
       filter:FILTERS.includes(x.filter)?x.filter:defaults.filter,
@@ -464,5 +576,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,reviewQuote,reviewActual,reviewRecord,reviewHistory,outcomeDraft,outcomeComparison,summarizeOutcomes,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,statementCsv,digestStatement,statementStatus,cleanStatementMatches,reconcileStatement,unmatchStatement,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,reviewQuote,reviewActual,reviewRecord,reviewHistory,outcomeDraft,outcomeComparison,summarizeOutcomes,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });

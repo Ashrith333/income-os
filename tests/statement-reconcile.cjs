@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('node:assert/strict'),C=require('../www/core');
+(async()=>{
+const date='2026-12-22',next='2026-12-23',header='event_id,job_ref,kind,date,amount,method,reverses_event_id,customer_name,account_number';
+const raw=header+'\nE1,J1,settlement,'+date+',300,Bank,,"Private, Name",SECRETACCOUNT\nB1,J1,bank-credit,'+next+',300,Bank,,Private,SECRETACCOUNT\nR1,J1,reversal,'+next+',100,Bank,E1,Private,SECRETACCOUNT\nE2,J1,settlement,'+next+',200,Bank,,Private,SECRETACCOUNT';
+const items=await C.digestStatement(raw,'uber');assert.equal(items.length,4);assert.equal(JSON.stringify(items).includes('SECRETACCOUNT'),false);assert.equal(JSON.stringify(items).includes('Private'),false);assert.equal(JSON.stringify(items).includes('J1'),false);
+assert.deepEqual(await C.digestStatement(raw,'uber'),items);
+assert.notEqual((await C.digestStatement(raw,'ola'))[0].key,items[0].key);
+const income=C.entry({kind:'Income',source:'Actual ride',amount:500,method:'Pending',date},'earning');
+const expense=C.entry({kind:'Expense',source:'Fuel',amount:50,method:'Cash',date},'fuel');
+let ledger=[income,expense],matches=[];
+const apply=(i,target,mode,newId)=>{let r=C.reconcileStatement(i,ledger,matches,{ledgerId:target,mode,newId,confirmed:true});assert.equal(r.status,'matched');ledger=r.ledger;matches=r.matches;};
+apply(items[0],'earning','create-payout','p1');assert.equal(C.ledgerSummary(ledger,date).net,45000);assert.equal(C.ledgerSummary(ledger,date).bank,30000);assert.equal(C.ledgerSummary(ledger,date).pendingPaise,20000);
+assert.equal(C.reconcileStatement(items[0],ledger,matches,{confirmed:true}).status,'duplicate');
+assert.equal(C.statementStatus({...items[0],amountPaise:40000},matches),'conflict');
+apply(items[1],'p1','match','noop');assert.equal(ledger.length,3);assert.equal(C.ledgerSummary(ledger,next).bank,0);
+apply(items[2],'p1','reverse','r1');assert.equal(C.ledgerSummary(ledger,next).bank,-10000);assert.equal(C.ledgerSummary(ledger,next).pendingPaise,30000);
+apply(items[3],'earning','create-payout','p2');assert.equal(C.ledgerSummary(ledger,next).bank,10000);assert.equal(C.ledgerSummary(ledger,next).pendingPaise,10000);assert.equal(C.net(ledger),450);
+assert.equal(C.unmatchStatement(items[0].key,ledger,matches,true).status,'dependent');
+let r=C.unmatchStatement(items[2].key,ledger,matches,true);assert.equal(r.status,'unmatched');assert.equal(C.ledgerSummary(r.ledger,next).bank,20000);
+const extra=await C.digestStatement(header+'\nE3,J1,settlement,'+next+',300,Bank,,Private,Secret','uber');
+assert.equal(C.reconcileStatement(extra[0],ledger,matches,{ledgerId:'earning',mode:'create-payout',newId:'excess',confirmed:true}).status,'overpayment-or-reversal');
+const invalid=[header+'\nA,B,settlement,2026-12-22,50.123,UPI,,,',header+'\nA,B,settlement,2026-12-22,-50,UPI,,,',header+'\nA,B,unknown,2026-12-22,50,UPI,,,','wrong,header\nfoo,bar'];
+for(const v of invalid)assert.equal(await C.digestStatement(v,'uber'),null);
+console.log('PASS CSV redaction/digest/idempotence, partial settlement, evidence-only bank credit, reversal/re-settlement, no triple count, conflict, overpay, and unmatch');
+})().catch(e=>{console.error(e);process.exitCode=1});

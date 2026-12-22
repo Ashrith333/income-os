@@ -170,6 +170,11 @@
       "status": "done",
       "note": "62 top-level CJS + PGlite pass. Actual 360px browser manually accepted timed offer snapshot (pay/cost/trip/wait and basis), completed outcome only; ignored/cancelled offers no history/ledger/savings. Explicit actual pay, cost, trip, empty km, wait and basis, unknown cost net unavailable; same basis deltas, appointment onward not mistaken for wait, corrected actual records persist reload, local forget. Source-level known subtotal and missing coverage; target gap from actual ledger, outcomes never mutate ledger. Privacy-review allow-list summary excludes source, areas, exact date, identifiers and notes, explicit private text download bytes verified; no sending. No native or live source claims.",
       "updated": "2026-12-22T09:49:35.028Z"
+    },
+    "R36": {
+      "status": "done",
+      "note": "64 CJS + PGlite and fresh actual local Auth/PostgREST/mobile account suites passed. Bounded supported INR CSV, explicit redacted preview, source/job/event hashes, extras/raw identifiers/file not retained. Existing cash/payout/expense and bank credit evidence-only; settlement adds receipt only against pending actual earning, no earnings duplicated. Exact duplicate skipped, changed payload/reference/future/overpay denied. Linked chronological reversal and re-settlement; separate bank movement. Actual 360px synthetic CSV: ₹500 earned less ₹50 cost stays ₹450 net; ₹300 settlement + evidence-only bank credit - ₹100 reversal gives ₹200 bank movement. Reload duplicate, unmatch dependencies/correction, invalid file and cancel passed. Model tests partial/reversal/re-settlement and conflict. Document-supported (selected CSV) vs self-report/evidence mismatch, never independent verification. No real bank account/file/upload or native UI claim.",
+      "updated": "2026-12-22T09:54:13.679Z"
     }
   }
 }
