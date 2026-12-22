@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "APK 7ee7bfc8aad9d5b3e7763f606391bfff5738545db9b177390f6bb76539443c7a installed on API33 AOSP with matching digest. am start -W timed out while app top resumed; first UIAutomator root unavailable, log showed BridgeActivity starting later, WebView101 valid and no crash info. Fixed launch harness to retry root rather than abort. API36 AOSP official rev2 archive SHA1 829c076e8ff448a336097ae25a355b495ba36e2c verified, AVD income-api36 prepared. No actual visible launch assertion yet; current permission stage running.",
-      "updated": "2026-12-22T07:38:20.406Z"
+      "note": "Latest signed APK 2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145 assembled, 13 source assets and signature checked. API36 first boot reached ADB/system_server but system_server PID restarted after watchdog; no boot completion after ~12 min. Stopped. Same disposable API36 image restarted with two cores in interactive ADB shell to inspect boot/real app directly. API33 prior install hash match but WebView/UI launch unverified. No Mac, no hosted change.",
+      "updated": "2026-12-22T07:52:52.616Z"
     },
     "R17": {
       "status": "done",
