@@ -9,6 +9,7 @@ import {randomBytes,randomUUID} from 'node:crypto';
 import {setTimeout as sleep} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import {startSink} from './smtp-sink.mjs';
 const {PILOT_PG_BIN:bin,PILOT_AUTH_BIN:authBin,PILOT_REST_BIN:restBin}=process.env;
 for(const b of [bin,authBin,restBin])assert.ok(b&&isAbsolute(b),'Set absolute paths to local test executables');
 const host='127.0.0.1';
@@ -25,7 +26,7 @@ async function port(){
   if(ports.has(n))return port();ports.add(n);return n;
 }
 const cli=(cmd,args,options={})=>execFileSync(join(bin,cmd),args,{cwd:scratch,env,stdio:'pipe',...options});
-let db,up=false;
+let db,up=false,smtp;
 async function start(label,command,config,url){
   const p=spawn(command,[],{env:{...env,...config},cwd:scratch,stdio:['ignore','pipe','pipe']});
   children.push(p);
@@ -40,6 +41,7 @@ async function start(label,command,config,url){
   throw Error(label+' startup failed '+last.replace(/postgres(?:ql)?:[^ "]+|[a-f0-9]{32,}/gi,'[redacted]'));
 }
 try{
+  smtp=await startSink();
   const pgPort=await port(),authPort=await port(),restPort=await port();
   const auth='http://'+host+':'+authPort,rest='http://'+host+':'+restPort;
   const pgUrl=(user,pw)=>'postgres://'+user+':'+pw+'@'+host+':'+pgPort+'/postgres?sslmode=disable';
@@ -63,7 +65,7 @@ try{
     API_EXTERNAL_URL:auth,GOTRUE_API_HOST:host,GOTRUE_API_PORT:String(authPort),GOTRUE_SITE_URL:auth,
     GOTRUE_DB_DRIVER:'postgres',GOTRUE_DB_NAMESPACE:'auth',GOTRUE_DB_DATABASE_URL:pgUrl('supabase_auth_admin',authPW),
     GOTRUE_JWT_SECRET:jwt,GOTRUE_JWT_AUD:'authenticated',GOTRUE_JWT_DEFAULT_GROUP_NAME:'authenticated',
-    GOTRUE_MAILER_AUTOCONFIRM:'true',GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_SMTP_HOST:host,GOTRUE_SMTP_PORT:'1'
+    GOTRUE_MAILER_AUTOCONFIRM:'true',GOTRUE_EXTERNAL_EMAIL_ENABLED:'true',GOTRUE_SMTP_HOST:host,GOTRUE_SMTP_PORT:String(smtp.port),GOTRUE_SMTP_ADMIN_EMAIL:'local@example.invalid',GOTRUE_SMTP_SENDER_NAME:'Disposable test only',GOTRUE_SMTP_MAX_FREQUENCY:'1s'
   },auth+'/health');
   console.log('Local Auth started');
   await db.query(fixtures('20261221183000_worker_foundation.sql'));
@@ -88,7 +90,7 @@ try{
     const signIn=await request(auth+'/token?grant_type=password','POST',payload);
     assert.equal(signIn.status,200,'password sign-in');
     assert.ok(signIn.data.access_token);assert.equal(signIn.data.user.role,'authenticated');
-    return {id:signIn.data.user.id,access:signIn.data.access_token};
+    return {id:signIn.data.user.id,access:signIn.data.access_token,...payload};
   }
   const a=await account(),b=await account();
   assert.notEqual(a.id,b.id);
@@ -139,8 +141,15 @@ try{
     for(const u of [a,b])assert.equal((await expect(api(u,t+'?owner_id=eq.'+u.id,'DELETE'),200)).length,1);
   }
   console.log('PASS: 2 real local sessions, owner CRUD, foreign keys, cross-account and anonymous denials, role and consent restrictions');
+  if(process.env.PILOT_ACCOUNT_BROWSER==='1'){
+    const {runAccountBrowser}=await import('./account-browser.mjs');
+    const c=await account(),d=await account();
+    await runAccountBrowser({auth,rest,a:c,b:d,request,smtp});
+  }
+
 }finally{
   if(db)await db.end().catch(()=>{});
+  if(smtp)await smtp.close();
   for(const p of children)if(p.exitCode===null)p.kill();
   if(up)cli('pg_ctl',['-D',data,'-m','fast','-w','stop']);
   rmSync(scratch,{recursive:true,force:true});

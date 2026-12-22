@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Signed debug APK SHA256 25c00694d07183922bb889445f1899ddd7de0ae65f16264805eb9ddf357abf22; 12 exact web assets, widget declarations, signature and selected secret checks pass. No system image or device in current VM (CPU lacks KVM; adb empty). Prior Astra WebView did not pass. Native runtime still open.",
-      "updated": "2026-12-22T06:37:50.439Z"
+      "note": "Signed debug APK SHA256 b557d62134da829038dced4829ecff7528da7fe3a784b2f612316497130451e4; 13 exact source assets and signature checks. Official API33 Google APIs x86_64 rev17 verified archive; software AVD remained adb offline; official API33 AOSP x86_64 rev2 checksum verified, boot attempt still offline. No KVM in VM. Native runtime not accepted.",
+      "updated": "2026-12-22T06:52:11.381Z"
     },
     "R17": {
       "status": "done",
@@ -80,6 +80,11 @@
       "status": "done",
       "note": "Provider-specific source handoff and localized en/kn/hi/te registration steps, self-reported started/submitted/pending/rejected/corrected/approved/first-paid flow, rejection-code fixes, local-only follow-up date. Click source never changes status; transition and payment confirmation tested, saved status survives reload/switching, no provider verification or password/OTP/identity upload and first-paid does not change ledger. 360px mobile, localization, persistence/reset, 33 full suites + PGlite pass. Actual external provider usage not claimed.",
       "updated": "2026-12-22T06:37:50.371Z"
+    },
+    "R24": {
+      "status": "done",
+      "note": "Real disposable local GoTrue 2.200.0/PostgREST 16.8/PostgreSQL 17.10: mobile browser synthetic sign-in, SMTP recovery, one-time token, expiry/sign-out, consent decline no writes, import lost response/retry exactly two entries, two users isolated and no guest persistence changed. Guest without config; opt-in coarse ledger subset only, no automatic sync; phone OTP disabled. 34 top-level suites plus PGlite pass.",
+      "updated": "2026-12-22T06:52:11.245Z"
     }
   }
 }

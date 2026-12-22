@@ -22,6 +22,7 @@
 <script src="./work-readiness.js"></script>
 <script src="./eligibility-directory.js"></script>
 <script src="./activation.js"></script>
+<script src="./dev-account.js"></script>
 <script>
 'use strict';
 const ICONS={logo:'<path d="M4 16 10 10l4 4 6-8M15 6h5v5"/>',today:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>',discover:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',compare:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>',earn:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-4 5h2"/>',agent:'<rect x="5" y="6" width="14" height="14" rx="4"/><path d="M12 3v3M9 12h.01M15 12h.01M9 16h6"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>'};
@@ -139,7 +140,9 @@ function loadState(){
   } catch { storageUnavailable=true;return structuredClone(DEFAULT); }
 }
 let state=loadState(),page='today',timer,agentStatus=null,agentError='',widgetPublished=false;
+const devAccount=IncomeDevAccount.create(window.__INCOME_DEV_CONFIG__,location.origin);let accountMode=false,accountTimer,accountPreview=null,accountMessage='',accountBusy=false;
 function save(){
+  if(accountMode){clearNativeWidget();return true;}
   try {
     if(recoveries.length){
       const archive=JSON.stringify(recoveries);
@@ -605,6 +608,7 @@ function readiness(){
 }
 let recapDate=null,editEntryId=null;
 function earn(){
+  if(accountMode)return accountLedger();
   const date=recapDate??day(),tot=IncomeCore.ledgerSummary(state.ledger,date),recap=state.recaps?.[date],edit=state.ledger.find(x=>x.id===editEntryId&&x.kind!=='Payout');
   const fmt=p=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(p/100);
   const duration=recap?(IncomeCore.istMs(recap.end)-IncomeCore.istMs(recap.start))/60000:null;
@@ -672,17 +676,46 @@ function workProfile(){
     '<h3>'+c[18]+'</h3>'+IncomeCore.JOBS.slice(1).map((v,i)=>check('preferred',v,shiftJobLabels[i+1],w.preferred)).join('')+
     '<div class="button-row"><button type="submit" class="action">'+c[22]+'</button><button type="button" class="secondary" data-nav="profile">'+c[23]+'</button><button type="button" class="link-btn" id="forgetWorkProfile">'+c[24]+'</button></div></form></section>';
 }
-function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="button-row">'+action('workProfile','Add work skills and availability')+'</div>'+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
+function accountPage(){
+ const session=devAccount.current();
+ const intro=head('Optional developer account','Guest mode works without any account. Sign-in and import are only available on an explicitly configured disposable local test server.');
+ if(!devAccount.available)return intro+'<div class="note">Developer sign-in is disabled in this build. Nothing is sent to Supabase. Phone OTP is disabled.</div>'+action('today','Continue as guest',true);
+ if(!accountMode||!session)return intro+'<div class="card"><h2>Local synthetic account</h2><p>Use only a pre-created .invalid test address. Do not enter real account credentials.</p><form id="devSignInForm"><div class="field"><label for="devEmail">Synthetic email</label><input type="email" name="email" id="devEmail" autocomplete="off" required></div><div class="field"><label for="devPassword">Local test password</label><input type="password" name="password" id="devPassword" autocomplete="off" required minlength="6"></div><button class="action" type="submit">Sign in to disposable account</button></form><div class="button-row"><button class="secondary" id="devRecovery">Request local recovery</button>'+action('today','Continue as guest',true)+'</div><details><summary>Complete local recovery</summary><form id="devRecoverForm"><div class="field"><label for="recoverEmail">Synthetic email</label><input id="recoverEmail" name="email" type="email" autocomplete="off" required></div><div class="field"><label for="recoverToken">Token from disposable test mailbox only</label><input id="recoverToken" name="token" type="password" autocomplete="off" required></div><div class="field"><label for="recoverPassword">New local test password</label><input id="recoverPassword" name="password" type="password" autocomplete="off" minlength="8" required></div><button class="secondary" type="submit">Reset local test password</button></form></details></div>'+(accountMessage?'<p class="note">'+esc(accountMessage)+'</p>':'');
+ return intro+'<div class="card"><strong>'+esc(session.email)+'</strong><p>Signed into local test account. Guest data remains separate. Account session expires automatically; tokens are never written to local storage. Only the explicitly imported ledger is durable in this test database.</p><div class="button-row"><button class="action" id="previewGuestLedger">Preview guest ledger import</button><button class="secondary" id="devSignOut">Sign out</button></div></div>'+
+  (accountPreview?'<div class="card"><h3>Import preview</h3><p>'+accountPreview.length+' actual income/expense entries, coarse category, amount and work date. Payout receipts, offer estimates, profiles, documents, recovery snapshots and private descriptions are excluded. Work date is sent with a midnight time marker, not an inferred trip time. Guest data is not removed.</p>'+
+   accountPreview.map(r=>'<div class="item">'+esc(r.occurred_at.slice(0,10))+' · '+esc(r.direction)+' · '+esc(r.category)+' · '+money(r.amount_paise/100)+'</div>').join('')+
+   '<div class="button-row"><button class="action" id="confirmGuestImport" '+(!accountPreview.length||accountBusy?'disabled':'')+'>Agree and import these entries</button><button class="secondary" id="declineGuestImport" '+(accountBusy?'disabled':'')+'>Decline import</button></div></div>':'')+
+  (accountMessage?'<p class="note">'+esc(accountMessage)+'</p>':'')+action('earn','See account ledger',true);
+}
+function resetPrivateDrafts(){
+ draftOffer=null;editingOffer=null;replayStep=0;forgetPlan();workDraft=null;onboardingDraft=null;adultDraft=false;activationId=null;recapDate=null;editEntryId=null;directoryKind='all';directoryRole='all';agentStatus=null;agentError='';clearNativeWidget(true);
+}
+function leaveDevAccount(message='Signed out. Guest data restored.'){
+ devAccount.signOut();clearTimeout(accountTimer);accountMode=false;accountBusy=false;accountPreview=null;accountMessage=message;
+ recoveries=[];storageUnavailable=false;resetPrivateDrafts();state=loadState();page='account';
+}
+function enterDevAccount(session){
+ accountMode=true;recoveries=[];storageUnavailable=false;resetPrivateDrafts();state=structuredClone(DEFAULT);accountPreview=null;accountMessage='';page='account';
+ clearTimeout(accountTimer);accountTimer=setTimeout(()=>{if(accountMode&&!devAccount.current()){leaveDevAccount('Session expired. Guest data restored.');render();}},Math.max(0,session.expiresAt-Date.now()+20));
+}
+function accountLedger(){
+ const sums=IncomeCore.ledgerSummary(state.ledger,day());
+ return head('Test account ledger','Read-only imported ledger in this disposable account. Guest data and payment receipts stay separate.')+
+   '<div class="card"><strong>Today’s imported net</strong><div class="stat">'+money(sums.net/100)+'</div><p>'+state.ledger.length+' records in this account; no projected income. Payment settlement history is not imported.</p>'+action('account','Manage import',true)+'</div><div class="card">'+
+   (state.ledger.length?state.ledger.map(x=>'<div class="item row"><div>'+esc(x.date)+' · '+esc(x.source)+'</div><div>'+esc(x.kind)+' · '+money(x.amount)+'</div></div>').join(''):'<p>No records imported yet.</p>')+'</div>';
+}
+function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="button-row">'+action('workProfile','Add work skills and availability')+action('account','Optional developer account',true)+'</div>'+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
 function clearNativeWidget(force=false){if(!force&&!widgetPublished)return;widgetPublished=false;try{nativeAgent()?.clearWidgetEstimate?.().catch(()=>{})}catch{}}
 function nativeAgent(){return !!window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'&&window.Capacitor?.Plugins?.IncomeAgent}
 function agent(){const native=!!nativeAgent();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count and fixed fictional decision. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(agentStatus?.enabled?'checked':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="backgroundTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Test background fixture</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+(agentStatus?.fixture?.version===1?'<br><strong>Fictional decision: </strong>'+esc(agentStatus.fixture.caseId)+' · '+money(agentStatus.fixture.ratePaisePerHour/100)+'/hour · '+(agentStatus.fixture.backgroundPost?'Background test post':'Foreground test post')+' (not live)':'')+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
 async function refreshAgent(){const a=nativeAgent();if(!a)return;try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError=String(e.message||e)}if(page==='agent')render()}
-const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,workProfile,directory,activation};
+const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,workProfile,directory,activation,account:accountPage};
 function render(){
+  if(accountMode&&!devAccount.current())leaveDevAccount('Session expired. Guest data restored.');
   nav();
   const warning=recoveries.length?'<div class="note warning" role="status">Some older data needed repair. Valid records are still available. <button class="link-btn" id="downloadRecovery">Download original local data</button></div>':'';
   const unavailable=storageUnavailable?'<div class="note warning" role="status">This device could not save or read local data. Export your current session from Profile before closing.</div>':'';
-  document.getElementById('content').innerHTML=warning+unavailable+views[page]();
+  document.getElementById('content').innerHTML=(accountMode?'<div class="note">Disposable account session · no automatic sync · temporary local edits <button class="link-btn" data-nav="account">Account</button></div>':'')+warning+unavailable+views[page]();
   scheduleOfferExpiry();
 }
 document.getElementById('brand').innerHTML='<span class="logo">'+svg('logo')+'</span><span>Income OS<small>Personal earning assistant</small></span>';document.getElementById('mobileBrand').innerHTML='<span class="logo">'+svg('logo')+'</span>Income OS';
@@ -701,6 +734,23 @@ if(b.id==='addSkill'||d.removeSkill!==undefined){
   render();return;
 }
 if(b.id==='forgetWorkProfile'){delete state.workProfile;workDraft=null;save();render();return}
+if(b.id==='devSignOut'){leaveDevAccount();render();return}
+if(b.id==='devRecovery'){
+ const email=document.getElementById('devEmail')?.value?.trim().toLowerCase()??'';
+ try{await devAccount.recover(email);accountMessage='Local recovery request accepted; disposable server email delivery is not guaranteed.';}catch{accountMessage='Local recovery not completed. Contact the test operator; no external email sent.';}render();return;
+}
+if(b.id==='previewGuestLedger'&&accountMode){
+ try{accountPreview=IncomeDevAccount.preview(IncomeCore.clean(localStorage.getItem(key),DEFAULT,cleanOnboarding).state.ledger);accountMessage='';}
+ catch{accountPreview=null;accountMessage='Could not read guest ledger preview.';}render();return;
+}
+if(b.id==='declineGuestImport'&&accountMode&&!accountBusy){accountPreview=null;accountMessage='Import declined. Guest data unchanged.';render();return;}
+if(b.id==='confirmGuestImport'&&accountMode&&accountPreview&&!accountBusy){
+ const owner=devAccount.current()?.id;const requested=accountPreview;accountBusy=true;render();
+ try{const receipt=await devAccount.importLedger(requested,true);const ledger=await devAccount.listLedger();if(accountMode&&devAccount.current()?.id===owner){state.ledger=ledger;accountMessage='Imported '+receipt.imported+', already present '+receipt.existing+', conflicts skipped '+receipt.conflicts+'. Guest data unchanged.';accountPreview=null;}}
+ catch{if(accountMode&&devAccount.current()?.id===owner)accountMessage='Import not fully confirmed. Review and explicitly retry; identical items will not duplicate.';}
+ finally{if(accountMode&&devAccount.current()?.id===owner)accountBusy=false;render();}return;
+}
+if(b.id==='reset'&&accountMode){toast('Sign out before erasing guest data; account data is separate.');return}
 if(d.trackPath){activationId=d.trackPath;go('activation');return}
 if(b.id==='startActivation'){
   const route=IncomeDirectory.records.find(r=>r.id===document.getElementById('activationPath')?.value&&['onboarding','service_call'].includes(r.kind));
@@ -794,7 +844,7 @@ document.addEventListener('submit',e=>{
   document.getElementById('waitSettings').outerHTML=waitPanel();document.getElementById('waitSettings').open=true;
   updateOfferResults();toast('Wait recorded on this device.');
 });
-document.addEventListener('submit',e=>{const form=e.target;
+document.addEventListener('submit',async e=>{const form=e.target;
 if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
   e.preventDefault();const d=Object.fromEntries(new FormData(form)),c=state.activeCommitment;
   const recovered=form.id==='recoverCommitmentForm';
@@ -805,6 +855,19 @@ if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
   if(c)state.offers=state.offers.filter(o=>o.id!==c.offerId);
   state.lastDrop=drop;delete state.activeCommitment;delete state.commitmentInvalid;state.shift={...shiftState(),mode:'available',area:drop.area};
   forgetPlan();save();render();toast('Local lock cleared. Review fresh offers from here.');return;
+}
+if(form.id==='devRecoverForm'){
+  e.preventDefault();const d=Object.fromEntries(new FormData(form));form.elements.token.value='';form.elements.password.value='';
+  if(accountBusy)return;accountBusy=true;
+  try{await devAccount.completeRecovery(d.email.trim().toLowerCase(),d.token.trim(),d.password);accountMessage='Local test password reset. Sign in with the new password.';}
+  catch{accountMessage='Local recovery could not be completed. Check the disposable mailbox.';}
+  finally{accountBusy=false;render();}return;
+}
+if(form.id==='devSignInForm'){
+  e.preventDefault();if(accountBusy)return;const d=Object.fromEntries(new FormData(form)),email=d.email.trim().toLowerCase(),password=d.password;form.elements.password.value='';accountBusy=true;
+  try{const session=await devAccount.signIn(email,password);enterDevAccount(session);const rows=await devAccount.listLedger();if(accountMode&&devAccount.current()?.id===session.id)state.ledger=rows;}
+  catch{if(accountMode&&!devAccount.current())leaveDevAccount('Local sign-in expired.');else accountMessage='Local sign-in or account ledger could not be loaded. Check the test account and retry.';}
+  finally{accountBusy=false;render();}return;
 }
 if(form.id==='activationStatusForm'||form.id==='activationReminderForm'){
   e.preventDefault();const id=document.getElementById('activationPath')?.value,d=Object.fromEntries(new FormData(form)),rec=state.activationRecords?.[id];
@@ -886,7 +949,7 @@ if(form.id==='offerForm'){
 if(save())toast(form.id==='offerForm'?'Offer added':form.id==='ledgerForm'?'Transaction saved':'Profile saved');
 render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='compare')updateOfferResults()});
-window.addEventListener('focus',()=>{if(page==='agent')refreshAgent();if(page==='compare')updateOfferResults()});render();
+window.addEventListener('focus',()=>{if(accountMode&&!devAccount.current()){leaveDevAccount('Session expired. Guest data restored.');render();return;}if(page==='agent')refreshAgent();if(page==='compare')updateOfferResults()});render();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.Capacitor?.isNativePlatform?.()){navigator.serviceWorker.register('./sw.js').catch(()=>{})}
 </script>
 </body>
