@@ -155,6 +155,11 @@
       "status": "done",
       "note": "55 top-level CJS suites + PGlite pass; fresh actual local Auth/PostgREST/browser acceptance: explicit v2 enable before selected-only coarse sync; two independent mobile sessions, one selected record and lost-response retry, duplicate skip, conflict retained on server & local unchanged, pause/cancel active import after first received request, stale device denied, no automatic reconnect upload, offline pause intent survives reload, explicit retry; export and individual deletion tombstone, offline history cleared locally vs pending server confirmation, server deletion then stale reimport rejected, revoke and account-deletion requested-not-completed. Receiving server denies direct writes and uses owner/epoch/receipt/tombstones. Guest data untouched; only synthetic local accounts; no hosted sync/real account deletion. APK signed exact web assets, native full launch separately gated.",
       "updated": "2026-12-22T09:35:50.875Z"
+    },
+    "R29": {
+      "status": "done",
+      "note": "Actual 360px mobile + pure model acceptance: first-screen Find work/Compare offers, ₹39000/26=₹1500 goal, ₹500 earned less ₹100 costs=₹400 net and ₹1100 remaining, day override, explicit remaining minutes with profile hours cap/elapsed countdown/hard stop/shift appointment and arrival buffer/breaks/commitment reserve, unknown travel blocks estimate, zero time and goal met neutral, paused driving/rest no rate encouragement, negative net cost warning, optional separately computed cash movement target (unknown payment status stays unknown; no wallet claim). Day plan persists/reloads and expires by date; actual timer updates stop state; no pressure to extend shift. All 57 top-level CJS + PGlite pass, final home summary touched after full run began and targeted logic + mobile day-target/browser regressions rerun passed. Native integration remains R02/R11/R16 gated.",
+      "updated": "2026-12-22T09:40:21.644Z"
     }
   }
 }
