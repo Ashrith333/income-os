@@ -174,7 +174,7 @@ const catalog=[
 ];
 function nav(){const n=navs.map(([k,t],i)=>'<button data-nav="'+k+'" class="'+(page===k?'active':'')+'" aria-current="'+(page===k?'page':'false')+'">'+svg(k)+'<span>'+(NAV_COPY[state.onboarding.language]?.[i]??t)+'</span></button>').join('');document.getElementById('nav').innerHTML=n;document.getElementById('mobileNav').innerHTML=n}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>t.classList.add('hide'),3100)}
-function go(p){if(page==='growth'&&p!=='growth'){growthShowFixture=false;growthResult=null;growthInputs=null;}if(page==='pilotOps'&&p!=='pilotOps'){opsPreview=null;opsMessage='';}if(page==='document'&&p!=='document')clearDocumentCheck();if(page==='statement'&&p!=='statement')clearStatementDraft();if(page==='review'&&p!=='review'){reviewSelected=null;shareReview=false;}if(page==='voice'&&p!=='voice')cancelVoice();if(p!=='compare')forgetPlan();if(page==='rental'&&p!=='rental')rentalComparison={};if(page==='rentalDirectory'&&p!=='rentalDirectory')rentalDirCriteria={licence:'',insurance:'',platform:''};if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
+function go(p){if(page==='directJobs'&&p!=='directJobs'){directEdit=null;directCompleteId=null;directShareId=null;directMessage='';}if(page==='growth'&&p!=='growth'){growthShowFixture=false;growthResult=null;growthInputs=null;}if(page==='pilotOps'&&p!=='pilotOps'){opsPreview=null;opsMessage='';}if(page==='document'&&p!=='document')clearDocumentCheck();if(page==='statement'&&p!=='statement')clearStatementDraft();if(page==='review'&&p!=='review'){reviewSelected=null;shareReview=false;}if(page==='voice'&&p!=='voice')cancelVoice();if(p!=='compare')forgetPlan();if(page==='rental'&&p!=='rental')rentalComparison={};if(page==='rentalDirectory'&&p!=='rentalDirectory')rentalDirCriteria={licence:'',insurance:'',platform:''};if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
 function head(t,sub){return '<div class="top"><div><h1>'+t+'</h1><p class="sub">'+sub+'</p></div><div class="header-right"><span class="tag">Local prototype</span><button aria-label="Edit profile" class="profile-chip" data-nav="profile">'+esc(state.profile.name.trim()[0]?.toUpperCase()||'U')+'</button></div></div>'}
 const action=(page,label,secondary=false)=>'<button class="'+(secondary?'secondary':'action')+'" data-nav="'+page+'">'+label+'</button>';
 const {net,score}=IncomeCore;
@@ -205,9 +205,12 @@ function today(){
  '</div><p class="field-help">Time is capped by your planned hours, hard stop, fixed shift appointment and arrival buffer. Enter commitment travel explicitly, including zero if none. This conservative plan counts down since review; update the remaining minutes after a break. Never work while driving or exceed your own stop.</p><div class="button-row"><button class="action" type="submit">Save today plan</button><button class="secondary" type="button" id="forgetDayPlan">Clear today plan</button>'+action('shift','Shift and appointment settings',true).replace('<button ','<button type="button" ')+'</div></form></details></div>'+
  '<div class="section-head"><h2>What do you want to do?</h2></div><div class="grid"><article class="card"><div class="icon-tile">↗</div><h3>Find more work</h3><p>Explore jobs, gig platforms and local services based on your profile.</p><div class="button-row">'+action('discover','Explore work',true)+'</div></article><article class="card"><div class="icon-tile">⇄</div><h3>Earn more per hour</h3><p>Compare offers by net income, pickup, job and expected waiting time.</p><div class="button-row">'+action('compare','Compare offers',true)+'</div></article><article class="card"><div class="icon-tile">◎</div><h3>Grow your skills</h3><p>Find official training pathways and new earning options.</p><div class="button-row"><button class="secondary" data-filter="Training">Explore training</button></div></article><article class="card"><div class="icon-tile">◉</div><h3>Phone-side agent</h3><p>Check the Android notification test and its privacy controls.</p><div class="button-row">'+action('agent','Agent settings',true)+'</div></article></div><div class="section-head"><h2>Your profile</h2></div><div class="card row"><div><div class="row-title">'+esc(p.city)+'</div><p>'+esc(p.asset)+' · '+(p.skills?esc(p.skills):'Add your skills to personalize discovery')+'</p></div>'+action('profile','Edit',true)+'</div><div class="button-row">'+setupAction()+'</div>';
 }
-function discover(){const filters=['All','Jobs','Gig platforms','Local services','Training','Saved'];const eligible=c=>c.asset==='Any'||['Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car'].includes(state.profile.asset);let entries=catalog.filter(c=>state.filter==='All'||(state.filter==='Saved'?state.saved.includes(c.id):c.type===state.filter));entries.sort((a,b)=>Number(eligible(b))-Number(eligible(a)));return head('Find work','Browse starting points for your earning journey.')+'<div class="button-row">'+action('matches','Find work that fits me')+action('readiness','Unlock more work',true)+action('document','Document readiness',true)+action('directory','Bengaluru directory',true)+action('activation','Track registration',true)+action('reminders','Reminders',true)+action('training','Training and tools',true)+action('growth','Grow income / skills',true)+action('extraPathways','More work and benefits',true)+'</div><div class="note">These are curated official starting points, not verified vacancies or live assignments. Check eligibility and terms directly with each provider.</div><div class="filter">'+filters.map(f=>'<button class="pill '+(state.filter===f?'active':'')+'" data-filter="'+esc(f)+'">'+f+'</button>').join('')+'</div><div class="grid full-mobile">'+(entries.length?entries.map(c=>'<article class="card"><div class="row"><span class="tag '+(eligible(c)?'green':'amber')+'">'+(eligible(c)?'Explore':'Vehicle may be needed')+'</span><button class="link-btn" data-save="'+c.id+'" aria-label="'+(state.saved.includes(c.id)?'Remove saved':'Save')+'">'+(state.saved.includes(c.id)?'★ Saved':'☆ Save')+'</button></div><h3>'+c.name+'</h3><p>'+c.desc+'</p><div class="button-row"><a class="action" href="'+c.url+'" target="_blank" rel="noopener noreferrer">'+c.label+' ↗</a></div></article>').join(''):'<div class="card empty">No saved opportunities yet.</div>')+'</div>'}
+function discover(){const filters=['All','Jobs','Gig platforms','Local services','Training','Saved'];const eligible=c=>c.asset==='Any'||['Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car'].includes(state.profile.asset);let entries=catalog.filter(c=>state.filter==='All'||(state.filter==='Saved'?state.saved.includes(c.id):c.type===state.filter));entries.sort((a,b)=>Number(eligible(b))-Number(eligible(a)));return head('Find work','Browse starting points for your earning journey.')+'<div class="button-row">'+action('matches','Find work that fits me')+action('readiness','Unlock more work',true)+action('document','Document readiness',true)+action('directory','Bengaluru directory',true)+action('activation','Track registration',true)+action('reminders','Reminders',true)+action('training','Training and tools',true)+action('growth','Grow income / skills',true)+action('directJobs','My direct jobs',true)+action('extraPathways','More work and benefits',true)+'</div><div class="note">These are curated official starting points, not verified vacancies or live assignments. Check eligibility and terms directly with each provider.</div><div class="filter">'+filters.map(f=>'<button class="pill '+(state.filter===f?'active':'')+'" data-filter="'+esc(f)+'">'+f+'</button>').join('')+'</div><div class="grid full-mobile">'+(entries.length?entries.map(c=>'<article class="card"><div class="row"><span class="tag '+(eligible(c)?'green':'amber')+'">'+(eligible(c)?'Explore':'Vehicle may be needed')+'</span><button class="link-btn" data-save="'+c.id+'" aria-label="'+(state.saved.includes(c.id)?'Remove saved':'Save')+'">'+(state.saved.includes(c.id)?'★ Saved':'☆ Save')+'</button></div><h3>'+c.name+'</h3><p>'+c.desc+'</p><div class="button-row"><a class="action" href="'+c.url+'" target="_blank" rel="noopener noreferrer">'+c.label+' ↗</a></div></article>').join(''):'<div class="card empty">No saved opportunities yet.</div>')+'</div>'}
 const demo=[{platform:'Example A',gross:250,cost:60,pickup:10,duration:35,wait:25},{platform:'Example B',gross:180,cost:30,pickup:5,duration:20,wait:5},{platform:'Example C',gross:220,cost:50,pickup:8,duration:27,wait:15}];
-const shiftState=()=>{const s=IncomeCore.normalizeShift(state.shift??{asset:state.profile.asset});return (state.activeCommitment||state.commitmentInvalid)&&s.mode==='available'?{...s,mode:'busy'}:s};
+const rawShiftState=()=>IncomeCore.normalizeShift(state.shift??{asset:state.profile.asset});
+const shiftState=()=>{const s=rawShiftState(),d=IncomeCore.directConstraint(state.directJobs,Date.now());const own=IncomeCore.istMs(s.appointment),next=IncomeCore.istMs(d.next);
+  const appointment=next!==null&&(own===null||next<own)?d.next:s.appointment;
+  return {...s,appointment,mode:(state.activeCommitment||state.commitmentInvalid||d.reserved)&&s.mode==='available'?'busy':s.mode};};
 const shiftLabels={available:'Available',paused:'Paused',busy:'Busy',rest:'Resting',driving:'Driving',ended:'Ended'};
 const shiftJobLabels=['Any work','Passenger rides','Delivery','Cargo','Local service'];
 const offerPaise=v=>typeof v==='number'&&Number.isFinite(v)?Math.round(v*100):null;
@@ -239,10 +242,11 @@ const eligibleRideFloor=(q,s)=>{
   return rate>=s.minRate?'Meets your '+money(s.minRate)+'/hour floor':(gap<1?'Under ₹1':money(gap))+'/hour below your '+money(s.minRate)+'/hour floor';
 };
 function shift(){
-  const s=shiftState();
+  const s=rawShiftState();
   const field=(n,label,type,value,extra='')=>'<div class="field"><label for="shift-'+n+'">'+label+'</label><input id="shift-'+n+'" name="'+n+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>';
   const select=(n,label,ids,labels,current)=>'<div class="field"><label for="shift-'+n+'">'+label+'</label><select id="shift-'+n+'" name="'+n+'">'+htmlOptions(ids,labels,current)+'</select></div>';
   return head('My shift','Plan work without GPS or a linked platform account.')+
+    '<p class="note">Local direct-job reservations also constrain comparison; edit them separately, never copied into this manual appointment field. '+action('directJobs','Manage direct jobs',true)+'</p>'+
     '<div class="card"><form id="shiftForm"><div class="formgrid">'+
     select('asset','Active vehicle or asset',IncomeCore.ASSETS,IncomeCore.ASSETS,s.asset)+
     select('job','Work type',IncomeCore.JOBS,shiftJobLabels,s.job)+
@@ -470,21 +474,30 @@ function commitmentPanel(s){
   return '<div class="card"><span class="tag green">One active job · local lock</span><h2>'+esc(c.platform)+'</h2><p>Expected finish: '+clock(c.expectedEnd)+' IST. '+esc(c.destination)+'</p><p>No other offers are recommended while this job is recorded as active. Confirm any booking, completion or cancellation in the original app.</p>'+
     (s.mode==='driving'?'<p class="note">Wait until safely parked before entering an update.</p>':'<form id="finishCommitmentForm">'+offerInput('actualDropArea','Current area after job','text','','maxlength="80" required')+'<label class="switch"><input name="safe" type="checkbox" required> I’m safely parked and the active job has ended</label><div class="button-row"><button class="action" type="submit" value="completed">Record completion</button><button class="secondary" type="submit" value="cancelled">Record cancellation</button></div></form>')+'</div>';
 }
+let lastCompareMode=null;
 function compare(){
-  const s=shiftState();
+  const s=shiftState();lastCompareMode=s.mode;
   const top=head('Compare offers','Choose using estimated net income and total time.')+shiftStatus(s);
   if(state.activeCommitment||state.commitmentInvalid)return top+commitmentPanel(s);
-  if(s.mode!=='available')return top+'<div class="note" role="status">Recommendations are off while your shift is '+shiftLabels[s.mode].toLowerCase()+'. <button class="link-btn" data-nav="shift">Change shift availability</button></div>';
+  if(s.mode!=='available')return top+'<div class="note" role="status">Recommendations are off while your shift is '+shiftLabels[s.mode].toLowerCase()+'. '+(IncomeCore.directConstraint(state.directJobs,Date.now()).reserved?'A local direct-job slot is reserved. ':'')+'<button class="link-btn" data-nav="shift">Change shift availability</button></div>';
   const choices=state.onboarding.byRole[state.onboarding.activeRole]?.platforms??{};
   const count=Object.keys(choices).length;
   return top+(state.lastDrop?'<div class="note">Last '+esc(state.lastDrop.status)+' in '+esc(state.lastDrop.area)+'. Enter fresh offers from this location.</div>':'')+'<div class="note warning">No gig platforms are connected. '+count+' selected for this role. Estimates only. Confirm eligibility and availability in the original app.</div>'+
     '<section id="offerResults" aria-live="polite">'+offerResults()+'</section>'+planForm()+offerReview()+waitPanel()+replayView();
 }
+function widgetDeadline(row,s){
+ const raw=IncomeCore.istMs(row?.o?.validUntil),end=IncomeCore.istMs(s.end),appt=IncomeCore.istMs(s.appointment);
+ if(raw===null||!row)return null;
+ const onward=appt!==null?row.o.onward:0;
+ if(!Number.isFinite(onward)||!Number.isFinite(row.tripMin))return null;
+ const duration=(row.tripMin+onward)*60000;
+ return Math.min(raw,end===null?Infinity:end-duration,appt===null?Infinity:appt-duration-s.buffer*60000);
+}
 function widgetControl(ranked,group,s){
   const native=nativeAgent();
   if(!native?.publishWidgetEstimate)return '';
   const row=ranked?.[0];
-  const value=IncomeDecisions.widgetSnapshot(row,group,s.mode,!!state.activeCommitment||!!state.commitmentInvalid,Date.now(),IncomeCore.istMs(row?.o?.validUntil));
+  const value=IncomeDecisions.widgetSnapshot(row,group,s.mode,!!state.activeCommitment||!!state.commitmentInvalid,Date.now(),widgetDeadline(row,s));
   return '<div class="card"><h3>Android home-screen widget</h3><p>Long-press your launcher home screen, then add Income OS review under Widgets. Explicitly share only a recent timed estimate while parked. Anyone viewing the home screen can see this estimate. No location is shared. Snapshot is not a live feed; displayed deadline always applies.</p><div class="button-row"><button class="secondary" id="publishWidget" '+(!value?'disabled':'')+'>Show estimate on widget</button><button class="link-btn" id="clearWidget">Clear widget</button></div></div>';
 }
 function offerResults(){
@@ -528,11 +541,13 @@ function offerResults(){
 }
 function scheduleOfferExpiry(){
   clearTimeout(expiryTimer);
-  if(page!=='compare'||shiftState().mode!=='available')return;
+  if(page!=='compare')return;
   const now=Date.now(),s=shiftState();
   const end=IncomeCore.istMs(s.end),appointment=IncomeCore.istMs(s.appointment);
   let nearest=Infinity;
   const schedule=ms=>{if(ms>now)nearest=Math.min(nearest,ms)};
+  for(const j of IncomeCore.directJobs(state.directJobs).filter(j=>j.status==='scheduled')){const at=IncomeCore.istMs(j.start);schedule(at);schedule(at+j.duration*60000);}
+  if(s.mode!=='available'){if(Number.isFinite(nearest))expiryTimer=setTimeout(updateOfferResults,Math.min(2147483647,nearest-now+20));return;}
   for(const o of state.offers){
     schedule(IncomeCore.istMs(o.validUntil));
     const duration=(o.pickup+o.duration+(appointment?o.onward:0))*60000;
@@ -555,6 +570,10 @@ function scheduleOfferExpiry(){
   if(Number.isFinite(nearest))expiryTimer=setTimeout(updateOfferResults,Math.min(2147483647,nearest-now+20));
 }
 function updateOfferResults(){
+  if(page==='compare'&&lastCompareMode!==shiftState().mode){
+    if(shiftState().mode!=='available'){forgetPlan();clearNativeWidget(true);void stopNativeAgentForShift();}
+    render();return;
+  }
   const holder=document.getElementById('offerResults');
   if(page==='compare'&&holder&&shiftState().mode==='available'){holder.innerHTML=offerResults();if(!document.getElementById('publishWidget')||document.getElementById('publishWidget').disabled)clearNativeWidget();}
   if(planFor&&IncomeCore.offerPool(state.offers.find(o=>o.id===planFor)??{},Date.now())!=='timed'){
@@ -823,7 +842,7 @@ function earn(){
   const input=(name,label,type,value,extra='')=>'<div class="field"><label for="'+name+'">'+label+'</label><input id="'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>';
   const select=(name,label,choices,value)=>'<div class="field"><label for="'+name+'">'+label+'</label><select id="'+name+'" name="'+name+'">'+htmlOptions(choices,choices,value)+'</select></div>';
   const card=(label,value)=>'<div class="card"><div class="small-label">'+label+'</div><div class="stat">'+value+'</div></div>';
-  return head('Your earnings','Only actual completed work and self-reported costs count. Offers and projections never enter earnings.')+'<div class="button-row">'+action('readiness','Unlock more work',true)+action('review','Review completed rides / shift',true)+action('statement','Match payout CSV',true)+'</div>'+
+  return head('Your earnings','Only actual completed work and self-reported costs count. Offers and projections never enter earnings.')+'<div class="button-row">'+action('readiness','Unlock more work',true)+action('review','Review completed rides / shift',true)+action('statement','Match payout CSV',true)+action('directJobs','My direct jobs',true)+'</div>'+
     '<div class="card">'+input('recapDate','Work / payment date','date',date,'required')+'</div>'+
     '<div class="grid cards3">'+card('Income earned',fmt(tot.earned))+card('Work costs',fmt(tot.expenses))+card('Net earnings',fmt(tot.net))+'</div>'+
     '<div class="card"><h3>Money received and paid</h3><p>Cash movement: <strong>'+fmt(tot.cash)+'</strong> · UPI movement: <strong>'+fmt(tot.upi)+'</strong> · Bank movement: <strong>'+fmt(tot.bank)+'</strong></p><p>Pending payouts across all dates: <strong>'+fmt(tot.pendingPaise)+'</strong></p><p>Unpaid costs on selected date: '+fmt(tot.unpaid)+'</p>'+
@@ -848,6 +867,50 @@ function earn(){
     '<div class="section-head"><h2>Transaction history</h2><button class="link-btn" id="exportLedger">Export CSV</button></div><div class="card">'+
     (state.ledger.length?[...state.ledger].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="item row"><div><div class="row-title">'+esc(x.source)+'</div><p class="sub">'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(x.method??'Unknown')+' · '+esc(statementEvidence(x))+'</p></div><div style="text-align:right"><strong>'+fmt(x.amount*100)+'</strong><br>'+
     (['Income','Expense'].includes(x.kind)?'<button class="link-btn" data-edit-entry="'+esc(x.id)+'">Correct</button>':'')+'<button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>';
+}
+let directEdit=null,directCompleteId=null,directShareId=null,directMessage='';
+const directSafe=()=>!accountMode&&!['busy','driving'].includes(rawShiftState().mode)&&!state.activeCommitment&&!state.commitmentInvalid;
+function directText(j,kind){
+ const head=kind==='quote'?'Income OS — local quote draft':'Income OS — self-reported direct work summary (not a tax invoice)';
+ const lines=[head,'Job '+j.seq,'Service: '+j.service,kind==='quote'?'Proposed time: '+j.start.replace('T',' ')+' IST ('+j.duration+' min)':'Work date: '+j.workDate];
+ if(kind==='quote')lines.push('Proposed fee: '+(j.quotePaise===null?'Unknown; agree before work':money(j.quotePaise/100)),'Not a booking or payment request; share only if you choose.');
+ else{
+  const r=IncomeCore.directPayment(j,state.ledger,day());
+  lines.push('Actual agreed work pay: '+reviewMoney(r?.earnedPaise??null),'Recorded amount received: '+reviewMoney(r?.receivedPaise??null),'Still due: '+reviewMoney(r?.duePaise??null),'Payment status: '+(r?.status??'Unknown'),'Self-reported; not independently verified. No client identity or contact details.');
+ }
+ return lines.join('\n');
+}
+function directJobsPage(){
+ if(accountMode)return head('Direct jobs','Local guest schedule only. No synced account/client data.')+action('account','Account',true);
+ const rows=IncomeCore.directJobs(state.directJobs),selected=rows.find(x=>x.id===directEdit),completion=rows.find(x=>x.id===directCompleteId),shared=rows.find(x=>x.id===directShareId),safe=directSafe(),constraint=IncomeCore.directConstraint(rows,Date.now());
+ const f=(name,label,type,value,extra='')=>'<div class="field"><label for="direct-'+name+'">'+label+'</label><input id="direct-'+name+'" name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></div>';
+ const pick=(name,label,ids,labels,value)=>'<div class="field"><label for="direct-'+name+'">'+label+'</label><select id="direct-'+name+'" name="'+name+'">'+htmlOptions(ids,labels,value)+'</select></div>';
+ const schedule=selected??{service:'Cleaning',start:new Date(Date.now()+19800000+3600000).toISOString().slice(0,16),duration:60,quotePaise:null,alias:'',repeat:'once'};
+ const show=j=>{
+  const pay=IncomeCore.directPayment(j,state.ledger,day());
+  return '<div class="item" data-direct-row="'+esc(j.id)+'"><strong>Job '+j.seq+' · '+esc(j.service)+' · '+esc(j.status)+'</strong><p>'+esc(j.start.replace('T',' '))+' IST · '+j.duration+' min · '+(j.repeat==='weekly'?'weekly (copy explicitly)':'one-off')+'</p><p>Quote: '+(j.quotePaise===null?'Unknown':money(j.quotePaise/100))+' (not booked or earned)'+(j.alias?' · local alias '+esc(j.alias):'')+'</p>'+
+  (pay?'<p>Actual work pay '+reviewMoney(pay.earnedPaise)+' · received '+reviewMoney(pay.receivedPaise)+' · due '+reviewMoney(pay.duePaise)+' · '+esc(pay.status)+'. Internal costs '+(j.costStatus==='unknown'?'unknown':j.costStatus==='zero'?'recorded zero':state.ledger.some(x=>x.id===j.costId)?'in actual ledger':'record missing')+'.</p>':'')+
+  '<div class="button-row">'+(j.status==='scheduled'?'<button class="secondary" data-direct-edit="'+esc(j.id)+'" '+(!safe?'disabled':'')+'>Reschedule / edit quote</button><button class="action" data-direct-complete="'+esc(j.id)+'" '+(!safe||IncomeCore.istMs(j.start)>Date.now()?'disabled':'')+'>Record completed work</button><button class="secondary" data-direct-cancel="'+esc(j.id)+'" '+(!safe?'disabled':'')+'>Cancel local slot</button>':'')+
+  (j.repeat==='weekly'&&j.status!=='cancelled'?'<button class="secondary" data-direct-repeat="'+esc(j.id)+'" '+(!safe?'disabled':'')+'>Copy next week (confirm)</button>':'')+
+  (j.alias?'<button class="link-btn" data-direct-remove-alias="'+esc(j.id)+'" '+(!safe?'disabled':'')+'>Remove client alias only</button>':'')+
+  (j.status!=='cancelled'?'<button class="secondary" data-direct-share="'+esc(j.id)+'" '+(!safe?'disabled':'')+'>'+(j.status==='completed'?'Preview work receipt':'Preview quote')+'</button>':'')+
+  (pay?.duePaise>0?'<button class="secondary" data-direct-reminder="'+esc(j.id)+'" '+(!safe?'disabled':'')+'>Set local payment follow-up</button>':'')+
+  '<button class="link-btn" data-direct-forget="'+esc(j.id)+'" '+(!safe?'disabled':'')+'>Forget job record</button></div></div>';
+ };
+ return head('My direct jobs','Local quotes, reserved slots and actual completed work. Never books or messages anyone.')+
+ '<div class="card"><p>Optional short generic client alias only; avoid full names, phone numbers, addresses, contacts or identity details. Delete alias separately any time. Quotes do not enter earnings. A scheduled slot is reserved locally, not an external appointment; overlapping slots rejected, weekly repeats copied explicitly.</p><p>'+(constraint.reserved?'A direct-job slot is reserved now. Compare is paused until slot end or you close/cancel the slot.':constraint.next?'Next local reserved slot: '+esc(constraint.next.replace('T',' '))+' IST.':'No upcoming direct-job slot.')+' '+(constraint.overdue?constraint.overdue+' past scheduled job(s) need actual completion/cancellation review.':'')+'</p>'+
+ (!safe?'<p class="note">Review only while safely parked, not during an active ride or driving.</p>':'')+
+ (directMessage?'<p class="note" id="directMessage">'+esc(directMessage)+'</p>':'')+'</div>'+
+ '<div class="card"><h2>'+(selected?'Reschedule / edit job '+selected.seq:'Add direct-job quote or reservation')+'</h2><form id="directScheduleForm"><div class="formgrid">'+
+ pick('service','Service type',IncomeCore.DIRECT_SERVICES,IncomeCore.DIRECT_SERVICES,schedule.service)+f('start','Scheduled start (India time)','datetime-local',schedule.start,'required')+
+ f('duration','Estimated duration (min)','number',schedule.duration,'min="1" max="720" required')+f('quote','Quoted fee ₹ (optional)','number',schedule.quotePaise===null?'':schedule.quotePaise/100,'min="0" max="1000000" step=".01"')+
+ f('alias','Generic local client alias (optional)','text',schedule.alias,'maxlength="40"')+pick('repeat','Repeat plan',['once','weekly'],['One-off','Weekly copy manually'],schedule.repeat)+'</div>'+
+ '<button class="action" type="submit" '+(!safe?'disabled':'')+'>'+(selected?'Save new slot':'Save local quote / slot')+'</button>'+(selected?'<button type="button" class="secondary" id="cancelDirectEdit">Cancel edit</button>':'')+'</form></div>'+
+ (completion&&safe?'<div class="card"><h3>Record actual completed work · Job '+completion.seq+'</h3><form id="directCompleteForm"><div class="formgrid">'+f('workDate','Actual work date','date',day(),'required')+f('pay','Actual agreed earned pay ₹','number','','min="0" max="1000000" step=".01" required')+
+ pick('method','Payment status',['Unknown','Cash','UPI','Bank','Pending'],['Unknown','Cash received','UPI received','Bank received','Payment pending'],'Unknown')+
+ f('cost','Actual operating cost ₹ (blank = unknown)','number','','min="0" max="1000000" step=".01"')+pick('costMethod','Cost payment',['Unknown','Cash','UPI','Bank','Pending'],['Unknown','Cash','UPI','Bank','Unpaid'],'Unknown')+'</div><label class="switch"><input type="checkbox" name="confirmed" required> I completed this work and confirmed the actual amounts and payment status. No duplicate earning already recorded.</label><button type="submit" class="action">Record actual work once</button><button type="button" class="secondary" id="cancelDirectComplete">Cancel</button></form></div>':'')+
+ (shared?'<div class="card" id="directShare"><h3>Private share preview</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(directText(shared,shared.status==='completed'?'receipt':'quote'))+'</pre><div class="button-row"><button class="secondary" id="downloadDirectShare" '+(!safe?'disabled':'')+'>Download text</button><button class="secondary" id="closeDirectShare">Close</button></div><p>No client alias, contact or automatic delivery. Review and share yourself if needed.</p></div>':'')+
+ '<div class="card"><h2>Saved direct jobs</h2>'+(rows.length?[...rows].sort((a,b)=>a.start.localeCompare(b.start)).map(show).join(''):'<p>No local direct jobs yet.</p>')+'</div>'+action('earn','Actual earnings',true);
 }
 let growthShowFixture=false,growthResult=null,growthInputs=null,growthCategory='all';
 function growthPage(){
@@ -1081,7 +1144,7 @@ function accountPage(){
 }
 let pilotSnapshot=null,pilotMessage='',pilotBusy=false;
 function resetPrivateDrafts(){
- cancelVoice();clearStatementDraft();clearDocumentCheck();opsPreview=null;opsMessage='';growthShowFixture=false;growthResult=null;growthInputs=null;reviewDate=null;reviewSelected=null;shareReview=false;
+ cancelVoice();clearStatementDraft();clearDocumentCheck();opsPreview=null;opsMessage='';growthShowFixture=false;growthResult=null;growthInputs=null;directEdit=null;directCompleteId=null;directShareId=null;directMessage='';reviewDate=null;reviewSelected=null;shareReview=false;
  pilotSnapshot=null;pilotMessage='';pilotBusy=false;trainingCategory='all';trainingFree=false;extraFilter={category:'all',payUnit:'all',weekend:false,from:'',until:''};
  draftOffer=null;editingOffer=null;replayStep=0;forgetPlan();workDraft=null;onboardingDraft=null;adultDraft=false;activationId=null;recapDate=null;editEntryId=null;directoryKind='all';directoryRole='all';matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};agentStatus=null;agentError='';clearNativeWidget(true);
 }
@@ -1167,7 +1230,7 @@ async function stopNativeAgentForShift(force=false){
 }
 function agent(){const native=!!nativeAgent(),can=agentCanMonitor();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?(!can?'<div class="note warning">Monitoring paused for this shift. Set work status to Available and explicitly enable the test again.</div>':'')+'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count and fixed fictional decision. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(can&&agentStatus?.enabled?'checked':'')+' '+(!can?'disabled':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!can||!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="backgroundTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Test background fixture</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+(agentStatus?.fixture?.version===1?'<br><strong>Fictional decision: </strong>'+esc(agentStatus.fixture.caseId)+' · '+money(agentStatus.fixture.ratePaisePerHour/100)+'/hour · '+(agentStatus.fixture.backgroundPost?'Background test post':'Foreground test post')+' (not live)':'')+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
 async function refreshAgent(){const a=nativeAgent();if(!a)return;if(!agentCanMonitor()&&!await stopNativeAgentForShift()){if(page==='agent')render();return;}try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError='Android test status unavailable. No external source is connected.';measureEvent('error-native')}if(page==='agent')render()}
-const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,rental,rentalDirectory:rentalDirectoryView,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage,voice:voicePage,review:reviewPage,statement:statementPage,document:documentPage,pilotOps:pilotOpsPage,growth:growthPage};
+const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,rental,rentalDirectory:rentalDirectoryView,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage,voice:voicePage,review:reviewPage,statement:statementPage,document:documentPage,pilotOps:pilotOpsPage,growth:growthPage,directJobs:directJobsPage};
 function render(){
   if(accountMode&&!devAccount.current())leaveDevAccount('Session expired. Guest data restored.');
   nav();
@@ -1220,7 +1283,7 @@ if(d.pilotAction&&accountMode&&pilotSnapshot){
 if(b.id==='clearWidget'){clearNativeWidget(true);toast('Widget cleared');return}
 if(b.id==='publishWidget'){
   const {ranked,group,s}=checkedOffers(),row=ranked?.[0];
-  const value=IncomeDecisions.widgetSnapshot(row,group,s.mode,!!state.activeCommitment||!!state.commitmentInvalid,Date.now(),IncomeCore.istMs(row?.o?.validUntil));
+  const value=IncomeDecisions.widgetSnapshot(row,group,s.mode,!!state.activeCommitment||!!state.commitmentInvalid,Date.now(),widgetDeadline(row,s));
   if(!value){clearNativeWidget();toast('No recent eligible estimate.');return}
   try{widgetPublished=true;await nativeAgent()?.publishWidgetEstimate?.(value);if(!widgetPublished){clearNativeWidget(true);return;}toast('Shared for stationary review, not live.');}catch{clearNativeWidget(true);toast('Widget update unavailable.');}return;
 }
@@ -1229,6 +1292,23 @@ if(b.id==='addSkill'||d.removeSkill!==undefined){
   workDraft=readWorkDraft(f);if(b.id==='addSkill'&&workDraft.skills.length<8)workDraft.skills.push({name:'',level:'',years:''});
   else if(d.removeSkill!==undefined)workDraft.skills.splice(Number(d.removeSkill),1);
   render();return;
+}
+if(page==='directJobs'&&directSafe()){
+ const rows=IncomeCore.directJobs(state.directJobs),find=v=>rows.find(j=>j.id===v);
+ if(d.directEdit&&find(d.directEdit)?.status==='scheduled'){directEdit=d.directEdit;directCompleteId=null;render();return;}
+ if(b.id==='cancelDirectEdit'){directEdit=null;render();return;}
+ if(d.directComplete&&find(d.directComplete)?.status==='scheduled'){directCompleteId=d.directComplete;directEdit=null;render();return;}
+ if(b.id==='cancelDirectComplete'){directCompleteId=null;render();return;}
+ if(d.directCancel&&find(d.directCancel)?.status==='scheduled'&&confirm('Cancel only this local reserved slot? No external appointment is changed.')){state.directJobs=rows.map(j=>j.id===d.directCancel?{...j,status:'cancelled'}:j);directEdit=null;directCompleteId=null;forgetPlan();save();directMessage='Local slot cancelled; no earnings recorded.';render();return;}
+ if(d.directRepeat&&confirm('Create a new local copy one week later? No booking, payment or contact.')){const r=IncomeCore.directNext(rows,d.directRepeat,id());if(r.status==='saved'){state.directJobs=r.jobs;save();forgetPlan();directMessage='Next weekly slot saved locally; client alias not copied.';}else directMessage='Could not copy next slot: '+r.status+'.';render();return;}
+ if(d.directRemoveAlias&&confirm('Remove only this local client alias, keeping job and ledger?')){state.directJobs=rows.map(j=>j.id===d.directRemoveAlias?{...j,alias:''}:j);save();directMessage='Client alias removed; schedule and earnings unchanged.';render();return;}
+ if(d.directForget&&confirm('Forget this local job and release any slot? Actual ledger transactions remain unchanged.')){const forgotten=find(d.directForget);state.directJobs=rows.filter(j=>j.id!==d.directForget);if(forgotten&&state.reminders){const label=('Direct job '+forgotten.seq+' payment review '+forgotten.id.slice(0,8)).toLowerCase();state.reminders={...reminderData(),rows:reminderData().rows.filter(r=>r.target.toLowerCase()!==label)};}forgetPlan();save();directEdit=null;directCompleteId=null;directShareId=null;directMessage='Job record forgotten. Actual ledger retained.';render();return;}
+ if(d.directShare&&find(d.directShare)?.status!=='cancelled'){directShareId=d.directShare;render();return;}
+ if(b.id==='closeDirectShare'){directShareId=null;render();return;}
+ if(b.id==='downloadDirectShare'){const j=find(directShareId);if(j&&j.status!=='cancelled')downloadLocal('income-os-direct-'+j.seq+'-'+(j.status==='completed'?'summary':'quote')+'.txt','text/plain',directText(j,j.status==='completed'?'receipt':'quote'));return;}
+ if(d.directReminder){const j=find(d.directReminder),pay=IncomeCore.directPayment(j,state.ledger,day());if(j&&pay?.duePaise>0&&confirm('Save a generic local payment reminder for tomorrow at 9 AM? No client message sent.')){
+  const at=new Date(Date.parse(day()+'T00:00:00Z')+86400000).toISOString().slice(0,10)+'T09:00';
+  const next=IncomeActivation.upsertReminder(reminderData(),{kind:'checkin',target:'Direct job '+j.seq+' payment review '+j.id.slice(0,8),at},Date.now());if(next){state.reminders=next;save();directMessage='Local payment review reminder saved.';}else directMessage='Reminder not saved.';render();}return;}
 }
 if(page==='growth'&&b.id==='toggleGrowthFixture'&&!accountMode&&!['driving','busy'].includes(shiftState().mode)&&!state.activeCommitment&&!state.commitmentInvalid){growthShowFixture=!growthShowFixture;growthResult=null;growthInputs=null;render();return;}
 if(page==='pilotOps'&&!accountMode){
@@ -1453,6 +1533,21 @@ if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
   if(state.waitHistory?.enabled){delete state.waitHistory.pending;const pending=IncomeCore.waitFromDrop(c,drop);if(pending)state.waitHistory.pending=pending;}
   state.lastDrop=drop;delete state.activeCommitment;delete state.commitmentInvalid;state.shift={...shiftState(),mode:'available',area:drop.area};
   forgetPlan();if(save()&&outcome)measureEvent('outcome-completed');render();toast('Local lock cleared. Review fresh offers from here.');return;
+}
+if(form.id==='directScheduleForm'){
+ e.preventDefault();if(!directSafe())return;
+ const d=Object.fromEntries(new FormData(form)),n=d.quote===''?null:Number(d.quote)*100;
+ if(n!==null&&(!Number.isFinite(n)||Math.abs(n-Math.round(n))>1e-6)){toast('Check quote amount in rupees.');return;}
+ const r=IncomeCore.directUpsert(state.directJobs,{service:d.service,start:d.start,duration:Number(d.duration),quotePaise:n===null?null:Math.round(n),alias:d.alias,repeat:d.repeat},directEdit??id());
+ if(r.status==='saved'){state.directJobs=r.jobs;directEdit=null;forgetPlan();save();if(!agentCanMonitor())await stopNativeAgentForShift();directMessage='Local slot saved; no earnings or external booking.';}else directMessage='Slot not saved: '+r.status+'. Check overlaps and fields.';
+ render();return;
+}
+if(form.id==='directCompleteForm'){
+ e.preventDefault();if(!directSafe())return;
+ const d=Object.fromEntries(new FormData(form)),paise=v=>{if(v==='')return null;const n=Number(v)*100;return Number.isFinite(n)&&Math.abs(n-Math.round(n))<1e-6?Math.round(n):NaN;};
+ const r=IncomeCore.directComplete(state.directJobs,state.ledger,directCompleteId,{payPaise:paise(d.pay),costPaise:paise(d.cost),method:d.method,costMethod:d.costMethod,workDate:d.workDate},Date.now(),day(),d.confirmed==='on');
+ if(r.status==='completed'){state.directJobs=r.jobs;state.ledger=r.ledger;directShareId=directCompleteId;directCompleteId=null;forgetPlan();save();directMessage='Actual job recorded once in ledger; review receipt.';}else directMessage='No change: '+r.status+'. Review actual pay, date and duplicate records.';
+ render();return;
 }
 if(form.id==='growthForm'){
  e.preventDefault();if(!growthShowFixture||accountMode||['busy','driving'].includes(shiftState().mode)||state.activeCommitment||state.commitmentInvalid)return;

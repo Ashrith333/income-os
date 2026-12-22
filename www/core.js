@@ -457,6 +457,74 @@
       cashGoalPaise:plan?.cashGoal!=null?Math.round(plan.cashGoal*100):null,cashGapPaise:cashGap,knownCashMovementPaise:totals.incoming,cashIncomplete:totals.unknown>0,
       plan};
   }
+  const DIRECT_SERVICES=['Cleaning','AC servicing','Electrical','Carpentry','Delivery','Repair','Other service'];
+  function directJob(raw,id=raw?.id){
+    if(!object(raw)||!required(id,100)||!DIRECT_SERVICES.includes(raw.service))return null;
+    const start=localTime(raw.start),duration=number(raw.duration,1,720,true),quotePaise=number(raw.quotePaise,0,100000000,true);
+    const alias=typeof raw.alias==='string'?raw.alias.trim():'';
+    if(!start||duration===null||raw.quotePaise!=null&&raw.quotePaise!==''&&quotePaise===null||alias.length>40||alias&&(!/^[\p{L}\p{M}0-9 .-]+$/u.test(alias)||/\d{4}/.test(alias)))return null;
+    if(!['once','weekly'].includes(raw.repeat)||!['scheduled','completed','cancelled'].includes(raw.status))return null;
+    const seq=number(raw.seq,1,999999,true);
+    if(seq===null)return null;
+    const job={id,seq,service:raw.service,start,duration,quotePaise,alias,repeat:raw.repeat,status:raw.status};
+    if(raw.status==='completed'){
+      const completedAt=number(raw.completedAt,1,8640000000000000,true),incomeId=raw.incomeId===null?null:required(raw.incomeId,128),costId=raw.costId===null?null:required(raw.costId,128);
+      if(completedAt===null||!date(raw.workDate)||!['zero','unknown','recorded'].includes(raw.costStatus)||!(incomeId||raw.grossZero===true)||raw.costStatus==='recorded'&&!costId)return null;
+      Object.assign(job,{completedAt,workDate:raw.workDate,incomeId,costId,costStatus:raw.costStatus,grossZero:raw.grossZero===true});
+    }
+    return job;
+  }
+  function directJobs(raw){
+    if(!Array.isArray(raw))return [];
+    const result=[],ids=new Set(),seqs=new Set();
+    for(const x of raw.slice(0,300)){const j=directJob(x);if(j&&!ids.has(j.id)&&!seqs.has(j.seq)){ids.add(j.id);seqs.add(j.seq);result.push(j);}}
+    return result;
+  }
+  function directUpsert(raw,proposal,id){
+    const jobs=directJobs(raw),prior=jobs.find(x=>x.id===id);
+    if(prior&&prior.status!=='scheduled')return {status:'not-editable'};
+    if(!prior&&jobs.length>=300)return {status:'limit'};
+    const seq=prior?.seq??Math.max(0,...jobs.map(x=>x.seq))+1;
+    const j=directJob({...proposal,seq,status:'scheduled'},id);if(!j)return {status:'invalid'};
+    const from=istMs(j.start),to=from+j.duration*60000;
+    if(jobs.some(x=>x.id!==id&&x.status==='scheduled'&&Math.max(from,istMs(x.start))<Math.min(to,istMs(x.start)+x.duration*60000)))return {status:'overlap'};
+    return {status:'saved',jobs:prior?jobs.map(x=>x.id===id?j:x):[...jobs,j]};
+  }
+  function directNext(raw,id,newId){
+    const jobs=directJobs(raw),j=jobs.find(x=>x.id===id);
+    if(!j||j.repeat!=='weekly'||j.status==='cancelled')return {status:'not-recurring'};
+    const start=new Date(istMs(j.start)+7*86400000+19800000).toISOString().slice(0,16);
+    return directUpsert(jobs,{service:j.service,start,duration:j.duration,quotePaise:j.quotePaise,alias:'',repeat:'weekly'},newId);
+  }
+  function directConstraint(raw,now){
+    const jobs=directJobs(raw).filter(x=>x.status==='scheduled').sort((a,b)=>istMs(a.start)-istMs(b.start));
+    const current=jobs.find(x=>istMs(x.start)<=now&&now<istMs(x.start)+x.duration*60000);
+    return {reserved:!!current,next:jobs.find(x=>istMs(x.start)>now)?.start??'',overdue:jobs.filter(x=>istMs(x.start)+x.duration*60000<=now).length};
+  }
+  function directComplete(raw,ledger,id,actual,now,today,confirmed){
+    const jobs=directJobs(raw),j=jobs.find(x=>x.id===id);if(!confirmed||!j||j.status!=='scheduled')return {status:'not-pending'};
+    if(!Number.isFinite(now)||istMs(j.start)>now||!date(today)||!date(actual?.workDate)||actual.workDate>today||actual.workDate<j.start.slice(0,10))return {status:'date'};
+    const gross=number(actual.payPaise,0,100000000,true),cost=number(actual.costPaise,0,100000000,true);
+    if(gross===null||actual.costPaise!=null&&actual.costPaise!==''&&cost===null||!paymentMethods.includes(actual.method))return {status:'invalid'};
+    const source='Direct '+j.service,incomeId=gross>0?'direct-income:'+id:null,costId=cost>0?'direct-cost:'+id:null;
+    if(ledger.some(x=>x.id===incomeId||x.id===costId))return {status:'ledger-conflict'};
+    const add=[];
+    if(incomeId)add.push(entry({kind:'Income',source,amount:gross/100,method:actual.method,date:actual.workDate},incomeId));
+    if(costId)add.push(entry({kind:'Expense',source,amount:cost/100,method:actual.costMethod,date:actual.workDate},costId));
+    if(add.some(x=>!x)||costId&&!paymentMethods.includes(actual.costMethod))return {status:'invalid'};
+    const completed=directJob({...j,status:'completed',completedAt:now,workDate:actual.workDate,incomeId,costId,costStatus:cost===null?'unknown':cost===0?'zero':'recorded',grossZero:gross===0});
+    if(!completed)return {status:'invalid'};
+    return {status:'completed',jobs:jobs.map(x=>x.id===id?completed:x),ledger:[...ledger,...add]};
+  }
+  function directPayment(job,ledger,today){
+    const j=directJob(job);if(j?.status!=='completed')return null;
+    if(j.grossZero)return {status:'no-charge',earnedPaise:0,receivedPaise:0,duePaise:0};
+    const earning=ledger.find(x=>x.id===j.incomeId&&x.kind==='Income');if(!earning)return {status:'record-missing',earnedPaise:null,receivedPaise:null,duePaise:null};
+    const amount=paise(earning);
+    if(earning.method==='Pending'){const pending=ledgerSummary(ledger,today).pending.find(x=>x.id===earning.id),due=pending?.remainingPaise??0;return {status:due?'payment-due':'paid-recorded',earnedPaise:amount,receivedPaise:amount-due,duePaise:due};}
+    if(['Cash','UPI','Bank'].includes(earning.method))return {status:'paid-recorded',earnedPaise:amount,receivedPaise:amount,duePaise:0};
+    return {status:'payment-unknown',earnedPaise:amount,receivedPaise:null,duePaise:null};
+  }
   const assetFits = (asset,category) => {
     if (category==='cargo')return ['Cargo three-wheeler'].includes(asset);
     if (category==='passenger')return ['Passenger auto','Car'].includes(asset);
@@ -606,6 +674,7 @@
       ...(Object.hasOwn(x,'recaps')?{recaps:cleanRecaps(x.recaps)}:{}),
       ...(Object.hasOwn(x,'offerReviews')?{offerReviews:reviewHistory(x.offerReviews)}:{}),
       ...(Object.hasOwn(x,'statementMatches')?{statementMatches:cleanStatementMatches(x.statementMatches)}:{}),
+      ...(Object.hasOwn(x,'directJobs')?{directJobs:directJobs(x.directJobs)}:{}),
       offers:list(x.offers,offer,'offer'),
       saved:Array.isArray(x.saved)?[...new Set(x.saved.filter(id=>CATALOG_IDS.includes(id)))]:[],
       filter:FILTERS.includes(x.filter)?x.filter:defaults.filter,
@@ -617,5 +686,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,documentImageHeader,documentQuality,documentExpiry,statementCsv,digestStatement,statementStatus,cleanStatementMatches,reconcileStatement,unmatchStatement,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,reviewQuote,reviewActual,reviewRecord,reviewHistory,outcomeDraft,outcomeComparison,summarizeOutcomes,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,documentImageHeader,documentQuality,documentExpiry,statementCsv,digestStatement,statementStatus,cleanStatementMatches,reconcileStatement,unmatchStatement,DIRECT_SERVICES:Object.freeze(DIRECT_SERVICES),directJob,directJobs,directUpsert,directNext,directConstraint,directComplete,directPayment,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,reviewQuote,reviewActual,reviewRecord,reviewHistory,outcomeDraft,outcomeComparison,summarizeOutcomes,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });
