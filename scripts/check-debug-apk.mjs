@@ -11,7 +11,7 @@ const read=path=>exec('unzip','-p',apk,path);
 exec(join(bin,'apksigner'),'verify',apk);
 const manifest=exec(join(bin,'aapt'),'dump','xmltree',apk,'AndroidManifest.xml').toString();
 for(const required of [/package="com\.incomeos\.pilot"/,/android:allowBackup.*\)0x0$/, /android:debuggable.*\)0xffffffff$/,
- /android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE/,/android\.permission\.POST_NOTIFICATIONS/,
+ /android\.permission\.BIND_NOTIFICATION_LISTENER_SERVICE/,/android\.permission\.POST_NOTIFICATIONS/,/android\.permission\.RECORD_AUDIO/,
  /android\.intent\.action\.SEND"/,/mimeType.*"text\/plain"/]){
   assert.ok(manifest.split('\n').some(line=>required.test(line)),String(required));
 }

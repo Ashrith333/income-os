@@ -21,6 +21,7 @@ public class MainActivity extends BridgeActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
         IncomeRideWidget.clear(this);
         registerPlugin(IncomeAgentPlugin.class);
+        registerPlugin(IncomeVoicePlugin.class);
         bridgeBuilder.addWebViewListener(new WebViewListener() {
             @Override public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 rendererGone(view);

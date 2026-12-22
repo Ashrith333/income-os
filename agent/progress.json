@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Actual native listener/launcher widget/recovery passed in isolation, full product UI blocked by WebView native crash. Compact attempt 5a7153f... installed, actual preview shows app content but picker still reported 4x3. Updated minHeight=100dp and built signed newest SHA256 5e4d379c9cc2fa6542b58a00bd0a7f892af0eaa97cc01fa5ec8c70e7d0a477f3; alternate API33 install/picker retry underway. No normal UI acceptance.",
-      "updated": "2026-12-22T08:56:54.686Z"
+      "note": "Latest exact signed debug APK aee3e75c26bd6a8d300531e3e369f274bb8e05ba36d481272f7bae12f6a1f167 installed on disposable API33. Native listener, compact 4x2 widget, explicit shared-text helper and OS revocation previously verified in isolation; actual normal app WebView on API33/36 still native renderer SIGTRAP (minimal offline control reproduced). No full native launch acceptance. New optional speech permission remains denied, no capture or recognition service. No Mac/hosted/device data.",
+      "updated": "2026-12-22T09:45:25.989Z"
     },
     "R17": {
       "status": "done",
@@ -160,6 +160,11 @@
       "status": "done",
       "note": "Actual 360px mobile + pure model acceptance: first-screen Find work/Compare offers, ₹39000/26=₹1500 goal, ₹500 earned less ₹100 costs=₹400 net and ₹1100 remaining, day override, explicit remaining minutes with profile hours cap/elapsed countdown/hard stop/shift appointment and arrival buffer/breaks/commitment reserve, unknown travel blocks estimate, zero time and goal met neutral, paused driving/rest no rate encouragement, negative net cost warning, optional separately computed cash movement target (unknown payment status stays unknown; no wallet claim). Day plan persists/reloads and expires by date; actual timer updates stop state; no pressure to extend shift. All 57 top-level CJS + PGlite pass, final home summary touched after full run began and targeted logic + mobile day-target/browser regressions rerun passed. Native integration remains R02/R11/R16 gated.",
       "updated": "2026-12-22T09:40:21.644Z"
+    },
+    "R30": {
+      "status": "running",
+      "note": "Partial, deliberately no live mic. 60 top-level CJS suites + PGlite passed. Actual 360px browser strict typed preview: ₹250 CNG expense payment unknown + ₹180 cash ride income, no auto-save, confirm/cancel/ambiguous/unit/code-switch failure, goal/city/skill/availability/application help (no external application); Tamil onboarding/profile/navigation draft labels, English fallback. Mock native permission-denied/recognized-text preview and cancellation pass. Real Android native plugin compiles on-device SpeechRecognizer API31+, explicitly foreground, tap again after permission, 12s timeout, cancel/pause/destroy, no raw/audio persistence or network recognizer, fixed local-only TTS reminder. Signed APK SHA256 aee3e75c26bd6a8d300531e3e369f274bb8e05ba36d481272f7bae12f6a1f167 exact installed on disposable API33; RECORD_AUDIO granted=false, OS query no recognition services / TTS services. No actual capture or speech playback; native UI WebView gate and human translation review remain. Keep R30 running; resume on authorized supported Android runtime. Proceed R33 independently.",
+      "updated": "2026-12-22T09:45:25.917Z"
     }
   }
 }

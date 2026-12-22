@@ -155,7 +155,7 @@
       skills:Array.isArray(r.skills)?r.skills.filter(x=>x==='AC service training').slice(0,1):null,
       hours:number(r.hours,0,16),budget:number(r.budget,0,1000000),city:str(r.city,80)??''};
   }
-  const WORK_LANGS=['en','kn','hi','te'];
+  const WORK_LANGS=['en','kn','hi','te','ta'];
   const WORK_VEHICLES=['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car'];
   const WORK_LEVELS=['learning','working','expert'];
   const clockText=v=>typeof v==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v)?v:'';
@@ -248,6 +248,32 @@
       cost:normalizeCost(r.cost)
     };
   };
+  // Strict, intentionally small typed / recognised grammar. Never persist raw
+  // utterances or infer money, units, payment method, or an application event.
+  function voiceDraft(raw){
+    if(typeof raw!=='string'||raw.length>220)return null;
+    const v=raw.trim().replace(/\s+/g,' '),lower=v.toLowerCase();
+    if(/^(?:help apply|application help)$/.test(lower))return {kind:'help'};
+    const clock=lower.match(/^available ([01]\d|2[0-3]):([0-5]\d) to ([01]\d|2[0-3]):([0-5]\d)$/);
+    if(clock){const from=clock[1]+':'+clock[2],until=clock[3]+':'+clock[4];return from!==until?{kind:'availability',from,until}:null;}
+    const field=v.match(/^(skill|city) ([\p{L}][\p{L}\p{M} .-]{0,58})$/iu);
+    if(field)return {kind:field[1].toLowerCase(),value:field[2].trim()};
+    const goal=lower.match(/^monthly goal (?:₹\s*|rs\.? ?|rupees )([0-9]{4,8})$/);
+    if(goal){const amount=number(goal[1],1000,10000000,true);return amount===null?null:{kind:'goal',amount};}
+    const items=v.split(/,|;| and /i).map(x=>x.trim());
+    if(!items.length||items.length>5||items.some(x=>!x))return null;
+    const entries=[];
+    for(const x of items){
+      const m=x.match(/^(?:₹\s*|rs\.?\s+|rupees\s+)([0-9]{1,7}(?:\.[0-9]{1,2})?)\s+(?:(cash|upi)\s+)?(cng|fuel|petrol|diesel|charging|toll|rental|ride|delivery)$/i)
+        ??x.match(/^([0-9]{1,7}(?:\.[0-9]{1,2})?)\s+rupees\s+(?:(cash|upi)\s+)?(cng|fuel|petrol|diesel|charging|toll|rental|ride|delivery)$/i);
+      if(!m)return null;
+      const amount=number(m[1],0.01,1000000);
+      if(amount===null||Math.abs(amount*100-Math.round(amount*100))>1e-6)return null;
+      const source=m[3].toLowerCase(),kind=['ride','delivery'].includes(source)?'Income':'Expense';
+      entries.push({kind,amount,source,method:m[2]?.toLowerCase()==='cash'?'Cash':m[2]?.toLowerCase()==='upi'?'UPI':'Unknown'});
+    }
+    return {kind:'ledger',entries};
+  }
   function normalizeDayPlan(raw){
     if(!object(raw)||!date(raw.date))return null;
     const reviewedAt=number(raw.reviewedAt,1,8640000000000000,true);
@@ -383,5 +409,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,voiceDraft,normalizeDayPlan,dayTarget,actualRecap,unionOnlineMinutes,cleanRecaps,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });
