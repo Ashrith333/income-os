@@ -185,6 +185,11 @@
       "status": "blocked",
       "note": "Requires Mac/iOS tooling per backlog; Ashrith explicitly prohibited Mac usage, and authorized isolated Linux Android VM only. Browser/guest fallback exists, no iOS simulator/device evidence. Retry only if a separately authorized suitable isolated iOS environment is available.",
       "updated": "2026-12-22T09:58:09.858Z"
+    },
+    "R34": {
+      "status": "done",
+      "note": "68 CJS + PGlite and fresh actual local Auth/PostgREST/account browser suites passed. Separate local guest optional counts OFF default, explicit opt-in, allow-listed daily/device counters only, 30-day retention, opt-out erases/stops, full erase verified. No identifiers, raw notification/error/location, amounts/files/contacts or network; generic native/file/storage error categories; local connectivity/bridge/config health and support status, fixture visibility control, no real rollout. Fixed fabricated reviewer report reproducible time windows, dedup reference events, seen/usable/critical/timing coverage by fictional source/version/device, misses/overlap, wait calibration, chaining, union online less breaks, missing costs, paired comparable median rate/daily net/hours, worse-off and safety; longer-term unknown where unmeasured. Actual 360px browser opt-in, explicit offer count, export bytes, opt-out/erase, fixture and support pass. No real pilot claim.",
+      "updated": "2026-12-22T10:05:49.349Z"
     }
   }
 }

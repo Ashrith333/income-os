@@ -23,6 +23,7 @@
 <script src="./eligibility-directory.js"></script>
 <script src="./activation.js"></script>
 <script src="./dev-account.js"></script>
+<script src="./pilot-measurement.js"></script>
 <script>
 'use strict';
 const ICONS={logo:'<path d="M4 16 10 10l4 4 6-8M15 6h5v5"/>',today:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>',discover:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',compare:'<path d="M4 7h15l-4-4m4 4-4 4M20 17H5l4-4m-4 4 4 4"/>',earn:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 10h18m-4 5h2"/>',agent:'<rect x="5" y="6" width="14" height="14" rx="4"/><path d="M12 3v3M9 12h.01M15 12h.01M9 16h6"/>',profile:'<circle cx="12" cy="8" r="4"/><path d="M5 21v-3a7 7 0 0 1 14 0v3"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>'};
@@ -151,7 +152,7 @@ function save(){
     }
     localStorage.setItem(key,JSON.stringify(state));storageUnavailable=false;clearNativeWidget();
     return true;
-  } catch {storageUnavailable=true;toast('Could not save data on this device.');return false;}
+  } catch {storageUnavailable=true;measureEvent('error-storage');toast('Could not save data on this device.');return false;}
 }
 function downloadLocal(name,type,content){
   const url=URL.createObjectURL(new Blob([content],{type}));
@@ -172,7 +173,7 @@ const catalog=[
 ];
 function nav(){const n=navs.map(([k,t],i)=>'<button data-nav="'+k+'" class="'+(page===k?'active':'')+'" aria-current="'+(page===k?'page':'false')+'">'+svg(k)+'<span>'+(NAV_COPY[state.onboarding.language]?.[i]??t)+'</span></button>').join('');document.getElementById('nav').innerHTML=n;document.getElementById('mobileNav').innerHTML=n}
 function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.remove('hide');clearTimeout(timer);timer=setTimeout(()=>t.classList.add('hide'),3100)}
-function go(p){if(page==='document'&&p!=='document')clearDocumentCheck();if(page==='statement'&&p!=='statement')clearStatementDraft();if(page==='review'&&p!=='review'){reviewSelected=null;shareReview=false;}if(page==='voice'&&p!=='voice')cancelVoice();if(p!=='compare')forgetPlan();if(page==='rental'&&p!=='rental')rentalComparison={};if(page==='rentalDirectory'&&p!=='rentalDirectory')rentalDirCriteria={licence:'',insurance:'',platform:''};if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
+function go(p){if(page==='pilotOps'&&p!=='pilotOps'){opsPreview=null;opsMessage='';}if(page==='document'&&p!=='document')clearDocumentCheck();if(page==='statement'&&p!=='statement')clearStatementDraft();if(page==='review'&&p!=='review'){reviewSelected=null;shareReview=false;}if(page==='voice'&&p!=='voice')cancelVoice();if(p!=='compare')forgetPlan();if(page==='rental'&&p!=='rental')rentalComparison={};if(page==='rentalDirectory'&&p!=='rentalDirectory')rentalDirCriteria={licence:'',insurance:'',platform:''};if(p!=='workProfile')workDraft=null;if(p!=='onboarding'){onboardingDraft=null;adultDraft=false;}page=p;render();window.scrollTo(0,0);if(p==='agent')refreshAgent();if(p==='console')loadPilotView()}
 function head(t,sub){return '<div class="top"><div><h1>'+t+'</h1><p class="sub">'+sub+'</p></div><div class="header-right"><span class="tag">Local prototype</span><button aria-label="Edit profile" class="profile-chip" data-nav="profile">'+esc(state.profile.name.trim()[0]?.toUpperCase()||'U')+'</button></div></div>'}
 const action=(page,label,secondary=false)=>'<button class="'+(secondary?'secondary':'action')+'" data-nav="'+page+'">'+label+'</button>';
 const {net,score}=IncomeCore;
@@ -847,6 +848,37 @@ function earn(){
     (state.ledger.length?[...state.ledger].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>'<div class="item row"><div><div class="row-title">'+esc(x.source)+'</div><p class="sub">'+esc(x.date)+' · '+esc(x.kind)+' · '+esc(x.method??'Unknown')+' · '+esc(statementEvidence(x))+'</p></div><div style="text-align:right"><strong>'+fmt(x.amount*100)+'</strong><br>'+
     (['Income','Expense'].includes(x.kind)?'<button class="link-btn" data-edit-entry="'+esc(x.id)+'">Correct</button>':'')+'<button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>';
 }
+const opsKey=key+':pilot-ops-v1';
+let opsMessage='',opsFrom=null,opsTo=null,fixtureFrom='2026-12-20',fixtureTo='2026-12-21',opsPreview=null;
+function readPilotOps(){try{return IncomePilotMeasurement.clean(JSON.parse(localStorage.getItem(opsKey)||'null'),day());}catch{return IncomePilotMeasurement.clean(null,day());}}
+function writePilotOps(value){try{localStorage.setItem(opsKey,JSON.stringify(value));return true;}catch{opsMessage='Local pilot settings could not be saved.';return false;}}
+function measureEvent(event){
+ if(accountMode)return false;
+ const device=window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'?'android-unvalidated':'browser-manual';
+ const r=IncomePilotMeasurement.record(readPilotOps(),event,device,day());
+ if(!r.recorded)return false;return writePilotOps(r.state);
+}
+function pilotOpsPage(){
+ if(accountMode)return head('Pilot operations','Optional local guest counters and synthetic report only; account data is not measured.')+action('account','Account settings',true);
+ const ops=readPilotOps(),safe=!['driving','busy'].includes(shiftState().mode)&&!state.activeCommitment&&!state.commitmentInvalid;
+ const current=IncomePilotMeasurement.localReport(ops,day(),opsFrom??day(),opsTo??day());
+ const offline=navigator.onLine===false?'Offline (manual controls available)':navigator.onLine===true?'Browser reports online; server reachability not tested':'Connectivity unknown';
+ const fixture=ops.fixture?IncomePilotMeasurement.fixtureReport(fixtureFrom,fixtureTo):null;
+ const report=opsPreview==='fixture'?fixture:opsPreview==='usage'?current:null;
+ const field=(id,label,value)=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="date" value="'+esc(value)+'"></div>';
+ return head('Pilot operations','Local, non-identifying optional counts; fabricated report for reviewer rehearsal. No network analytics.')+
+ '<div class="card"><h2>Service and rollout health</h2><p>'+esc(offline)+'</p><p>Local ledger storage: '+(storageUnavailable?'read/write problem reported':'no read/write problem reported this session')+'. Backend: '+(devAccount.available?'disposable configuration only':'not configured')+'.</p><p>Device: '+(nativeAgent()?'Android bridge present; full runtime unvalidated':'Browser/manual; native bridge not available')+'. External provider capture, hosted data, community demand, billing, finance and commercial launch remain disabled. No rollout permission can be granted in this screen.</p>'+
+ '<p>Support status (worker-controlled local note, not a submitted request): '+esc(ops.support)+'</p><div class="button-row"><button class="secondary" data-ops-support="needs-review" '+(!safe?'disabled':'')+'>Mark needs review</button><button class="secondary" data-ops-support="reviewed-locally" '+(!safe?'disabled':'')+'>Mark reviewed locally</button><button class="secondary" data-ops-support="none" '+(!safe?'disabled':'')+'>Clear status</button></div></div>'+
+ '<div class="card"><h2>Optional measurement</h2><p>Currently '+(ops.enabled?'ON':'OFF (default)')+'. Collect only an enum of explicit local actions and a day/device bucket. No identifiers, amounts, notification text, routes, financial files, contacts, logs or precise times. 30-day retained window; no uploads. Turning off erases these counters.</p>'+
+ '<div class="button-row"><button class="action" data-ops-consent="on" '+(!safe||ops.enabled?'disabled':'')+'>Opt in to local counters</button><button class="secondary" data-ops-consent="off" '+(!safe?'disabled':'')+'>Opt out / erase counters</button></div>'+
+ '<div class="formgrid">'+field('opsFrom','From',opsFrom??day())+field('opsTo','To',opsTo??day())+'</div>'+
+ (current?'<p>Retained observed action days: '+current.byDevice.reduce((a,r)=>a+r.daysObserved,0)+' device-days.</p>'+current.byDevice.map(r=>'<div class="item">'+esc(r.device)+': '+Object.values(r.counts).reduce((a,b)=>a+b,0)+' local actions / '+r.daysObserved+' days</div>').join(''):'<p>Choose a valid reporting window.</p>')+
+ '<button class="secondary" id="previewOpsUsage" '+(!safe||!current||!ops.enabled?'disabled':'')+'>Preview usage export</button></div>'+
+ '<div class="card"><h2>Fictional pilot rehearsal</h2><p>Enable only the local synthetic report display, never a real cohort or provider. The report reproduces numerator, denominator, device cohort and date window from a fixed fabricated fixture.</p><div class="button-row"><button class="secondary" data-ops-fixture="'+(ops.fixture?'off':'on')+'" '+(!safe?'disabled':'')+'>'+(ops.fixture?'Hide fictional report':'Show fictional report')+'</button></div>'+
+ (ops.fixture?'<div class="formgrid">'+field('fixtureFrom','Synthetic dates from',fixtureFrom)+field('fixtureTo','Synthetic dates to',fixtureTo)+'</div>'+
+ (fixture?'<p>Reference offers: '+fixture.offers.uniqueReferenceOffers+'; concurrent windows '+fixture.offers.concurrentEligibleWindows.numerator+'/'+fixture.offers.concurrentEligibleWindows.denominator+'.</p><p>Comparable pairs '+fixture.outcomes.comparablePairCoverage.numerator+'/'+fixture.outcomes.comparablePairCoverage.denominator+'; worse off '+fixture.outcomes.worseOff.numerator+'/'+fixture.outcomes.worseOff.denominator+'. Fictional, not evidence of benefit.</p><button class="secondary" id="previewOpsFixture" '+(!safe?'disabled':'')+'>Preview all synthetic metrics</button>':'<p>Invalid dates.</p>'):'')+'</div>'+
+ (report?'<div class="card" id="opsReport"><h3>Export review ('+(opsPreview==='fixture'?'fabricated test data':'local action counts')+')</h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(report,null,2))+'</pre><div class="button-row"><button class="action" id="downloadOpsReport" '+(!safe?'disabled':'')+'>Download aggregate JSON</button><button class="secondary" id="closeOpsReport">Close</button></div></div>':'')+(opsMessage?'<p class="note" id="opsMessage">'+esc(opsMessage)+'</p>':'');
+}
 let documentResult=null,documentMessage='',documentRevision=0,documentTimer,documentBusy=false;
 function clearDocumentCheck(message=''){documentRevision++;clearTimeout(documentTimer);documentResult=null;documentBusy=false;documentMessage=message;}
 const DOC_LABELS={licence:'Driving licence',insurance:'Vehicle insurance',permit:'Commercial permit',training:'Training certificate',other:'Other required document'};
@@ -1024,7 +1056,7 @@ function accountPage(){
 }
 let pilotSnapshot=null,pilotMessage='',pilotBusy=false;
 function resetPrivateDrafts(){
- cancelVoice();clearStatementDraft();clearDocumentCheck();reviewDate=null;reviewSelected=null;shareReview=false;
+ cancelVoice();clearStatementDraft();clearDocumentCheck();opsPreview=null;opsMessage='';reviewDate=null;reviewSelected=null;shareReview=false;
  pilotSnapshot=null;pilotMessage='';pilotBusy=false;trainingCategory='all';trainingFree=false;extraFilter={category:'all',payUnit:'all',weekend:false,from:'',until:''};
  draftOffer=null;editingOffer=null;replayStep=0;forgetPlan();workDraft=null;onboardingDraft=null;adultDraft=false;activationId=null;recapDate=null;editEntryId=null;directoryKind='all';directoryRole='all';matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};agentStatus=null;agentError='';clearNativeWidget(true);
 }
@@ -1099,7 +1131,7 @@ function workConsole(){
   '<div class="card"><h3>Blocked sources</h3>'+list('blocks').map(id=>'<div class="item">'+label(id)+' '+btn('unblock',id,'Unblock')+'</div>').join('')+'<button class="secondary" data-pilot-action="support" data-pilot-id="privacy">Local privacy support request</button></div>'+
   (d.reviewer?'<div class="card"><h3>Review evidence</h3><p>Reports '+list('reports').length+' · appeals '+list('appeals').length+' · support '+list('support').length+'</p>'+list('reports').map(x=>'<div class="item">Report · '+label(x.reason)+' · '+label(x.listing_id)+'</div>').join('')+list('appeals').map(x=>'<div class="item">Appeal · '+label(x.reason)+' · '+label(x.status)+' · '+label(x.listing_id)+(x.status==='open'?btn('review-appeal',x.listing_id,'Mark reviewed'):'')+'</div>').join('')+list('support').map(x=>'<div class="item">Support · '+label(x.reason)+' · '+label(x.status)+(x.status==='open'?btn('review-support',x.id,'Mark reviewed'):'')+'</div>').join('')+list('audit').map(x=>'<div class="item">'+label(x.action)+' · '+label(x.reason)+' · '+label(x.listing_id??x.org_id??'flag')+'</div>').join('')+'</div>':'');
 }
-function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="button-row">'+action('workProfile','Add work skills and availability')+action('account','Optional developer account',true)+'</div>'+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>Guest data is local. Disposable test account sync, optional local research history, recipient-specific consent and Android synthetic notification access are separate controls. Real provider access, precise location and financial account access are off.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase guest data</button></div></div>'}
+function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="button-row">'+action('workProfile','Add work skills and availability')+action('account','Optional developer account',true)+action('pilotOps','Pilot operations',true)+'</div>'+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>Guest data is local. Disposable test account sync, optional local research history, recipient-specific consent and Android synthetic notification access are separate controls. Real provider access, precise location and financial account access are off.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase guest data</button></div></div>'}
 function clearNativeWidget(force=false){if(!force&&!widgetPublished)return;widgetPublished=false;try{nativeAgent()?.clearWidgetEstimate?.().catch(()=>{})}catch{}}
 function nativeAgent(){return !!window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'&&window.Capacitor?.Plugins?.IncomeAgent}
 function agentCanMonitor(){return shiftState().mode==='available'&&!state.activeCommitment&&!state.commitmentInvalid;}
@@ -1109,8 +1141,8 @@ async function stopNativeAgentForShift(force=false){
  catch{agentStatus=null;agentError='Unable to confirm monitoring stopped. Revoke Android notification access in Settings.';toast(agentError);return false;}
 }
 function agent(){const native=!!nativeAgent(),can=agentCanMonitor();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?(!can?'<div class="note warning">Monitoring paused for this shift. Set work status to Available and explicitly enable the test again.</div>':'')+'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count and fixed fictional decision. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(can&&agentStatus?.enabled?'checked':'')+' '+(!can?'disabled':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!can||!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="backgroundTest" '+(!can||!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Test background fixture</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+(agentStatus?.fixture?.version===1?'<br><strong>Fictional decision: </strong>'+esc(agentStatus.fixture.caseId)+' · '+money(agentStatus.fixture.ratePaisePerHour/100)+'/hour · '+(agentStatus.fixture.backgroundPost?'Background test post':'Foreground test post')+' (not live)':'')+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
-async function refreshAgent(){const a=nativeAgent();if(!a)return;if(!agentCanMonitor()&&!await stopNativeAgentForShift()){if(page==='agent')render();return;}try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError=String(e.message||e)}if(page==='agent')render()}
-const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,rental,rentalDirectory:rentalDirectoryView,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage,voice:voicePage,review:reviewPage,statement:statementPage,document:documentPage};
+async function refreshAgent(){const a=nativeAgent();if(!a)return;if(!agentCanMonitor()&&!await stopNativeAgentForShift()){if(page==='agent')render();return;}try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError='Android test status unavailable. No external source is connected.';measureEvent('error-native')}if(page==='agent')render()}
+const views={today,discover,compare,earn,profile,agent,onboarding,shift,readiness,rental,rentalDirectory:rentalDirectoryView,workProfile,directory,activation,matches,reminders,training,extraPathways,console:workConsole,account:accountPage,voice:voicePage,review:reviewPage,statement:statementPage,document:documentPage,pilotOps:pilotOpsPage};
 function render(){
   if(accountMode&&!devAccount.current())leaveDevAccount('Session expired. Guest data restored.');
   nav();
@@ -1172,6 +1204,21 @@ if(b.id==='addSkill'||d.removeSkill!==undefined){
   workDraft=readWorkDraft(f);if(b.id==='addSkill'&&workDraft.skills.length<8)workDraft.skills.push({name:'',level:'',years:''});
   else if(d.removeSkill!==undefined)workDraft.skills.splice(Number(d.removeSkill),1);
   render();return;
+}
+if(page==='pilotOps'&&!accountMode){
+ const safe=!['busy','driving'].includes(shiftState().mode)&&!state.activeCommitment&&!state.commitmentInvalid;
+ if(!safe)return;
+ if(d.opsConsent||d.opsFixture||d.opsSupport){
+  const action=d.opsConsent?'consent':d.opsFixture?'fixture':'support',value=d.opsConsent?d.opsConsent==='on':d.opsFixture?d.opsFixture==='on':d.opsSupport;
+  if(action==='consent'&&!confirm(value?'Opt in to optional local action counters only? No raw content or upload.':'Opt out and erase optional local counters?'))return;
+  const next=IncomePilotMeasurement.control(readPilotOps(),action,value,day(),true);
+  if(writePilotOps(next)){opsMessage=action==='consent'?(value?'Optional local counters enabled.':'Opted out; previous counters erased.'):action==='fixture'?'Fictional report visibility changed locally.':'Support status saved locally; nothing sent.';if(action==='support'&&value==='reviewed-locally')measureEvent('local-support-review');}
+  opsPreview=null;render();return;
+ }
+ if(b.id==='previewOpsUsage'&&readPilotOps().enabled){opsPreview='usage';render();return;}
+ if(b.id==='previewOpsFixture'&&readPilotOps().fixture){opsPreview='fixture';render();return;}
+ if(b.id==='closeOpsReport'){opsPreview=null;render();return;}
+ if(b.id==='downloadOpsReport'){const ops=readPilotOps(),r=opsPreview==='fixture'&&ops.fixture?IncomePilotMeasurement.fixtureReport(fixtureFrom,fixtureTo):opsPreview==='usage'&&ops.enabled?IncomePilotMeasurement.localReport(ops,day(),opsFrom??day(),opsTo??day()):null;if(r)downloadLocal('income-os-'+(opsPreview==='fixture'?'fictional-pilot':'local-counts')+'.json','application/json',JSON.stringify(r,null,2));return;}
 }
 if(page==='document'){
  if(b.id==='clearDocumentCheck'){clearDocumentCheck('Temporary check cleared. No image retained.');render();return}
@@ -1309,14 +1356,14 @@ if(b.id==='exportLedger'){const csvCell=v=>'"'+String(v).replace(/^[=+\-@\t\r]/,
 if(b.id==='exportLocal')downloadLocal('income-os-local-data.json','application/json',JSON.stringify(state,null,2));
 if(b.id==='downloadRecovery'&&recoveries.length)downloadLocal('income-os-original-data.json','application/json',JSON.stringify({originalSnapshots:recoveries},null,2));
 if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved opportunities, offers, ledger and recovery data? Downloads you already saved and unresolved account privacy-request markers are not erased; manage the latter in the optional account.')){
-  try{localStorage.removeItem(key);localStorage.removeItem(recoveryKey)}catch{toast('Could not erase all local data on this device.');return}
+  try{localStorage.removeItem(key);localStorage.removeItem(recoveryKey);localStorage.removeItem(opsKey)}catch{toast('Could not erase all local data on this device.');return}
   state=structuredClone(DEFAULT);clearDocumentCheck();clearStatementDraft();reviewDate=null;reviewSelected=null;shareReview=false;trainingCategory='all';trainingFree=false;extraFilter={category:'all',payUnit:'all',weekend:false,from:'',until:''};matchFilter={type:'all',paidToday:false,noAsset:false,noFee:false,savedOnly:false,hideRegistered:false};activationId=null;onboardingDraft=null;adultDraft=false;workDraft=null;recapDate=null;editEntryId=null;draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
   try{await nativeAgent()?.clearWidgetEstimate?.();await nativeAgent()?.discardSharedText?.();await nativeAgent()?.setEnabled({enabled:false})}catch{go('today');toast('Local records erased. Turn off Android notification access in Settings.');return}
   go('today');toast('Local data cleared');
 }
-const a=nativeAgent();if(a){try{if(['openSettings','sendTest','backgroundTest'].includes(b.id)&&!agentCanMonitor()){await stopNativeAgentForShift();render();return;}if(b.id==='openSettings')await a.openSettings();if(b.id==='sendTest'){const r=await a.sendTest();toast(r.permissionRequired?'Approve notification permission, then tap again.':'Test notification requested. Refresh status in a moment.')}if(b.id==='backgroundTest'){await a.sendBackgroundTest();toast('Go to Home within five seconds, then reopen and refresh. Fictional test only.')}if(b.id==='refreshAgent'||b.id==='sendTest')await refreshAgent()}catch(err){agentError=String(err.message||err);render()}}
+const a=nativeAgent();if(a){try{if(['openSettings','sendTest','backgroundTest'].includes(b.id)&&!agentCanMonitor()){await stopNativeAgentForShift();render();return;}if(b.id==='openSettings')await a.openSettings();if(b.id==='sendTest'){const r=await a.sendTest();toast(r.permissionRequired?'Approve notification permission, then tap again.':'Test notification requested. Refresh status in a moment.')}if(b.id==='backgroundTest'){await a.sendBackgroundTest();toast('Go to Home within five seconds, then reopen and refresh. Fictional test only.')}if(b.id==='refreshAgent'||b.id==='sendTest')await refreshAgent()}catch(err){agentError='Android test unavailable. Review permissions and try again safely.';measureEvent('error-native');render()}}
 });
-document.addEventListener('change',e=>{if(e.target.id==='reviewDate'&&page==='review'){reviewDate=e.target.value||day();reviewSelected=null;shareReview=false;render();return;}if(e.target.dataset.syncSelect!==undefined&&accountPreview&&!accountBusy){const row=accountPreview[Number(e.target.dataset.syncSelect)];if(row){if(e.target.checked)accountSelected.add(row.localId);else accountSelected.delete(row.localId);render();}}});
+document.addEventListener('change',e=>{if(page==='pilotOps'&&['opsFrom','opsTo','fixtureFrom','fixtureTo'].includes(e.target.id)){const v=e.target.value;if(e.target.id==='opsFrom')opsFrom=v;else if(e.target.id==='opsTo')opsTo=v;else if(e.target.id==='fixtureFrom')fixtureFrom=v;else fixtureTo=v;opsPreview=null;render();return;}if(e.target.id==='reviewDate'&&page==='review'){reviewDate=e.target.value||day();reviewSelected=null;shareReview=false;render();return;}if(e.target.dataset.syncSelect!==undefined&&accountPreview&&!accountBusy){const row=accountPreview[Number(e.target.dataset.syncSelect)];if(row){if(e.target.checked)accountSelected.add(row.localId);else accountSelected.delete(row.localId);render();}}});
 document.addEventListener('input',e=>{
  if(e.target.id==='voiceInput'){voiceInput=e.target.value;voicePending=null;const b=document.getElementById('confirmVoiceDraft');if(b)b.disabled=true;}
 
@@ -1341,7 +1388,7 @@ document.addEventListener('change',async e=>{if(e.target.id==='trainingCategory'
       await a.setEnabled({enabled:e.target.checked,consentVersion:SYNTHETIC_CONSENT_VERSION});
       if(!agentCanMonitor())await stopNativeAgentForShift();
       await refreshAgent();
-    }catch(err){agentError=String(err.message||err);render()}
+    }catch(err){agentError='Android test unavailable. Review permissions and try again safely.';measureEvent('error-native');render()}
   }
 }});
 document.addEventListener('submit',e=>{
@@ -1378,7 +1425,7 @@ if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
   const outcome=IncomeCore.outcomeDraft(c,drop);if(outcome&&!accountMode&&!state.offerReviews?.some(r=>r.id===outcome.id))state.offerReviews=IncomeCore.reviewHistory([...(state.offerReviews??[]),outcome]);
   if(state.waitHistory?.enabled){delete state.waitHistory.pending;const pending=IncomeCore.waitFromDrop(c,drop);if(pending)state.waitHistory.pending=pending;}
   state.lastDrop=drop;delete state.activeCommitment;delete state.commitmentInvalid;state.shift={...shiftState(),mode:'available',area:drop.area};
-  forgetPlan();save();render();toast('Local lock cleared. Review fresh offers from here.');return;
+  forgetPlan();if(save()&&outcome)measureEvent('outcome-completed');render();toast('Local lock cleared. Review fresh offers from here.');return;
 }
 if(form.id==='documentCheckForm'){
  e.preventDefault();if(accountMode||['busy','driving'].includes(shiftState().mode)||state.activeCommitment||state.commitmentInvalid)return;
@@ -1400,9 +1447,9 @@ if(form.id==='documentCheckForm'){
    ctx.clearRect(0,0,128,128);c.width=c.height=0;
   }
   if(revision!==documentRevision||page!=='document')return;
-  clearTimeout(documentTimer);documentBusy=false;documentResult={kind:d.kind,expiry:d.expiry,match:d.match,expiryStatus,quality};documentMessage='Local check complete. Image discarded; verification remains unknown.';render();
+  clearTimeout(documentTimer);documentBusy=false;documentResult={kind:d.kind,expiry:d.expiry,match:d.match,expiryStatus,quality};documentMessage='Local check complete. Image discarded; verification remains unknown.';measureEvent('document-check');render();
   documentTimer=setTimeout(()=>{if(revision===documentRevision){clearDocumentCheck('Temporary result expired and cleared.');if(page==='document')render();}},120000);
- }catch{if(revision===documentRevision){clearDocumentCheck('Unsupported or unreadable image. Retake or use date-only review; no image retained.');render();}}
+ }catch{if(revision===documentRevision){clearDocumentCheck('Unsupported or unreadable image. Retake or use date-only review; no image retained.');measureEvent('error-file');render();}}
  finally{bitmap?.close();}return;
 }
 if(form.id==='statementFileForm'){
@@ -1417,7 +1464,7 @@ if(form.dataset?.statementMatch!==undefined){
  e.preventDefault();if(accountMode||page!=='statement'||['driving','busy'].includes(shiftState().mode)||state.activeCommitment||state.commitmentInvalid)return;
  const d=Object.fromEntries(new FormData(form)),item=statementRows[Number(form.dataset.statementMatch)];
  const r=IncomeCore.reconcileStatement(item,state.ledger,state.statementMatches,{ledgerId:d.target,mode:d.mode,newId:id(),confirmed:d.confirmed==='on',today:day()});
- if(r.status==='matched'){state.ledger=r.ledger;state.statementMatches=r.matches;save();statementMessage='Matched locally. Recorded earnings were not duplicated.';}
+ if(r.status==='matched'){state.ledger=r.ledger;state.statementMatches=r.matches;if(save())measureEvent('statement-match');statementMessage='Matched locally. Recorded earnings were not duplicated.';}
  else statementMessage='No change: '+r.status+'. Review record, amount, date, method and reference.';
  render();return;
 }
@@ -1428,7 +1475,7 @@ if(form.id==='outcomeForm'){
  const paiseValue=v=>{if(v==='')return null;const n=Number(v)*100;return Number.isFinite(n)&&Math.abs(n-Math.round(n))<1e-6?Math.round(n):NaN;};
  const a=IncomeCore.reviewActual({payPaise:paiseValue(d.pay),costPaise:paiseValue(d.cost),tripMin:d.tripMin,waitMin:d.waitMin,emptyKm:d.emptyKm});
  if(!a){toast('Enter actual known values; leave unknowns blank.');return;}
- state.offerReviews=IncomeCore.reviewHistory(state.offerReviews.map(x=>x.id===r.id?{...x,actual:a,basis:d.basis}:x));reviewSelected=null;shareReview=false;save();render();return;
+ state.offerReviews=IncomeCore.reviewHistory(state.offerReviews.map(x=>x.id===r.id?{...x,actual:a,basis:d.basis}:x));reviewSelected=null;shareReview=false;if(save()&&!r.actual)measureEvent('outcome-reviewed');render();return;
 }
 if(form.id==='voiceForm'){
  e.preventDefault();if(!voiceSafe()||voiceListening)return;
@@ -1543,7 +1590,7 @@ if(form.id==='shiftForm'){
   if(!agentCanMonitor())await stopNativeAgentForShift();
   go('compare');return;
 }
-let row;
+let row,newMeasuredOffer=false;
 if(form.id==='offerForm'){
   if(editingOffer===planFor)forgetPlan();
   const inputSource=['paste','share'].includes(draftOffer?.inputSource)?draftOffer.inputSource:'manual';
@@ -1554,13 +1601,13 @@ if(form.id==='offerForm'){
   row=IncomeCore.offer({...d,recordedAt,reviewedAt,payBasis:d.payBasis??'before-fees',inputSource,...(hasDetail?{details}:{})},editingOffer??id());
   if(!row||[row.platform,row.gross,row.cost,row.pickup,row.duration,row.wait].every(v=>v===null)){toast('Enter at least one offer detail.');return}
   state.offers=state.offers.filter(o=>!o.demo);
-  if(editingOffer)state.offers=state.offers.map(o=>o.id===editingOffer?row:o);else state.offers.push(row);
+  if(editingOffer)state.offers=state.offers.map(o=>o.id===editingOffer?row:o);else{state.offers.push(row);newMeasuredOffer=true;}
   draftOffer=null;editingOffer=null;
 }else if(form.id==='ledgerForm'){
   row=IncomeCore.entry(d,editEntryId??id());if(!row||row.kind==='Payout'||row.date>day()){toast('Check the transaction and date, then try again.');return}
   if(editEntryId){state.ledger=state.ledger.map(x=>x.id===editEntryId?row:x);editEntryId=null;}else state.ledger.push(row);
 }else{state.profile=IncomeCore.normalizeProfile(d);}
-if(save())toast(form.id==='offerForm'?'Offer added':form.id==='ledgerForm'?'Transaction saved':'Profile saved');
+if(save()){if(newMeasuredOffer){measureEvent('offer-added');const q=quoteOffer(row,shiftState());if(q.net!==null&&q.minutes>0)measureEvent('offer-usable-estimate');}toast(form.id==='offerForm'?'Offer added':form.id==='ledgerForm'?'Transaction saved':'Profile saved');}
 render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&page==='compare')updateOfferResults()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&page==='voice'){cancelVoice();render();}if(document.hidden&&page==='document'){clearDocumentCheck('Temporary check cleared.');render();}});
