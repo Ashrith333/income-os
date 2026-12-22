@@ -90,6 +90,21 @@ public class IncomeAgentPlugin extends Plugin {
         });
     }
     @PluginMethod
+    public void publishWidgetEstimate(PluginCall call) {
+        if (!Boolean.TRUE.equals(call.getBoolean("explicitReview", false))) {
+            call.reject("Review and explicitly share the estimate first."); return;
+        }
+        boolean valid=IncomeRideWidget.publish(getContext(),call.getString("provider"),
+                call.getData().optLong("ratePaise",-1),call.getData().optInt("pickupMin",-1),
+                call.getData().optLong("recordedAt",0),call.getData().optLong("reviewUntil",0));
+        if (!valid) { IncomeRideWidget.clear(getContext()); call.reject("Estimate is stale or incomplete."); return; }
+        call.resolve();
+    }
+    @PluginMethod
+    public void clearWidgetEstimate(PluginCall call) {
+        IncomeRideWidget.clear(getContext()); call.resolve();
+    }
+    @PluginMethod
     public void getStatus(PluginCall call) {
         SharedPreferences p = prefs();
         JSObject r = new JSObject();

@@ -15,6 +15,12 @@ for(const required of [/package="com\.incomeos\.pilot"/,/android:allowBackup.*\)
  /android\.intent\.action\.SEND"/,/mimeType.*"text\/plain"/]){
   assert.ok(manifest.split('\n').some(line=>required.test(line)),String(required));
 }
+assert.match(manifest, /IncomeRideWidget"[^\n]*\n[^\n]*android:exported.*\)0x0/);
+assert.match(manifest,/android\.appwidget\.action\.APPWIDGET_UPDATE/);
+assert.doesNotMatch(manifest,/android\.permission\.(SYSTEM_ALERT_WINDOW|SCHEDULE_EXACT_ALARM|USE_EXACT_ALARM)/);
+for (const resource of ['res/layout/income_ride_widget.xml','res/xml/income_ride_widget_info.xml']) {
+  assert.ok(read(resource).length>0,'Widget resource missing');
+}
 const all=exec('unzip','-Z1',apk).toString().trim().split('\n');
 assert.equal(all.length,new Set(all).size,'Duplicate APK entry');
 const files=readdirSync('www',{recursive:true,withFileTypes:true}).filter(x=>x.isFile()).map(x=>join(x.parentPath,x.name).slice(4));

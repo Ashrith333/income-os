@@ -132,14 +132,14 @@ function loadState(){
     return loaded.state;
   } catch { storageUnavailable=true;return structuredClone(DEFAULT); }
 }
-let state=loadState(),page='today',timer,agentStatus=null,agentError='';
+let state=loadState(),page='today',timer,agentStatus=null,agentError='',widgetPublished=false;
 function save(){
   try {
     if(recoveries.length){
       const archive=JSON.stringify(recoveries);
       if(localStorage.getItem(recoveryKey)!==archive)localStorage.setItem(recoveryKey,archive);
     }
-    localStorage.setItem(key,JSON.stringify(state));storageUnavailable=false;
+    localStorage.setItem(key,JSON.stringify(state));storageUnavailable=false;clearNativeWidget();
     return true;
   } catch {storageUnavailable=true;toast('Could not save data on this device.');return false;}
 }
@@ -433,6 +433,13 @@ function compare(){
   return top+(state.lastDrop?'<div class="note">Last '+esc(state.lastDrop.status)+' in '+esc(state.lastDrop.area)+'. Enter fresh offers from this location.</div>':'')+'<div class="note warning">No gig platforms are connected. '+count+' selected for this role. Estimates only. Confirm eligibility and availability in the original app.</div>'+
     '<section id="offerResults" aria-live="polite">'+offerResults()+'</section>'+planForm()+offerReview()+waitPanel()+replayView();
 }
+function widgetControl(ranked,group,s){
+  const native=nativeAgent();
+  if(!native?.publishWidgetEstimate)return '';
+  const row=ranked?.[0];
+  const value=IncomeDecisions.widgetSnapshot(row,group,s.mode,!!state.activeCommitment||!!state.commitmentInvalid,Date.now(),IncomeCore.istMs(row?.o?.validUntil));
+  return '<div class="card"><h3>Android home-screen widget</h3><p>Long-press your launcher home screen, then add Income OS review under Widgets. Explicitly share only a recent timed estimate while parked. Anyone viewing the home screen can see this estimate. No location is shared. Snapshot is not a live feed; displayed deadline always applies.</p><div class="button-row"><button class="secondary" id="publishWidget" '+(!value?'disabled':'')+'>Show estimate on widget</button><button class="link-btn" id="clearWidget">Clear widget</button></div></div>';
+}
 function offerResults(){
   const {s,offers,ranked,excluded,group}=checkedOffers();
   const clock=ms=>new Date(ms+19800000).toISOString().slice(0,16).replace('T',' ');
@@ -442,7 +449,7 @@ function offerResults(){
   const heading=group==='timed'?'Timed estimates · confirm availability in the original app':
     group==='estimate'?'Untimed estimates · availability unknown':'Fictional comparison';
   const controls=o=>(o.demo?'':'<button class="link-btn" data-edit-offer="'+esc(o.id)+'">Edit</button>')+'<button class="link-btn" data-remove-offer="'+esc(o.id)+'">Remove</button>';
-  return '<div class="section-head"><h2>Ranked offers</h2><div class="button-row"><button class="link-btn" id="refreshOffers">Refresh</button>'+
+  return widgetControl(ranked,group,s)+'<div class="section-head"><h2>Ranked offers</h2><div class="button-row"><button class="link-btn" id="refreshOffers">Refresh</button>'+
     (state.offers.length?'<button class="link-btn" id="clearOffers">Clear all</button>':'')+'</div></div><div class="list">'+
     (offers.length?'<p class="field-help" role="status">'+heading+'</p>'+
     (!s.appointment?'<div class="row"><span class="field-help">'+(ranked[0].include?'Wait-adjusted comparison':state.tripOnly?'Trip-only comparison':'Trip only · missing comparable waits')+'</span>'+
@@ -502,7 +509,7 @@ function scheduleOfferExpiry(){
 }
 function updateOfferResults(){
   const holder=document.getElementById('offerResults');
-  if(page==='compare'&&holder&&shiftState().mode==='available')holder.innerHTML=offerResults();
+  if(page==='compare'&&holder&&shiftState().mode==='available'){holder.innerHTML=offerResults();if(!document.getElementById('publishWidget')||document.getElementById('publishWidget').disabled)clearNativeWidget();}
   if(planFor&&IncomeCore.offerPool(state.offers.find(o=>o.id===planFor)??{},Date.now())!=='timed'){
     forgetPlan();document.getElementById('pairForm')?.remove();
   }
@@ -571,6 +578,7 @@ function earn(){
     (x.kind!=='Payout'?'<button class="link-btn" data-edit-entry="'+esc(x.id)+'">Correct</button>':'')+'<button class="link-btn" data-delete-entry="'+esc(x.id)+'">Remove</button></div></div>').join(''):'<div class="empty">No transactions recorded yet.</div>')+'</div>';
 }
 function profile(){const p=state.profile;return head('Your profile','Your skills, assets and earning plan stay on this device.')+'<div class="card"><form id="profileForm"><div class="formgrid"><div class="field"><label for="name">Preferred name (optional)</label><input id="name" name="name" maxlength="60" value="'+esc(p.name)+'"></div><div class="field"><label for="city">City / work area</label><input id="city" name="city" maxlength="80" required value="'+esc(p.city)+'"></div></div><div class="field" style="margin-top:14px"><label for="skills">What work can you do?</label><input id="skills" name="skills" maxlength="200" placeholder="Driving, electrical repair, cleaning…" value="'+esc(p.skills)+'"><p class="field-help">List any skills or experience; no formal resume needed.</p></div><div class="field"><label for="asset">Primary asset</label><select id="asset" name="asset">'+['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'].map(a=>'<option '+(p.asset===a?'selected':'')+'>'+a+'</option>').join('')+'</select></div><div class="formgrid"><div class="field"><label for="target">Monthly net income goal (₹)</label><input id="target" name="target" type="number" min="1000" max="10000000" required value="'+p.target+'"></div><div class="field"><label for="days">Working days / month</label><input id="days" name="days" type="number" min="1" max="31" required value="'+p.days+'"></div><div class="field"><label for="hours">Available hours / day</label><input id="hours" name="hours" type="number" min="1" max="16" required value="'+p.hours+'"></div></div><p class="field-help">Set a realistic schedule that allows breaks and rest. Income goals are not guarantees.</p><div class="button-row"><button class="action" type="submit">Save profile</button></div></form><div class="button-row">'+setupAction()+'</div></div><div class="section-head"><h2>Privacy</h2></div><div class="card"><p>No account, cloud sync, precise location, financial data access or external notification reading is enabled in this prototype.</p><div class="button-row"><button class="secondary" id="exportLocal">Export local data (JSON)</button><button class="danger" id="reset">Erase all Income OS data</button></div></div>'}
+function clearNativeWidget(force=false){if(!force&&!widgetPublished)return;widgetPublished=false;try{nativeAgent()?.clearWidgetEstimate?.().catch(()=>{})}catch{}}
 function nativeAgent(){return !!window.Capacitor?.isNativePlatform?.()&&window.Capacitor?.getPlatform?.()==='android'&&window.Capacitor?.Plugins?.IncomeAgent}
 function agent(){const native=!!nativeAgent();return head('Phone-side agent','Validate the Android permission path before integrating any external offers.')+'<div class="card"><div class="row"><span class="tag '+(native?'green':'')+'">'+(native?'Android native scaffold':'Browser / iOS mode')+'</span></div><h3>Notification permission test</h3><p>This version accepts only a synthetic notification generated by Income OS itself. It does not inspect ride, delivery, payment, OTP, customer or chat notifications.</p>'+(native?'<div class="note">Android notification access is a broad OS permission. Income OS filters all other apps by package before reading any content; the test records only a count. Grant only if you want to test.</div><label class="switch"><input id="agentConsent" type="checkbox" '+(agentStatus?.enabled?'checked':'')+'><span>Enable local synthetic test; I understand the permission scope.</span></label><div class="button-row"><button class="secondary" id="openSettings" '+(!agentStatus?.enabled?'disabled':'')+'>Open Android settings</button><button class="action" id="sendTest" '+(!agentStatus?.enabled||!agentStatus?.granted?'disabled':'')+'>Send test notification</button><button class="secondary" id="refreshAgent">Refresh status</button></div><div class="item"><strong>Permission: </strong>'+ (agentStatus?.granted?'Granted':'Not granted')+'<br><strong>Test events received: </strong>'+(agentStatus?.count||0)+'</div>':'<div class="note">Native notification access is not available here. You can still use manual offer comparison, discovery and the earnings ledger.</div>'+action('compare','Try manual comparison'))+(agentError?'<p class="money-negative">'+esc(agentError)+'</p>':'')+'</div><div class="section-head"><h2>Next validation gates</h2></div><div class="card"><div class="item"><strong>1. Device reliability</strong><p>Test the synthetic listener across Android versions and manufacturers.</p></div><div class="item"><strong>2. Work-app compatibility</strong><p>Only after source permissions and policy review, test selected apps for required fields and expiry.</p></div><div class="item"><strong>3. Safe recommendations</strong><p>No automatic acceptance, account access, driving-time interaction or raw notification upload.</p></div></div>'}
 async function refreshAgent(){const a=nativeAgent();if(!a)return;try{agentStatus=await a.getStatus();agentError=''}catch(e){agentError=String(e.message||e)}if(page==='agent')render()}
@@ -584,6 +592,13 @@ function render(){
 }
 document.getElementById('brand').innerHTML='<span class="logo">'+svg('logo')+'</span><span>Income OS<small>Personal earning assistant</small></span>';document.getElementById('mobileBrand').innerHTML='<span class="logo">'+svg('logo')+'</span>Income OS';
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.nav){go(d.nav);return}if(d.filter){state.filter=d.filter;save();go('discover');return}if(d.save){state.saved=state.saved.includes(d.save)?state.saved.filter(x=>x!==d.save):[...state.saved,d.save];save();render();return}if(d.removeOffer){if(d.removeOffer===planFor)forgetPlan();state.offers=state.offers.filter(x=>x.id!==d.removeOffer);save();render();return}if(d.deleteEntry){if(state.ledger.some(x=>x.parent===d.deleteEntry)&&!confirm('Remove this earning and its linked payout receipts?'))return;state.ledger=state.ledger.filter(x=>x.id!==d.deleteEntry&&x.parent!==d.deleteEntry);editEntryId=null;save();render();toast('Transaction removed');return}
+if(b.id==='clearWidget'){clearNativeWidget(true);toast('Widget cleared');return}
+if(b.id==='publishWidget'){
+  const {ranked,group,s}=checkedOffers(),row=ranked?.[0];
+  const value=IncomeDecisions.widgetSnapshot(row,group,s.mode,!!state.activeCommitment||!!state.commitmentInvalid,Date.now(),IncomeCore.istMs(row?.o?.validUntil));
+  if(!value){clearNativeWidget();toast('No recent eligible estimate.');return}
+  try{widgetPublished=true;await nativeAgent()?.publishWidgetEstimate?.(value);if(!widgetPublished){clearNativeWidget(true);return;}toast('Shared for stationary review, not live.');}catch{clearNativeWidget(true);toast('Widget update unavailable.');}return;
+}
 if(b.id==='forgetReadiness'){delete state.readiness;save();render();return}
 if(d.recordActive){
   if(state.activeCommitment||state.commitmentInvalid||shiftState().mode!=='available')return;
@@ -624,7 +639,7 @@ if(b.id==='downloadRecovery'&&recoveries.length)downloadLocal('income-os-origina
 if(b.id==='reset'&&confirm('Erase your local profile, platform choices, saved opportunities, offers, ledger and recovery data? Downloads you already saved will not be erased.')){
   try{localStorage.removeItem(key);localStorage.removeItem(recoveryKey)}catch{toast('Could not erase all local data on this device.');return}
   state=structuredClone(DEFAULT);recapDate=null;editEntryId=null;draftOffer=null;editingOffer=null;replayStep=0;recoveries=[];storageUnavailable=false;agentStatus=null;agentError='';
-  try{await nativeAgent()?.discardSharedText?.();await nativeAgent()?.setEnabled({enabled:false})}catch{go('today');toast('Local records erased. Turn off Android notification access in Settings.');return}
+  try{await nativeAgent()?.clearWidgetEstimate?.();await nativeAgent()?.discardSharedText?.();await nativeAgent()?.setEnabled({enabled:false})}catch{go('today');toast('Local records erased. Turn off Android notification access in Settings.');return}
   go('today');toast('Local data cleared');
 }
 const a=nativeAgent();if(a){try{if(b.id==='openSettings')await a.openSettings();if(b.id==='sendTest'){const r=await a.sendTest();toast(r.permissionRequired?'Approve notification permission, then tap again.':'Test notification requested. Refresh status in a moment.')}if(b.id==='refreshAgent'||b.id==='sendTest')await refreshAgent()}catch(err){agentError=String(err.message||err);render()}}

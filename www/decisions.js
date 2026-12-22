@@ -107,5 +107,15 @@
       (p.floor==null||value.rate>=p.floor);
     return {...window,...value,better,endB};
   }
-  return Object.freeze({compare,history,policy,pairWindow,pairValue,link});
+  function widgetSnapshot(row,group,mode,active,now,deadline){
+    if(group!=='timed'||mode!=='available'||active||!row?.recommend||row.o?.demo||
+        !valid(now,1,8e15)||!valid(deadline,now+1,8e15)||!valid(row.recordedAt,1,now)||
+        !valid(row.pickup,0,1440)||!Number.isFinite(row.rate)||row.rate<=0||row.rate>1e8)return null;
+    const provider=typeof row.o?.platform==='string'?row.o.platform.trim():'';
+    if(!provider||provider.length>48||[...provider].some(ch=>ch.charCodeAt(0)<32))return null;
+    const reviewUntil=Math.min(deadline,now+5*minutes,row.recordedAt+5*minutes);
+    if(reviewUntil<=now)return null;
+    return {provider,ratePaise:Math.round(row.rate),pickupMin:row.pickup,recordedAt:row.recordedAt,reviewUntil,explicitReview:true};
+  }
+  return Object.freeze({compare,history,policy,pairWindow,pairValue,link,widgetSnapshot});
 });

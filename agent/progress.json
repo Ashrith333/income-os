@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "No system image or isolated device in current VM; official SDK manager failed manifest retrieval. Astra installed earlier builds but runtime assertion unfinished. New local signed debug APK SHA256 2b064cbb204d11ca60db80d8c4ec0b467920a1f7ae344365646976d41b99b161; exact 10 assets and manifest checks passed. Native launch, permission, offline, decision and actual Share sheet stages pending.",
-      "updated": "2026-12-22T06:10:09.947Z"
+      "note": "No system image/device in current VM; official SDK manager manifest retrieval failed. Prior Astra builds installed but runtime assertions unfinished. Current signed debug APK SHA256 daf9cefd8945cee69304eeef74da196bab276c6dc9571ea107eed9587d0d64ea; 10 embedded assets exact, widget resources/non-exported receiver verified; no overlay or exact-alarm permission. Native launch, launcher widget, permission, offline, actual Share sheet still unverified.",
+      "updated": "2026-12-22T06:14:13.408Z"
     },
     "R17": {
       "status": "done",
@@ -60,6 +60,11 @@
       "status": "ready",
       "note": "Partial manual local commitment guard: user must confirm already accepted timed offer outside Income OS; lock survives reload and shift-mode changes; driving hides completion. Explicit safe completion/cancellation sets actual drop location and time, excludes pre-drop offers and requires fresh offers. Corrupted active lock fails closed. No auto booking, no provider update or background recheck; R11/R13 prerequisites and real Android remain open. Two new tests pass.",
       "updated": "2026-12-22T06:10:09.985459+00:00"
+    },
+    "R11": {
+      "status": "ready",
+      "note": "Partial Android launcher widget: explicit parked user shares only a positive recent timed estimate; at most five minutes from capture, with visible deadline, pickup, net/hour and source; no demo, stale, untimed, active ride or driving. Tap opens app; state changes clear; inexact expiry refresh may lag so absolute deadline always shown. Mocked UI and native compile/package checks pass. Native launcher/background feed, source rights, R04/R10 prerequisites remain open.",
+      "updated": "2026-12-22T06:14:13.444018+00:00"
     }
   }
 }

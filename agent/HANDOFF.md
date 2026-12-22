@@ -38,6 +38,13 @@
 - **24 top-level suites (13 Chromium), plus PGlite passed**. Rebuilt signed debug APK SHA-256 **2b064cbb204d11ca60db80d8c4ec0b467920a1f7ae344365646976d41b99b161**, all 10 embedded assets exact. No native launch assertion. 5/52 formally accepted, including 5/17 P0; R14/R15 partial and their prerequisite gates remain open.
 - Next: prioritize actual isolated Android runtime. If unavailable after a legitimate retry, implement safe versioned synthetic background feed contract and complete fixture coverage; avoid pretending background proof. Then independent R24/R27 and more source-reviewed R18 work. Continue private branch only, check non-force expected head; no deployment or billing.
 
+## Fourth Toxxy checkpoint · 22 December 2026, 11:45 IST
+
+- Parent `0eb8c7c58c2f4e7611ca6e6196626abae7aaf8b9`. Ashrith requested a widget on screen. Added **native Android home-screen review widget** (not an overlay). User must manually share a recent, timed, positive eligible estimate while available. Displays net/hour, source, pickup minutes, explicit recorded/review-by times and non-live label. A stale/demo/untimed estimate or active ride cannot publish; app startup, state changes, expiry or erase clear; tapping opens the app for review, never accepts a ride. The inexact Android expiry alarm can refresh late, so the visible deadline is always required; no exact-alarm/overlay permission. No live-source adapter, background result acceptance or actual widget launcher validation claimed.
+- Tests `tests/widget.cjs`, `tests/widget-browser.cjs`; fixed the first regression where onboarding unnecessarily invoked native clear, rerun R03 zero-native-call assertion passed. **26 top-level suites (14 Chromium) and PGlite passed.** The new APK is signed, includes non-exported widget receiver and both widget resources, 10 exact web assets, and SHA-256 **daf9cefd8945cee69304eeef74da196bab276c6dc9571ea107eed9587d0d64ea**. Real launcher procedure added in tests/android/README.md. Native runtime still blocked by missing SDK system image in this VM; Astra's emulator was separate.
+- 5/52 accepted, 5/17 P0. R11 is partial, not claimed/accepted because R04 & R10 are incomplete. Next: actual Android emulator gate and launcher checks; if unavailable, proceed source-reviewed adapter contract and other safe local P0 enhancements and independent R24/R27. Keep one writer, verify remote before push, no Production/PR/release.
+- Owner asked for status every five minutes. Scheduler refused >2 runs per hour; continuation now active every **30 minutes** starting 12:00 IST, with additional messages during active work. Stop on owner's cancellation.
+
 ## Resume checks and order
 
 ```sh

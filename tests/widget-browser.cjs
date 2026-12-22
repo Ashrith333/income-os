@@ -1,0 +1,22 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const page=await browser.newPage({viewport:{width:360,height:800}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{window.widgetCalls=[];window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{IncomeAgent:{publishWidgetEstimate:async data=>widgetCalls.push({kind:'publish',data}),clearWidgetEstimate:async()=>widgetCalls.push({kind:'clear'}),getStatus:async()=>({})}}}});
+ await page.clock.install({time:Date.parse('2026-12-22T10:00:00+05:30')});await page.goto(process.env.TEST_URL);await page.click('#mobileNav [data-nav=compare]');
+ assert.equal(await page.locator('#publishWidget').isDisabled(),true);
+ await page.click('#demoOffers');assert.equal(await page.locator('#publishWidget').isDisabled(),true);await page.click('#clearOffers');
+ for(const [k,v] of Object.entries({platform:'Manual timed',gross:'180',cost:'30',pickup:'5',duration:'20',validUntil:'2026-12-22T10:02'}))await page.fill('#'+k,v);
+ await page.click('#offerForm [type=submit]');
+ assert.equal(await page.locator('#publishWidget').isDisabled(),false);
+ assert.equal(await page.evaluate(()=>widgetCalls.filter(x=>x.kind==='publish').length),0);
+ await page.click('#publishWidget');
+ const record=await page.evaluate(()=>widgetCalls.find(x=>x.kind==='publish').data);assert.equal(record.provider,'Manual timed');assert.equal(record.ratePaise,36000);
+ assert.equal(record.reviewUntil,Date.parse('2026-12-22T10:02:00+05:30'));
+ await page.clock.fastForward(3*60000);
+ assert.equal(await page.locator('#publishWidget').isDisabled(),true);
+ assert.equal(await page.evaluate(()=>widgetCalls.at(-1).kind),'clear');
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('income-os-v0.1')).ledger.length),0);
+ assert.deepEqual(errors,[]);console.log('PASS: explicit Android widget bridge mock, demo/expiry blocked and cleared; actual launcher not tested');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
