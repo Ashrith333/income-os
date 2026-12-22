@@ -30,7 +30,7 @@
     const platform=required(r.platform,60), gross=number(r.gross,0,100000),
       cost=number(r.cost,0,100000), pickup=number(r.pickup,0,100000),
       duration=number(r.duration,1,100000), wait=number(r.wait,0,100000);
-    const inputSource=['manual','paste'].includes(r.inputSource)?r.inputSource:null;
+    const inputSource=['manual','paste','share'].includes(r.inputSource)?r.inputSource:null;
     if (!inputSource&&[platform,gross,cost,pickup,duration,wait].includes(null)) return null;
     const destination=required(r.destination,80),expiry=localTime(r.validUntil);
     const recordedAt=number(r.recordedAt,1,8640000000000000,true);
@@ -82,6 +82,26 @@
     const earned=dayRows.filter(r=>r.kind==='Income').reduce((a,r)=>a+paise(r),0);
     const expenses=dayRows.filter(r=>r.kind==='Expense').reduce((a,r)=>a+paise(r),0);
     return {earned,expenses,net:earned-expenses,incoming,cash,upi,unknown,unpaid,invalid,pending,pendingPaise:pending.reduce((a,r)=>a+r.remainingPaise,0)};
+  }
+  // A user's overlapping online intervals are elapsed once, not summed by app.
+  // The actual recap uses a single elapsed shift; this helper supports audited
+  // interval imports later without guessing missing start/end or crossing days.
+  function unionOnlineMinutes(raw){
+    if(!Array.isArray(raw)||!raw.length||raw.length>1000)return null;
+    const spans=[];
+    for(const x of raw){
+      if(!Array.isArray(x)||x.length!==2)return null;
+      const a=istMs(x[0]),b=istMs(x[1]);
+      if(a===null||b===null||b<=a||(b-a)/60000>1440)return null;
+      spans.push([a,b]);
+    }
+    spans.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    let total=0,start=spans[0][0],end=spans[0][1];
+    for(const [a,b] of spans.slice(1)){
+      if(a<=end)end=Math.max(end,b);
+      else{total+=end-start;start=a;end=b;}
+    }
+    return (total+end-start)/60000;
   }
   function actualRecap(raw){
     const r=object(raw)?raw:{},start=localTime(r.start),end=localTime(r.end),duration=(istMs(end)-istMs(start))/60000;
@@ -317,5 +337,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,unionOnlineMinutes,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });

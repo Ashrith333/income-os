@@ -38,8 +38,8 @@
     },
     "R08": {
       "status": "running",
-      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14–C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
-      "updated": "2026-12-22T05:49:45.655Z"
+      "note": "Hardened explicit native share provenance distinct from paste/manual, fictional demo certainty at event layer, reject ambiguous currency/distance/fractional time and control characters; explicit min field accepted. Browser mock actual review/cancel then full synthetic share save as share self-report ₹300/hr and no raw text, full 44 suites plus PGlite pass. Native API36 actual UI chooser/share harness syntax checked only; runtime pending. R08 remains running.",
+      "updated": "2026-12-22T07:45:02.149Z"
     },
     "R18": {
       "status": "done",

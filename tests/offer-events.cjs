@@ -35,3 +35,9 @@ const {parseShared}=require('../www/offer-events.js');
 assert.deepEqual(parseShared('Fare: ₹180.50\nPickup: 0\nPlatform: Sample\nPhone: 123\nWork: not sure'),{gross:180.5,pickup:0,platform:'Sample'});
 assert.deepEqual(parseShared('Fare: 1\nFare: 9\nFare: 20\nWait: 5'),{wait:5});
 assert.deepEqual(parseShared('Offer: ₹900 right now; 7 min'),{});
+
+assert.deepEqual(parseShared('Fare: ₹180.50\nPickup: ₹5\nWork: 20 min\nWait: 1.5\nCost: 30'),{gross:180.5,duration:20,cost:30});
+assert.deepEqual(parseShared('Pickup: 5 km\nWait: 10 minutes\nPlatform: bad\u0001value'),{wait:10});
+const demoBook=createBook();assert.equal(demoBook.ingest(make({expiresAt:null}),'demo').status,'applied');assert.equal(demoBook.snapshot(10000).rankable[0].certainty,'fictional');assert.equal(demoBook.snapshot(10000).rankable[0].live,undefined);
+
+assert.equal(normalize(make(),'share').certainty,'self-reported');

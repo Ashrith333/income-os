@@ -5,11 +5,11 @@
   else root.IncomeOfferEvents=engine;
 })(globalThis,()=>{
   // No third-party integrations are active. An app cannot turn typed text into a live event.
-  const allowedSources=['manual','paste','replay'];
+  const allowedSources=['manual','paste','share','demo','replay'];
   const fields=['payPaise','remainingCostPaise','pickupMin','workMin','unpaidMin'];
   const integer=(v,min,max)=>Number.isSafeInteger(v)&&v>=min&&v<=max?v:null;
   const key=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(v)?v:null;
-  const cleaned=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n?v.trim():null;
+  const cleaned=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n&&!/[\x00-\x1f\x7f]/.test(v)?v.trim():null;
   const instant=v=>integer(v,0,8640000000000000);
   function normalize(raw,source){
     if(!raw||typeof raw!=='object'||!allowedSources.includes(source))return null;
@@ -27,7 +27,7 @@
       pickupMeters:integer(raw.pickupMeters,0,10000000),workMeters:integer(raw.workMeters,0,10000000),
       payBasis:['worker-payout','before-fees'].includes(raw.payBasis)?raw.payBasis:null,
       eligibility:['eligible','ineligible'].includes(raw.eligibility)?raw.eligibility:'unknown',
-      certainty:source==='replay'?'fictional':'self-reported'
+      certainty:['replay','demo'].includes(source)?'fictional':'self-reported'
     };
   }
   // Only explicitly labelled fields. Unrecognised content is never returned.
@@ -46,9 +46,15 @@
       if(seen.has(field)){delete result[field];continue;}
       seen.add(field);
       const value=line.slice(at+1).trim();
-      if(['gross','cost','pickup','duration','wait'].includes(field)){
+      if(['gross','cost'].includes(field)){
         if(/^(?:₹\s*)?\d+(?:\.\d{1,2})?$/.test(value)){
-          const v=Number(value.replace(/^₹\s*/,''));if(v<=100000&&!(field==='duration'&&v<1))result[field]=v;
+          const v=Number(value.replace(/^₹\s*/,''));if(v<=100000)result[field]=v;
+        }
+      }else if(['pickup','duration','wait'].includes(field)){
+        // A currency, distance or ambiguous fractional time must not become minutes.
+        // A plain integer follows the explicit field label; optional min/minutes is accepted.
+        if(/^\d+(?:\s*min(?:ute)?s?)?$/i.test(value)){
+          const v=Number(value.replace(/\s*min(?:ute)?s?$/i,''));if(v<=100000&&!(field==='duration'&&v<1))result[field]=v;
         }
       }else if(field==='category'){
         if(['passenger','cargo','delivery','service'].includes(value.toLowerCase()))result[field]=value.toLowerCase();

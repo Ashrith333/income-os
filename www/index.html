@@ -236,7 +236,7 @@ let draftOffer=null,editingOffer=null,replayStep=0,expiryTimer;
 const offerInput=(n,l,kind,value,attrs='')=>'<div class="field"><label for="'+n+'">'+l+'</label><input id="'+n+'" name="'+n+'" type="'+kind+'" value="'+esc(value??'')+'" '+attrs+'></div>';
 const offerNumeric=[['gross','Quoted pay (₹)','0'],['cost','Costs not yet deducted (₹)','0'],['pickup','Pickup / travel (min)','0'],['duration','Work time (min)','1'],['wait','Expected unpaid wait (min, optional)','0']];
 const offerMissing={payPaise:'pay',remainingCostPaise:'remaining cost',pickupMin:'pickup time',workMin:'work time',unpaidMin:'wait time',provider:'platform',payBasis:'pay basis'};
-const sourceText=o=>o.demo?'Demo':o.inputSource==='paste'?'Pasted / self-reported':'Manual / self-reported';
+const sourceText=o=>o.demo?'Demo':o.inputSource==='share'?'Android share / self-reported':o.inputSource==='paste'?'Pasted / self-reported':'Manual / self-reported';
 function sourceEligibility(o){
   if(o.demo)return null;
   const selected=state.onboarding.byRole[state.onboarding.activeRole];
@@ -268,7 +268,7 @@ function checkedOffers(){
   const pool=o=>IncomeCore.offerPool(o,now);
   const hasPersonal=state.offers.some(o=>!o.demo);
   state.offers.forEach((o,i)=>{
-    const candidateId=String(i+1),source=o.inputSource==='paste'?'paste':'manual';
+    const candidateId=String(i+1),source=o.demo?'demo':['paste','share'].includes(o.inputSource)?o.inputSource:'manual';
     const expiresAt=IncomeCore.istMs(o.validUntil);
     if(pool(o)==='invalid'){excluded.push({o,reason:'Needs details: review the recorded time and deadline'});return}
     if(pool(o)==='demo'&&hasPersonal)return;
@@ -320,7 +320,7 @@ function offerReview(){
     '<div class="field"><label for="pasteOfferText">Use one field per line, such as Fare: 180</label><textarea id="pasteOfferText" name="text" rows="4" maxlength="2000" placeholder="Platform: Example&#10;Fare: 180&#10;Pickup: 5"></textarea></div>'+
     '<p class="field-help">Supported fields: platform, fare, cost, pickup, work, wait, destination, work type and pay basis. Remove names, phone numbers, addresses and codes before pasting. Raw text is not saved.</p>'+
     '<button class="secondary" type="submit">Review pasted details</button></form></details>'+
-    (o.inputSource==='paste'?'<p class="note" role="status">Review pasted details below. Blanks stay unknown. Nothing has been sent or linked.</p>':'')+
+    (['paste','share'].includes(o.inputSource)?'<p class="note" role="status">Review '+(o.inputSource==='share'?'explicitly shared':'pasted')+' details below. Blanks stay unknown. Nothing has been sent or linked.</p>':'')+
     '<form id="offerForm"><div class="formgrid">'+offerInput('platform','Platform or service','text',o.platform,'maxlength="60"')+
     '<div class="field"><label for="payBasis">Pay basis</label><select name="payBasis" id="payBasis">'+htmlOptions(['before-fees','worker-payout','unknown'],['Before fees','Payout after included fees','Not specified'],o.payBasis??(o.inputSource?'unknown':'before-fees'))+'</select></div>'+
     offerNumeric.map(([n,l,minimum])=>offerInput(n,l,'number',o[n], 'min="'+minimum+'" max="100000" step="'+(['gross','cost'].includes(n)?'0.01':'1')+'"')).join('')+
@@ -979,7 +979,7 @@ if(b.id==='reviewSharedText'){
     if(shiftState().mode!=='available')return;
     const parsed=IncomeOfferEvents.parseShared(input?.text);
     if(!Object.keys(parsed).length){toast('No supported text shared. Use the Android Share menu or enter details manually.');return;}
-    draftOffer={...parsed,inputSource:'paste'};editingOffer=null;render();document.getElementById('platform').focus();
+    draftOffer={...parsed,inputSource:'share'};editingOffer=null;render();document.getElementById('platform').focus();
   }catch{toast('Text sharing is unavailable on this build. Use manual paste.');}
   return;
 }
@@ -1158,7 +1158,7 @@ if(form.id==='shiftForm'){
 let row;
 if(form.id==='offerForm'){
   if(editingOffer===planFor)forgetPlan();
-  const inputSource=draftOffer?.inputSource==='paste'?'paste':'manual';
+  const inputSource=['paste','share'].includes(draftOffer?.inputSource)?draftOffer.inputSource:'manual';
   const detailFields=['pickupKm','workKm','repositionKm','deduction','tolls','travel','maintenance','other','assuredBonus'];
   const details={method:d.costMethod,...Object.fromEntries(detailFields.map(k=>[k,d[k]]))};
   const hasDetail=d.costMethod==='itemized'||detailFields.some(k=>typeof d[k]==='string'&&d[k].trim());

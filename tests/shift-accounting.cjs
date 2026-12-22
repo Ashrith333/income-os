@@ -22,3 +22,11 @@ assert.equal(C.actualRecap({start:D+'T23:00',end:D2+'T01:00',waitMin:'121'}),nul
 assert.deepEqual(Object.keys(C.cleanRecaps({[D]:q,[D2]:{start:D2+'T00:00',end:D2+'T02:00'}})),[D]);
 assert.equal(C.actualRecap({start:D+'T01:00',end:D+'T00:00'}),null);
 console.log('PASS: actual net, payout vs earnings, partial receipts, overpayments and orphans, unknown funds, overnight nonoverlap');
+
+const cases=Object.fromEntries(require('../agent/decision-cases.json').cases.map(x=>[x.id,x]));
+const c31=cases.C31;assert.equal(C.unionOnlineMinutes(c31.inputs.onlineWindows.map(([a,b])=>[D+'T'+a,D+'T'+b])),c31.expected.onlineMinutes);
+assert.equal(C.unionOnlineMinutes([[D+'T23:00',D2+'T01:00'],[D2+'T00:00',D2+'T02:00']]),180);
+assert.equal(C.unionOnlineMinutes([[D+'T10:00',D+'T09:00']]),null);
+assert.equal([earn,fuel,receipt].filter(x=>x.kind==='Income').length,cases.C25.expected.paidJobCount);
+assert.equal(s.net,cases.C25.expected.netEarnedPaise);
+console.log('PASS C25 one earning and C31 overlapping online time counted once; no real source inference');
