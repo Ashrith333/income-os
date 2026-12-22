@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "API36 visible launch failed: exact installed APK, unlocked user, foreground activity, repeated null accessibility root; screenshot black, Android exit info recorded native crash (status 5) and SIGTRAP frame in platform libwebviewchromium.so, not proof of cause. Independent no-network native/WebView reference fixture compiled/signed and installing to isolate platform vs pilot. No native pass.",
-      "updated": "2026-12-22T08:17:45.007Z"
+      "note": "Independent API36 reference no-network app reproduces SIGTRAP 5 at exact same libwebviewchromium.so PC 0x249c840 / BuildId 3fed08901ee0e6620bf486e4e9e34fba0a577d62 after native control Status OK. API36 stopped. Latest signed 13 exact assets APK SHA256 5343458231d4070c13b74e20616a7e9e0ecec77bc3f5dbb9293f000cb794e9e4 built and shared private preview. Alternate cached API33 360x800 SwiftShader direct runtime booting, will keep screen awake, verify install and visible launch before permissions. No device pass.",
+      "updated": "2026-12-22T08:24:13.154Z"
     },
     "R17": {
       "status": "done",

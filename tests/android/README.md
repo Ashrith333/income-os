@@ -22,7 +22,7 @@ Use an explicitly authorized disposable AVD only. Replace the serial and AVD nam
 ```sh
 export ANDROID_SERIAL=emulator-5554 INCOME_TEST_AVD=pilot INCOME_DISPOSABLE=yes
 adb -s "$ANDROID_SERIAL" install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb -s "$ANDROID_SERIAL" shell 'svc wifi disable; svc data disable; cmd connectivity airplane-mode enable; wm dismiss-keyguard'
+adb -s "$ANDROID_SERIAL" shell 'svc wifi disable; svc data disable; cmd connectivity airplane-mode enable; input keyevent KEYCODE_WAKEUP; svc power stayon true; settings put system screen_off_timeout 600000; wm dismiss-keyguard'
 node tests/android/device-ready.mjs
 node tests/android/native-launch.mjs
 adb -s "$ANDROID_SERIAL" install -g tests/android/sender/sender.apk
