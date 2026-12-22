@@ -1,0 +1,24 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const p=await browser.newPage({viewport:{width:360,height:800}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.clock.install({time:Date.parse('2026-12-22T12:00:00+05:30')});await p.goto(process.env.TEST_URL);await p.click('#mobileNav [data-nav=discover]');
+ await p.click('[data-nav=directory]');
+ assert.equal(await p.locator('[data-directory-id]').count(),21);
+ assert.equal(await p.getByText('Verified eligible',{exact:true}).count(),0);
+ await p.selectOption('#directoryKind','training');assert.equal(await p.locator('[data-directory-id]').count(),1);
+ await p.locator('[data-directory-id] summary').click();assert.match(await p.locator('[data-directory-id]').innerText(),/Free-course directory/);
+ await p.selectOption('#directoryKind','onboarding');await p.selectOption('#directoryRole','Delivery');
+ assert.equal(await p.locator('[data-directory-id=swiggy-rental]').count(),1);
+ await p.selectOption('#dirVehicle','Rented motorbike/EV');await p.selectOption('#dirProvider','Swiggy');await p.selectOption('#dirRole','Delivery');
+ await p.selectOption('#dirCheck0','no');await p.selectOption('#dirCheck2','no');await p.selectOption('#dirCheck6','no');await p.click('#directoryForm .action');
+ const card=p.locator('[data-directory-id=swiggy-rental]');assert.match(await card.innerText(),/Preparation missing/);assert.match(await card.innerText(),/Driving licence/);assert.match(await card.innerText(),/Vehicle insurance/);assert.match(await card.innerText(),/Provider role approved/);
+ await card.locator('summary').click();assert.match(await card.innerText(),/Rental vehicle commercially permitted/);assert.match(await card.innerText(),/No referral/);
+ await p.reload();await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=directory]');assert.equal(await p.inputValue('#dirCheck0'),'no');
+ await p.click('#forgetDirectory');assert.equal(await p.inputValue('#dirCheck0'),'');
+ await p.clock.setSystemTime(Date.parse('2027-02-01T12:00:00+05:30'));await p.selectOption('#directoryKind','training');
+ assert.match(await p.locator('[data-directory-id]').innerText(),/Source review due/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ assert.deepEqual(errors,[]);console.log('PASS Bengaluru directory filters, scoped no referral, rental hard checks, source expiry and checklist persistence/reset');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

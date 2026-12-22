@@ -61,7 +61,7 @@ const raw=JSON.stringify(data);
       const cache=await caches.open(keys.find(k=>k.startsWith('income-os-public-shell:'+location.origin+'/:')));
       return (await cache.keys()).map(r=>new URL(r.url).pathname+new URL(r.url).search);
     });
-    assert.equal(urls.length,10);
+    assert.equal(urls.length,11);
     assert.ok(urls.includes('/core.js'));
     assert.ok(urls.every(x=>!x.includes('?')&&!x.includes('private')));
     await context.setOffline(true);

@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Current signed debug APK SHA256 c0a951ab114b6a035a905688910a8ab44e9a6dd9c9598f95d094a57e719020cd; 10 exact assets, widget package checks pass. No Android SDK system image or actual device in this VM; manifest retrieval failed. Actual launcher/permission/background/share/offline launch remain unverified.",
-      "updated": "2026-12-22T06:26:22.012Z"
+      "note": "Real isolated Android environment rechecked: emulator CPU VMX/SVM absent, no system image installed, adb list empty. Signed debug APK SHA256 114ad4cb0a8dfce95ba42089879bff0cadf4950159951b3944d32d7cac33e8d0; exact 11 web assets, widget and signature checks pass. No device gates accepted.",
+      "updated": "2026-12-22T06:33:59.836Z"
     },
     "R17": {
       "status": "done",
@@ -70,6 +70,11 @@
       "status": "done",
       "note": "Model and 360px browser tests cover independently editable Driving + AC servicing, cleaner proceeding with no assets/tools, optional goal, skills/proficiency/experience, multi-vehicle, area/radius, preferred work, urgency, registration and overnight availability. Self-declared evidence only; no verification implied. English/Kannada/Hindi/Telugu profile and onboarding strings plus nav, draft preservation on language change, English fallback and non-English translation review flags. Skip/edit/delete tested. Full 29 top-level suites and PGlite pass. Real native runtime tracked separately.",
       "updated": "2026-12-22T06:23:04.143Z"
+    },
+    "R19": {
+      "status": "done",
+      "note": "21 source-labelled Bengaluru directory guides across all shortlist providers, local services, vacancy/shift/remote search and training. Current evidence dates and expiry, city coverage vs intake, role/vehicle, papers and legal check links, licence/permit/age/fees/deposit/training/kit/pay scope/terms with explicit unknowns. No verified live opportunity, no referral from public guide. Rented motorbike cannot substitute for licence, insurance, commercial use or role-specific approval. Model and 360px browser, stale/unsupported, provider/role scoped checklist, free/no-vehicle and reset tests passed; full 31 suites + PGlite pass.",
+      "updated": "2026-12-22T06:33:59.728Z"
     }
   }
 }
