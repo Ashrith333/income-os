@@ -77,5 +77,34 @@
     const fresh=Number.isFinite(stamp)&&Number.isFinite(now)&&now>=stamp&&now-stamp<=90*86400000;
     return assess({...path,evidence:{...path.evidence,current:!!path.evidence.current&&fresh}},worker);
   }
-  return Object.freeze({assess,evaluatePath,paths:Object.freeze(paths),statuses:Object.freeze(statuses)});
+  // Pure, worker-entered rental scenario math. A deposit binds cash but is
+  // not a recurring work expense. This does not establish any rental offer.
+  function rentalScenario(raw){
+    const keys=['jobs','payPerJobPaise','costPerJobPaise','dailyRentPaise','displacedIncomePaise','refundableDepositPaise'];
+    const missing=keys.filter(k=>!Number.isSafeInteger(raw?.[k])||raw[k]<0||raw[k]>(k==='jobs'?1000:100000000));
+    if(missing.length)return {status:'needs-details',missing};
+    const contribution=raw.payPerJobPaise-raw.costPerJobPaise;
+    const fixed=raw.dailyRentPaise+raw.displacedIncomePaise;
+    const extraNetPaise=raw.jobs*contribution-fixed;
+    const breakEvenJobs=contribution>0?Math.ceil(fixed/contribution):fixed===0&&contribution===0?0:null;
+    const cashNeededStartPaise=raw.refundableDepositPaise+raw.dailyRentPaise;
+    return {status:'scenario-only',extraNetPaise,breakEvenJobs,cashNeededStartPaise,
+      contributionPaise:contribution,depositExpensePaise:0,
+      guidance:extraNetPaise<=0?'Do not pay for the upgrade on these assumptions.':'Positive illustrative scenario only; validate actual cost, work availability and eligibility before paying.'};
+  }
+  function rentalGate(raw={}){
+    const missing=[],unknown=[];
+    if(raw.requiresLicence===true){
+      if(raw.licence==='missing')missing.push('Required licence');
+      else if(raw.licence!=='verified')unknown.push('Required licence verification');
+    }else if(raw.requiresLicence!==false)unknown.push('Licence requirement');
+    for(const [key,label] of [['assetAvailableForRent','Current stock'],['workUseVerified','Commercial work-use permission'],['insuranceVerified','Insurance for work use'],['platformCompatible','Platform and vehicle compatibility'],['termsVerified','Full rental and deposit terms']]){
+      if(raw[key]===false)missing.push(label);else if(raw[key]!==true)unknown.push(label);
+    }
+    return {showPaidRentalAsReady:!missing.length&&!unknown.length,showLicencePath:raw.requiresLicence===true&&raw.licence!=='verified',missing,unknown};
+  }
+  function rentalScenarios(raw={}){
+    return Object.fromEntries(['low','base','high'].map(k=>[k,rentalScenario(raw[k])]));
+  }
+  return Object.freeze({assess,evaluatePath,rentalScenario,rentalScenarios,rentalGate,paths:Object.freeze(paths),statuses:Object.freeze(statuses)});
 });

@@ -142,6 +142,11 @@
 - API33 last permission stage ended without assertion; stopped for newer image. Latest R45 + R04-shift build from parent successfully assembled/signature checked with 13 exact assets, SHA256 **7d8a466ba010e5751bf64995281db6281c83fce4de7bb9cf36051064c6d7096d**. API36 official rev2 image booted enough to mount /data, init_user0, zygote and connect ADB as SDK x86_64 device; `sys.boot_completed` not yet observed. Current API36 attempt will install that exact package; R08 provenance changes newer than package. No Mac/hosted/production.
 
 
+## 13:20 IST independent rental fixture preparation
+
+- Parent `b366de1e79651d3291213be5d751fccfda2222c3`. While the Android gate runs, prepared **pure local R21 fixture math only**; R21 is still blocked by R15 and not accepted or claimed. `rentalScenario` computes incremental net after rent/displaced income, refundable deposit affects upfront cash not recurring expense, break-even and negative/no-upgrade guidance; `rentalScenarios` supports worker-entered low/base/high and missing inputs fail closed. `rentalGate` requires separately verified licence (if needed), current stock, work-use/insurance/platform and terms; no paid rental readiness when unknown. Exact C26–29 fixtures and work-readiness/cache tests pass; prior full 44 suites pass; no rental UI/real provider quote, no external financial action. **16/52 unchanged.**
+- API36 official AOSP first boot still in progress, ADB connected, system_server started and GNSS/media services now initializing; no exact sys.boot_completed observed yet. Current native attempt will test the signed R45/R04 package `7d8a466ba010e5751bf64995281db6281c83fce4de7bb9cf36051064c6d7096d`. Latest R08/rental source newer; do not rebuild while test runs. No Mac or hosted changes.
+
 ## Resume checks and order
 
 ```sh
