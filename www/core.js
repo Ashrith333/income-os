@@ -7,7 +7,7 @@
   const ASSETS = ['None','Bicycle','Two-wheeler','Passenger auto','Cargo three-wheeler','Car','Laptop','Trade tools'];
   const FILTERS = ['All','Jobs','Gig platforms','Local services','Training','Saved'];
   const JOBS=['any','passenger','delivery','cargo','service'];
-  const MODES=['available','paused','busy','rest','driving'];
+  const MODES=['available','paused','busy','rest','driving','ended'];
   const ENERGY=['unknown','fuel','electric','human'];
   const CATALOG_IDS = ['ncs','ride','delivery','service','training'];
   const DEFAULT_PROFILE = {name:'',city:'Bengaluru',skills:'',asset:'None',target:35000,days:26,hours:8};

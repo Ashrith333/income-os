@@ -30,11 +30,12 @@ function diagnostic(){
 }
 try{
  console.log('Start',shell('am start -W -n '+app+'/.MainActivity'));
- const until=Date.now()+180000;
+ await sleep(10000); // TCG can report top-resumed before the WebView is drawn.
+ const until=Date.now()+240000;
  while(Date.now()<until){
   const activity=shell('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" || true');
   if(activity.includes(app)){
-   const xml=shell('uiautomator dump /data/local/tmp/income-launch.xml >/dev/null && cat /data/local/tmp/income-launch.xml');
+   let xml='';try{xml=shell('rm -f /data/local/tmp/income-launch.xml; uiautomator dump /data/local/tmp/income-launch.xml >/dev/null && cat /data/local/tmp/income-launch.xml');}catch{console.log('No accessibility root yet; retrying.');}
    if(/Today.s net income|Make every hour count|Find work that fits your skills/.test(xml)){
     mkdirSync('.tool-cache/device-screens',{recursive:true});
     const png=execFileSync('adb',['-s',serial,'exec-out','screencap','-p'],{timeout:30000,maxBuffer:8*1024*1024});
