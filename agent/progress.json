@@ -27,9 +27,9 @@
       "updated": "2026-12-21T20:05:51.646Z"
     },
     "R04": {
-      "status": "running",
-      "note": "API33 actual prior exact APK 5343458231d4070... passed denied/obsolete consent, real synthetic OS dispatch C02=30000 exactly once, unarmed repeat, production stop clears with OS grant, subsequent disabled event ignored. Also controlled external sender APK verified 0cbe8e5b... matching tag/id posted inside actual armed window; native count zero and pending remained unconsumed. No real external data; host checked keys only. Still need actual UI shift-end/revocation; browser mock verifies wiring. Recovery build 03dafc3f... installing, listener unchanged.",
-      "updated": "2026-12-22T08:40:00.958Z"
+      "status": "done",
+      "note": "Scoped component acceptance: real disposable API33 installed production listener tests passed denied, obsolete consent, actual one-count C02, off-list controlled sender matching tag/id in armed window (zero count), repeat ignored, stop clears with grant retained and revoked grant clears state. Static package/tag-before-content guard; no raw payload persisted/logged. Actual 360px browser shift pause/end/driving/restart with mocked native bridge calls production stop contract and no auto-enable. Full Android WebView shift UI/launch still explicitly R02/R11/R16 integration-gated; no live provider permission or field claims.",
+      "updated": "2026-12-22T09:06:22.431Z"
     },
     "R07": {
       "status": "done",
@@ -37,9 +37,9 @@
       "updated": "2026-12-21T20:05:51.790Z"
     },
     "R08": {
-      "status": "running",
-      "note": "Extracted native SharedTextInput single-use explicit text envelope to clear all SEND/SEND_MULTIPLE intents before any payload read, reject non-plain/multiple/empty/oversized, no raw persistence; prior browser actual paste/manual/replay and mocked bridge review pass. New real Android Intent instrumentation built, installed exact target pending test. Actual chooser/WebView integration separately blocked by platform renderer. R08 remains running.",
-      "updated": "2026-12-22T09:03:08.536Z"
+      "status": "done",
+      "note": "Scoped component acceptance: 51 CJS suites plus PGlite passed. Actual installed API33 APK badc04e... SharedTextInput probe real Android plain-text Intent once, clear before read, wrong MIME/action/multiple/empty/2001 rejected, 2000 accepted. Browser explicit candidate review/cancel (mocked bridge), actual paste/manual/replay, recorded time, no live source, partial explanations, expiry/withdrawal/revision conflict covered by offer-events, offer-boundaries, offer-review, share-review and driver-journeys. Actual system chooser/WebView integration still R16 pending; no live provider approved.",
+      "updated": "2026-12-22T09:06:22.518Z"
     },
     "R18": {
       "status": "done",
@@ -52,9 +52,9 @@
       "updated": "2026-12-22T05:29:17.406Z"
     },
     "R15": {
-      "status": "ready",
-      "note": "Partial local implementation only; R09 prerequisite remains open. Actual earnings, expenses, linked later/partial payouts, payment status, single non-overlapping overnight shift recap, correction and persistence pass new model and mobile browser tests. No projected earnings count. Full R15 acceptance and native demo pending; no additional requirements accepted.",
-      "updated": "2026-12-22T06:03:34.914723+00:00"
+      "status": "running",
+      "note": "Implementation in progress",
+      "updated": "2026-12-22T09:06:59.206Z"
     },
     "R14": {
       "status": "ready",
@@ -62,9 +62,9 @@
       "updated": "2026-12-22T06:10:09.985459+00:00"
     },
     "R11": {
-      "status": "ready",
-      "note": "Partial Android launcher widget: explicit parked user shares only a positive recent timed estimate; at most five minutes from capture, with visible deadline, pickup, net/hour and source; no demo, stale, untimed, active ride or driving. Tap opens app; state changes clear; inexact expiry refresh may lag so absolute deadline always shown. Mocked UI and native compile/package checks pass. Native launcher/background feed, source rights, R04/R10 prerequisites remain open. Added separate fixed fictional C01-C03/C05 native scoring and delayed self-notification test; matches shared JS cases in pure Java. No real background device evidence. Consent v2.",
-      "updated": "2026-12-22T06:18:32.623649+00:00"
+      "status": "running",
+      "note": "Actual API33 production widget bound and published fictional estimate, source/time/deadline/clear-on-tap visible, compact 4x2 picker and actual screenshot, expired input rejected/clear. Native installed production listener accepted C02 via test-only OS dispatch, deny/revoke/off-list/stop passes. Browser mock shift/permissions/restart/widget UI and pure golden cases pass. Normal WebView unavailable on both emulators; actual UI-driven background fixture not yet proven. Keep R11 running, no external live adapters enabled.",
+      "updated": "2026-12-22T09:06:59.123Z"
     },
     "R27": {
       "status": "done",
@@ -115,6 +115,26 @@
       "status": "done",
       "note": "43 top-level suites (21 Chromium) plus PGlite and real isolated Auth/API/browser pass. Official NCS search routes for remote digital, language QA, field audit, part-time and no-asset; no actual vendors/availability inferred. e-Shram, NAPS and PMKVY separate programme information, no guaranteed benefits, affiliation, stipend or enrollment. Source freshness and synthetic reviewed weekend/pay/time fit, overnight and unknown vendor/credential gates. No live jobs or external application.",
       "updated": "2026-12-22T07:33:25.536Z"
+    },
+    "R09": {
+      "status": "done",
+      "note": "Local model + browser criteria pass: C01-C04, C06-C09 shift-model, detailed cost/zero/loss/unknown/assured bonus/per-km and target gap ride-economics/itemized-browser. New fixed-cost-browser verifies actual daily subscription recorded once in earnings, two offers don't add revenue/cost, ₹500 minus ₹100 remains ₹400, lower fare B ₹300/hour. UI tells worker to record paid daily fee once, incremental quote only. WebView/native full integration R02/R16 pending.",
+      "updated": "2026-12-22T09:06:58.475Z"
+    },
+    "R10": {
+      "status": "done",
+      "note": "Local actual Chromium browser + model acceptance: decision-flow, offer-boundaries, offer-events and driver-journeys show ranked eligible sources, lower fare can win, expiry/withdrawals/revision and edits, missing fields reasons, one offer floor, rate gap/runner-up, no automatic acceptance or partner influence. All synthetic/manual, no live provider access. Native integration R11/R16 still pending.",
+      "updated": "2026-12-22T09:06:58.658Z"
+    },
+    "R12": {
+      "status": "done",
+      "note": "Local browser + model: actual consented personal waits (5 completed/3 days minimum, freshness, uncertain median/censored, source role and vehicle), sparse/unknown history still compares trip alone, toggling wait-adjusted can reverse winner, no wait/appointment double count. Active confirmed A local commitment shown separately; conditional second offer distinct from history, no speculative earnings. Confirmed future booking protection still R14; real source unverified.",
+      "updated": "2026-12-22T09:06:58.809Z"
+    },
+    "R13": {
+      "status": "done",
+      "note": "All C14-C24 paired cases in pairs.cjs pass plus actual pairs-browser and driver-journeys: 10:38 feasible, one minute late fail, stale/instant/withdrawn rejected, range/capacity/route/shift/appointment/decision gates, separate A-only and combined net/rate, empty km/wait, weaker pair not promoted. Only explicit manually entered conditional previews; no booking or concurrent work. Confirmed future booking/recheck remains R14.",
+      "updated": "2026-12-22T09:06:58.961Z"
     }
   }
 }

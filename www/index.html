@@ -321,6 +321,7 @@ function offerReview(){
     '<p class="field-help">Supported fields: platform, fare, cost, pickup, work, wait, destination, work type and pay basis. Remove names, phone numbers, addresses and codes before pasting. Raw text is not saved.</p>'+
     '<button class="secondary" type="submit">Review pasted details</button></form></details>'+
     (['paste','share'].includes(o.inputSource)?'<p class="note" role="status">Review '+(o.inputSource==='share'?'explicitly shared':'pasted')+' details below. Blanks stay unknown. Nothing has been sent or linked.</p>':'')+
+    '<p class="field-help">Enter only costs added by taking this ride. Record an already-paid daily subscription once as an actual expense in Earnings, not in every offer.</p>'+
     '<form id="offerForm"><div class="formgrid">'+offerInput('platform','Platform or service','text',o.platform,'maxlength="60"')+
     '<div class="field"><label for="payBasis">Pay basis</label><select name="payBasis" id="payBasis">'+htmlOptions(['before-fees','worker-payout','unknown'],['Before fees','Payout after included fees','Not specified'],o.payBasis??(o.inputSource?'unknown':'before-fees'))+'</select></div>'+
     offerNumeric.map(([n,l,minimum])=>offerInput(n,l,'number',o[n], 'min="'+minimum+'" max="100000" step="'+(['gross','cost'].includes(n)?'0.01':'1')+'"')).join('')+
@@ -766,7 +767,7 @@ function earn(){
     input('actualWait','Actual waiting (min)','number',recap?.waitMin,'min="0" max="1440" step="1"')+
     '</div><p class="field-help">Use the shift start date for all earnings and costs from that shift, even across midnight. Enter one elapsed work window including waiting; never add online time from separate apps. Blank means unknown.</p><div class="button-row"><button class="action" type="submit">Save recap</button>'+
     (recap?'<button class="secondary" type="button" id="removeRecap">Remove recap</button>':'')+'</div></form></div>'+
-    '<div class="section-head"><h2>'+(edit?'Correct transaction':'Add a transaction')+'</h2></div><div class="card"><form id="ledgerForm"><div class="formgrid">'+
+    '<div class="section-head"><h2>'+(edit?'Correct transaction':'Add a transaction')+'</h2></div><div class="card"><p class="field-help">Record each actual work expense once, including any daily subscription. Offer estimates do not enter this ledger.</p><form id="ledgerForm"><div class="formgrid">'+
     select('kind','Type',['Income','Expense'],edit?.kind??'Income')+
     input('amount','Amount (₹)','number',edit?.amount,'min="0.01" max="1000000" step="0.01" required')+
     input('source','Source or expense','text',edit?.source,'maxlength="75" required placeholder="e.g. ride, tip, fuel"')+
