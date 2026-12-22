@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Latest signed APK 2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145 assembled, 13 source assets and signature checked. API36 first boot reached ADB/system_server but system_server PID restarted after watchdog; no boot completion after ~12 min. Stopped. Same disposable API36 image restarted with two cores in interactive ADB shell to inspect boot/real app directly. API33 prior install hash match but WebView/UI launch unverified. No Mac, no hosted change.",
-      "updated": "2026-12-22T07:52:52.616Z"
+      "note": "API36 official AOSP retry with 2 software cores now verified boot: adb emu avd name income-api36, ro.kernel.qemu=1, sys.boot_completed=1, Android release16. Interactive shell installs newest signed APK 2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145 with checksum verification, then native-launch and permissions. No installed hash or native UI assertion for this version yet. Preserve active disposable AVD session across wake if available; never concurrently rebuild.",
+      "updated": "2026-12-22T07:59:15.503Z"
     },
     "R17": {
       "status": "done",

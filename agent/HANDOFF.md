@@ -151,6 +151,10 @@
 
 - Parent `3080ed009c064e699ef1bf3b860465e00d3f3ca6`. Added `tests/native-source-boundary.cjs` static regression for package/tag before content access, one-use explicit share, no raw content, disabled unsupported adapter and clearing on revoke. **46 top-level suites (22 browser) + PGlite pass** on current source; static and mock tests are not native runtime. No new requirement accepted (16/52). Latest package rebuilt from current source, signed with 13 exact web assets, SHA256 **2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145**. Actual API36 first boot reached ADB/system_server but kernel watchdog and system_server PID change, no full boot after ~12 minutes. Stopped and launched same disposable image again with 2 software cores in interactive ADB shell for direct diagnostics. No app installed on API36 yet. Native older API33 install succeeded, no verified launch/permission. Continue actual emulator gate before any requirement credit; preserve current source, no hosted or Mac changes.
 
+## 13:29 IST Android 16 full boot breakthrough
+
+- Parent `a25f330d3a29a2b128ad5937e8c65cdaa8eaa6bc`. Interactive retry of official API36 AOSP with two software cores reached actual **full boot**: `adb emu avd name` income-api36, `getprop ro.kernel.qemu` 1, `getprop sys.boot_completed` 1, release 16 confirmed. Newest signed APK `2999ad71b0f01772bd062a0c2b65bfb030bf60b718afc4d61747d403a4308145` installation/installed hash checks then native visible launch and permissions started in the active isolated interactive shell. Do not credit until actual outputs pass. No installed digest or UI/permission result for latest version yet. Keep the same disposable AVD/process if available to avoid repeated software boot; do not start a second emulator/rebuild concurrently. 16/52 unchanged. All 46 suites + PGlite passed. No Mac/hosted changes.
+
 ## Resume checks and order
 
 ```sh
