@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Astra API33 installed two earlier verified builds but native WebView assertions unfinished. In the resumed isolated VM no system image is installed; sdkmanager failed source manifest fetch, no device to run. Latest debug APK SHA256 0e44d0371f027ef9f4327b5d597983395f6d41b6e372823009938c7e02f5cde4 compiled, signed and exact 10 assets verified. Device permission, offline, decision and share stages remain open.",
-      "updated": "2026-12-22T06:03:34.873Z"
+      "note": "Astra API33 installed earlier versions but WebView assertions unfinished. This isolated VM lacks system image; sdkmanager failed source manifest fetch. Current signed debug APK SHA256 260cb1bdfd837f3eb099bdce79e2dee3045a9221e1b5694aaac113a5dc721a75; 10 exact web assets and manifest/credential checks pass. No device launch, native permission, offline, or actual Share sheet acceptance yet.",
+      "updated": "2026-12-22T06:06:32.292Z"
     },
     "R17": {
       "status": "done",
@@ -38,13 +38,13 @@
     },
     "R08": {
       "status": "running",
-      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14\u2013C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
+      "note": "b971697 and df62fed, then paired estimates. 19 top-level suites pass, including 10 Chromium runs, plus PGlite. C14–C24 in tests/pairs.cjs and tests/pairs-browser.cjs cover exclusive deadline, exact arrival, waiting, delay, compatibility, range, shift end, weaker pair, withdrawal and ledger exclusion. Conditional plans are transient. Recheck commitments, native Share sheet and Android offline workflow remain open. Signed APK SHA-256 77e78ce1d723abd654e557325c5d4c5ff1975e8870de229441b5c9fd59f5e17b.",
       "updated": "2026-12-22T05:49:45.655Z"
     },
     "R18": {
       "status": "running",
-      "note": "Independent fictional readiness engine tests passed: personal preparation, missing resource/document/training/signup and current intake separated. Real source evidence and UI pending.",
-      "updated": "2026-12-22T03:32:29.393Z"
+      "note": "Readiness UI reachable from Discover, no-platform onboarding and Earnings. Four source-checked public routes (Uber owner-driver/partner vehicle, Urban Company AC training, NCS search); local preparation checklist for vehicle, documents, training, registration, hours, budget and area. Stale evidence downgrades readiness; intake/area, activation and payout remain explicitly unknown; only NCS portal fees known. 360px browser and 22 suites pass. More city/provider and pathway evidence needed before acceptance.",
+      "updated": "2026-12-22T06:06:32.209Z"
     },
     "R05": {
       "status": "blocked",

@@ -25,6 +25,12 @@
 - Build: `npm run android:sync`, offline Gradle `:app:assembleDebug`, `node scripts/check-debug-apk.mjs` all succeeded. Latest signed APK SHA-256 **0e44d0371f027ef9f4327b5d597983395f6d41b6e372823009938c7e02f5cde4**; 10 exact web assets, manifest and selected secret-pattern checks passed. No Android runtime assertion for this APK. SDK system image is absent in this VM (Astra's AVD was in another environment); official sdkmanager retry failed fetching manifests, no KVM/device. Don't weaken TLS, count a build as a device test, or use Mac. Retry with authorized isolated software emulator and available trusted system image.
 - Next: actual device gates R02/R04/R08; if unavailable, strengthen unblocked local commitment/recap flows and verified readiness from R18 (all intake unknown unless evidence), R24/R27. Test linked payouts, full deletion/CSV and shift end on real Android. No Production/PR/merge/release.
 
+## Second Toxxy checkpoint · 22 December 2026, 11:36 IST
+
+- Parent checkpoint `8b511ff7a519317577287fcd74852b3de74e2f63`. Unblocked P1 R18 now has a local readiness page, reachable from Discover, the no-platform setup guide and Earnings. Four source-checked paths: Uber owner-driver and partner-owned vehicle ([provider requirements](https://www.uber.com/in/en/drive/requirements/)); Urban Company AC service ([provider training description](https://www.urbancompany.com/blog/setting-up-service-partners-for-success-upskilling-at-urban-company)); National Career Service ([government portal](https://ncs.gov.in/)). Only NCS fee for search/application is known to be zero. No actual open slot, location eligibility, duration, earnings or payout promised. Checklist is self-declared, local only, no sensitive evidence upload. Stale source evidence is marked unknown. Test `tests/readiness-browser.cjs`, `tests/work-readiness.cjs`.
+- **22 top-level suites including 12 Chromium, plus disposable PGlite, passed**; APK build + checker passed (10 exact web files; signed debug SHA-256 **260cb1bdfd837f3eb099bdce79e2dee3045a9221e1b5694aaac113a5dc721a75**). Latest native launch still unverified. **5/52 accepted** stays unchanged because full source/city and Android gates remain open.
+- Next priority: obtain supported isolated emulator, test all five Android stages, otherwise advance P0 single commitment/recheck with explicit worker confirmation and no auto booking. Expand R18's real verified pathways only with official source evidence. No hosted write, live source capture, PR or release.
+
 ## Resume checks and order
 
 ```sh

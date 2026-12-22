@@ -122,6 +122,18 @@
     });
     return result;
   };
+  function normalizeReadiness(raw){
+    const r=object(raw)?raw:{},documents={},registrations={};
+    for(const item of ['Driving licence','Vehicle registration','Vehicle insurance','Vehicle permit']){
+      if(typeof r.documents?.[item]==='boolean')documents[item]=r.documents[item];
+    }
+    for(const item of ['uber-cab','uber-fleet','uc-ac','ncs']){
+      if(['approved','pending','none'].includes(r.registrations?.[item]))registrations[item]=r.registrations[item];
+    }
+    return {asset:ASSETS.includes(r.asset)?r.asset:null,documents,registrations,
+      skills:Array.isArray(r.skills)?r.skills.filter(x=>x==='AC service training').slice(0,1):null,
+      hours:number(r.hours,0,16),budget:number(r.budget,0,1000000),city:str(r.city,80)??''};
+  }
   const normalizeProfile = raw => {
     const p=object(raw)?raw:{};
     return {
@@ -212,6 +224,7 @@
           v.when>0&&v.when<8e15&&(v.minutes===null||Number.isInteger(v.minutes)&&v.minutes>=0&&v.minutes<=1440))
           .map(({area,job,vehicle,when,minutes})=>({area,job,vehicle,when,minutes}))}}:{}),
       profile:normalizeProfile(x.profile),
+      ...(Object.hasOwn(x,'readiness')?{readiness:normalizeReadiness(x.readiness)}:{}),
       ledger:list(x.ledger,entry,'transaction'),
       ...(Object.hasOwn(x,'recaps')?{recaps:cleanRecaps(x.recaps)}:{}),
       offers:list(x.offers,offer,'offer'),
@@ -225,5 +238,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS)});
 });
