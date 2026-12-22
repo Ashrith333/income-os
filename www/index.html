@@ -248,17 +248,25 @@ function sourceEligibility(o){
   if(category&&o.category!==category)return o.category?'Outside selected role':'Add a work type for this role';
   return null;
 }
+function waitEntrySafe(){return !state.activeCommitment&&!state.commitmentInvalid&&!['busy','driving'].includes(shiftState().mode)}
 function waitPanel(){
-  const checked=state.waitHistory?.enabled===true;
-  return '<details class="card" id="waitSettings"><summary>My destination waits</summary>'+
-    '<p>Use your own completed waits to estimate time after the drop. Stored only here. Turning this off erases the observations.</p>'+
+  const checked=state.waitHistory?.enabled===true,safe=waitEntrySafe();
+  const pending=checked&&IncomeCore.pendingDropWait(state.waitHistory.pending);
+  const current=pending&&pending.when<=Date.now()&&pending.when>=Date.now()-60*86400000;
+  const dropForm=current&&safe?'<form id="dropWaitForm" class="note"><strong>Record wait after your last completed ride</strong><p>'+esc(pending.area)+' · '+esc(pending.vehicle)+' · '+esc(shiftJobLabels[IncomeCore.JOBS.indexOf(pending.job)])+'</p><p class="field-help">Started '+new Date(pending.when+19800000).toISOString().slice(0,16).replace('T',' ')+' IST. Enter actual minutes only after becoming available. Leave blank if unfinished. No automatic earnings or reservation.</p>'+
+    offerInput('dropWaitMinutes','Minutes until next suitable offer','number','','min="0" max="1440" step="1"')+
+    '<div class="button-row"><button class="secondary" type="submit">Save completed drop wait</button><button class="link-btn" type="button" id="forgetPendingWait">Discard draft</button></div></form>':'';
+  return '<details class="card" id="waitSettings"><summary>My destination waits'+(checked?' · '+state.waitHistory.rows.length+' saved':'')+'</summary>'+
+    '<p>Use your own completed waits to estimate time after the drop. Stored only here. Turning this off erases observations and any unrecorded drop draft.</p>'+
     '<label class="switch"><input type="checkbox" id="waitOptIn" '+(checked?'checked':'')+'> Use local wait history</label>'+
-    (checked?'<form id="waitForm"><p class="field-help">Record one gap from becoming available to the next suitable offer. Exclude breaks and time offline. Use area names only.</p><div class="formgrid">'+
+    (checked&&!safe?'<p class="note">Record waits only when parked and the active job has ended.</p>':'')+
+    dropForm+
+    (checked&&safe?'<form id="waitForm"><p class="field-help">Record one gap from becoming available to the next suitable offer. Exclude breaks and time offline. Use area names only.</p><div class="formgrid">'+
      offerInput('waitArea','Drop area','text','','required maxlength="48"')+
      '<div class="field"><label for="waitJob">Work type</label><select id="waitJob" name="waitJob">'+htmlOptions(IncomeCore.JOBS.slice(1),shiftJobLabels.slice(1),shiftState().job)+'</select></div>'+
      offerInput('waitDate','Available from (IST)','datetime-local','','required')+
      offerInput('waitMinutes','Minutes until next offer (blank if unfinished)','number','','min="0" max="1440"')+
-     '</div><p class="field-help">Vehicle: '+esc(shiftState().asset)+' · '+state.waitHistory.rows.length+' saved. Enter the same area, start and work type to correct.</p>'+
+     '</div><p class="field-help">Vehicle: '+esc(shiftState().asset)+' · '+state.waitHistory.rows.length+' saved. Enter the same start time to correct an observation.</p>'+
      '<button class="secondary" id="saveWait">Save wait</button></form>':'')+'</details>';
 }
 function checkedOffers(){
@@ -766,7 +774,7 @@ function earn(){
     input('emptyKm','Empty distance (km)','number',recap?.emptyKm,'min="0" max="10000" step="0.01"')+
     input('actualWait','Actual waiting (min)','number',recap?.waitMin,'min="0" max="1440" step="1"')+
     '</div><p class="field-help">Use the shift start date for all earnings and costs from that shift, even across midnight. Enter one elapsed work window including waiting; never add online time from separate apps. Blank means unknown.</p><div class="button-row"><button class="action" type="submit">Save recap</button>'+
-    (recap?'<button class="secondary" type="button" id="removeRecap">Remove recap</button>':'')+'</div></form></div>'+
+    (recap?'<button class="secondary" type="button" id="removeRecap">Remove recap</button>':'')+'</div></form></div>'+waitPanel()+
     '<div class="section-head"><h2>'+(edit?'Correct transaction':'Add a transaction')+'</h2></div><div class="card"><p class="field-help">Record each actual work expense once, including any daily subscription. Offer estimates do not enter this ledger.</p><form id="ledgerForm"><div class="formgrid">'+
     select('kind','Type',['Income','Expense'],edit?.kind??'Income')+
     input('amount','Amount (₹)','number',edit?.amount,'min="0.01" max="1000000" step="0.01" required')+
@@ -994,7 +1002,7 @@ if(d.recordActive){
   if(state.activeCommitment||state.commitmentInvalid||shiftState().mode!=='available')return;
   const row=checkedOffers().ranked.find(x=>x.id===d.recordActive&&!x.o.demo&&IncomeCore.offerPool(x.o,Date.now())==='timed');
   if(!row||!confirm('Have you already accepted this job in the original app and are safely parked? Income OS will only record a local lock.'))return;
-  const now=Date.now(),c=IncomeCore.commitment({offerId:row.id,platform:row.o.platform,destination:row.o.destination,startedAt:now,expectedEnd:now+row.tripMin*60000});
+  const now=Date.now(),c=IncomeCore.commitment({offerId:row.id,platform:row.o.platform,destination:row.o.destination,startedAt:now,expectedEnd:now+row.tripMin*60000,vehicle:shiftState().asset,job:row.o.category});
   if(!c)return;state.activeCommitment=c;state.shift={...shiftState(),mode:'busy'};forgetPlan();save();await stopNativeAgentForShift();render();return;
 }
 if(d.editEntry){if(state.ledger.some(x=>x.parent===d.editEntry)){toast('Remove linked payout receipts before correcting the earning.');return}editEntryId=d.editEntry;render();document.getElementById('amount')?.focus();return}
@@ -1004,6 +1012,7 @@ if(d.pair){forgetPlan();planFor=d.pair;render();document.getElementById('pairPro
 if(b.id==='forgetPlan'||d.cancelPlan){forgetPlan();render();return}
 if(d.editOffer){const row=state.offers.find(o=>o.id===d.editOffer&&!o.demo);if(row){editingOffer=row.id;draftOffer={...row};render();document.getElementById('platform').focus();}return}
 if(b.id==='cancelOfferEdit'){draftOffer=null;editingOffer=null;render();return}
+if(b.id==='forgetPendingWait'&&state.waitHistory?.enabled){delete state.waitHistory.pending;save();document.getElementById('waitSettings').outerHTML=waitPanel();document.getElementById('waitSettings').open=true;return;}
 if(b.id==='toggleWait'){state.tripOnly=!state.tripOnly;save();updateOfferResults();return}
 if(b.id==='refreshOffers'){updateOfferResults();return}
 if(b.id==='stepReplay'){replayStep=(replayStep+1)%5;render();document.getElementById('stepReplay').focus();return}
@@ -1060,20 +1069,24 @@ document.addEventListener('change',async e=>{if(e.target.id==='trainingCategory'
   }
 }});
 document.addEventListener('submit',e=>{
-  if(e.target.id!=='waitForm')return;
+  if(!['waitForm','dropWaitForm'].includes(e.target.id))return;
   e.preventDefault();
-  if(!state.waitHistory?.enabled||shiftState().mode!=='available')return;
-  const data=Object.fromEntries(new FormData(e.target));
-  const area=data.waitArea.trim(),vehicle=shiftState().asset,job=data.waitJob;
-  const when=IncomeCore.istMs(data.waitDate),minutes=data.waitMinutes===''?null:Number(data.waitMinutes);
-  if(!area||!when||when+(minutes??0)*60000>Date.now()||when<Date.now()-60*86400000){
-    toast('Use a past observation from the last 60 days.');return;
+  if(!state.waitHistory?.enabled||!waitEntrySafe())return;
+  const data=Object.fromEntries(new FormData(e.target)),fromDrop=e.target.id==='dropWaitForm';
+  const pending=fromDrop?IncomeCore.pendingDropWait(state.waitHistory.pending):null;
+  const area=fromDrop?pending?.area:data.waitArea.trim(),vehicle=fromDrop?pending?.vehicle:shiftState().asset,job=fromDrop?pending?.job:data.waitJob;
+  const when=fromDrop?pending?.when:IncomeCore.istMs(data.waitDate),raw=fromDrop?data.dropWaitMinutes:data.waitMinutes,minutes=raw===''?null:Number(raw);
+  if(!area||!when||!IncomeCore.ASSETS.includes(vehicle)||!IncomeCore.JOBS.slice(1).includes(job)||
+     (minutes!==null&&(!Number.isInteger(minutes)||minutes<0||minutes>1440))||when+(minutes??0)*60000>Date.now()||when<Date.now()-60*86400000){
+    toast('Use a known vehicle, work type and past observation from the last 60 days.');return;
   }
   const rows=state.waitHistory.rows.filter(x=>x.when>=Date.now()-60*86400000);
   const seen=rows.findIndex(x=>x.when===when);
   const item={area,job,vehicle,when,minutes};
   if(seen===-1)rows.push(item);else rows[seen]=item;
-  state.waitHistory.rows=rows;save();
+  state.waitHistory.rows=rows;
+  if(fromDrop)delete state.waitHistory.pending;
+  save();
   document.getElementById('waitSettings').outerHTML=waitPanel();document.getElementById('waitSettings').open=true;
   updateOfferResults();toast('Wait recorded on this device.');
 });
@@ -1086,6 +1099,7 @@ if(form.id==='finishCommitmentForm'||form.id==='recoverCommitmentForm'){
   const drop=IncomeCore.lastDrop({area:recovered?d.recoverArea:d.actualDropArea,at:Date.now(),status});
   if(!drop){toast('Enter the actual area and confirm the job has ended.');return;}
   if(c)state.offers=state.offers.filter(o=>o.id!==c.offerId);
+  if(state.waitHistory?.enabled){delete state.waitHistory.pending;const pending=IncomeCore.waitFromDrop(c,drop);if(pending)state.waitHistory.pending=pending;}
   state.lastDrop=drop;delete state.activeCommitment;delete state.commitmentInvalid;state.shift={...shiftState(),mode:'available',area:drop.area};
   forgetPlan();save();render();toast('Local lock cleared. Review fresh offers from here.');return;
 }

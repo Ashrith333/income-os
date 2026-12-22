@@ -290,11 +290,29 @@
     const r=object(raw)?raw:{},offerId=required(r.offerId,128),platform=required(r.platform,60);
     const startedAt=number(r.startedAt,1,8e15,true),expectedEnd=number(r.expectedEnd,1,8e15,true);
     if(!offerId||!platform||startedAt===null||expectedEnd===null||expectedEnd<=startedAt)return null;
-    return {offerId,platform,startedAt,expectedEnd,destination:str(r.destination,80)??''};
+    const context=ASSETS.includes(r.vehicle)&&r.vehicle!=='None'&&JOBS.slice(1).includes(r.job)?{vehicle:r.vehicle,job:r.job}:{};
+    return {offerId,platform,startedAt,expectedEnd,destination:str(r.destination,80)??'',...context};
   }
   function lastDrop(raw){
     const r=object(raw)?raw:{},at=number(r.at,1,8e15,true),area=required(r.area,80);
     return at&&area&&['completed','cancelled','recovered'].includes(r.status)?{at,area,status:r.status}:null;
+  }
+  function pendingDropWait(raw){
+    const r=object(raw)?raw:{},area=required(r.area,48),when=number(r.when,1,8e15,true);
+    return area&&when!==null&&ASSETS.includes(r.vehicle)&&r.vehicle!=='None'&&JOBS.slice(1).includes(r.job)
+      ?{area,vehicle:r.vehicle,job:r.job,when}:null;
+  }
+  function waitFromDrop(active,drop){
+    if(!active||drop?.status!=='completed')return null;
+    return pendingDropWait({area:drop.area,vehicle:active.vehicle,job:active.job,when:drop.at});
+  }
+  function normalizeWaitHistory(raw){
+    if(raw?.enabled!==true||raw.version!==1||!Array.isArray(raw.rows))return null;
+    const rows=raw.rows.filter(v=>object(v)&&required(v.area,48)&&ASSETS.includes(v.vehicle)&&JOBS.slice(1).includes(v.job)&&
+      Number.isSafeInteger(v.when)&&v.when>0&&v.when<8e15&&(v.minutes===null||Number.isInteger(v.minutes)&&v.minutes>=0&&v.minutes<=1440))
+      .map(({area,job,vehicle,when,minutes})=>({area,job,vehicle,when,minutes}));
+    const pending=pendingDropWait(raw.pending);
+    return {enabled:true,version:1,rows,...(pending?{pending}:{})};
   }
   function afterDropFresh(o,proof){
     return !proof||o.demo===true||(Number.isSafeInteger(o.recordedAt)&&o.recordedAt>proof.at);
@@ -311,11 +329,7 @@
       ...((Object.hasOwn(x,'activeCommitment')&&!active)||x.commitmentInvalid===true?{commitmentInvalid:true}:{}),
       ...(drop?{lastDrop:drop}:{}),
       ...(typeof x.tripOnly==='boolean'?{tripOnly:x.tripOnly}:{}),
-      ...(x.waitHistory?.enabled===true&&x.waitHistory.version===1&&Array.isArray(x.waitHistory.rows)
-        ?{waitHistory:{enabled:true,version:1,rows:x.waitHistory.rows.filter(v=>object(v)&&required(v.area,48)&&
-          ASSETS.includes(v.vehicle)&&JOBS.slice(1).includes(v.job)&&Number.isSafeInteger(v.when)&&
-          v.when>0&&v.when<8e15&&(v.minutes===null||Number.isInteger(v.minutes)&&v.minutes>=0&&v.minutes<=1440))
-          .map(({area,job,vehicle,when,minutes})=>({area,job,vehicle,when,minutes}))}}:{}),
+      ...(normalizeWaitHistory(x.waitHistory)?{waitHistory:normalizeWaitHistory(x.waitHistory)}:{}),
       profile:normalizeProfile(x.profile),
       ...(Object.hasOwn(x,'readiness')?{readiness:normalizeReadiness(x.readiness)}:{}),
       ...(Object.hasOwn(x,'workProfile')?{workProfile:normalizeWorkProfile(x.workProfile)}:{}),
@@ -337,5 +351,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,unionOnlineMinutes,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,unionOnlineMinutes,cleanRecaps,commitment,lastDrop,pendingDropWait,waitFromDrop,normalizeWaitHistory,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });
