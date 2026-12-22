@@ -38,8 +38,15 @@ public final class Probe extends Instrumentation {
     private boolean enabled() throws Exception {return (Boolean)enabled.invoke(null,prefs);}
     private void stop() throws Exception {stop.invoke(null,target);}
     private int count(){return prefs.getInt("count",0);}
-    private void arm() {prefs.edit().putLong("pending_at",System.currentTimeMillis())
-        .putBoolean("pending_background",false).commit();}
+    private void arm() {arm(false);}
+    private void arm(boolean background) {prefs.edit().putLong("pending_at",System.currentTimeMillis())
+        .putBoolean("pending_background",background).commit();}
+    private Notification ownResult() {
+        for(android.service.notification.StatusBarNotification entry:manager.getActiveNotifications()){
+            if("incomeos_fictional_result".equals(entry.getTag())&&entry.getId()==9125)return entry.getNotification();
+        }
+        return null;
+    }
     private void ownPost() {
         manager.createNotificationChannel(new NotificationChannel(CHANNEL,"Synthetic probe",NotificationManager.IMPORTANCE_LOW));
         manager.notify(TAG,ID,new Notification.Builder(target,CHANNEL)
@@ -157,7 +164,8 @@ public final class Probe extends Instrumentation {
             authorized=true;
             boolean noise="noise".equals(args.getString("stage"));
             boolean revoke="revoke".equals(args.getString("stage"));
-            boolean expectGrant=noise||revoke||"granted".equals(args.getString("stage"));
+            boolean backgroundOutput="background-output".equals(stage);
+            boolean expectGrant=noise||revoke||backgroundOutput||"granted".equals(args.getString("stage"));
             require(expectGrant||"denied".equals(args.getString("stage")),"invalid stage");
             require(granted()==expectGrant,"OS permission setup mismatch");
             stop();require(count()==0&&!enabled(),"clear initial state");
@@ -180,12 +188,21 @@ public final class Probe extends Instrumentation {
                 // Retry only if the initial listener connection was slow; do not
                 // reset a successful count or re-arm after receiving one.
                 for(int attempt=0;attempt<3&&count()==0;attempt++){
-                    arm();ownPost();
+                    arm(backgroundOutput);ownPost();
                     try{waitCount(1,24000);}catch(AssertionError e){if(attempt==2)throw e;}
                 }
                 require(count()==1,"single notification count");
                 require(prefs.getLong("fixture_rate",0)==30000L && "C02".equals(prefs.getString("fixture_case","")),"fictional scoring mismatch");
                 ok("actual Android dispatch reached installed listener; C02 rate 30000 paise/hour");
+                if(backgroundOutput){
+                    long deadline=SystemClock.elapsedRealtime()+30000L;
+                    while((!prefs.getBoolean("fixture_result_posted",false)||ownResult()==null)&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(250L);
+                    Notification visible=ownResult();
+                    require(prefs.getBoolean("fixture_result_posted",false)&&visible!=null,"fictional native result not posted");
+                    require(visible.visibility==Notification.VISIBILITY_SECRET&&visible.contentIntent==null&&(visible.actions==null||visible.actions.length==0),"unsafe result presentation");
+                    require(visible.getTimeoutAfter()==60000L,"result expiry mismatch");
+                    ok("installed production listener posted a distinct, secret, expiring fictional output; direct fixture arm only, not WebView proof");
+                }
                 if(revoke){
                     Bundle marker=new Bundle();marker.putString("stream","\nREVOKE_READY\n");sendStatus(1,marker);
                     long end=SystemClock.elapsedRealtime()+90000L;
@@ -199,6 +216,12 @@ public final class Probe extends Instrumentation {
                 ownPost();SystemClock.sleep(4000);require(count()==1,"duplicate event counted");
                 ok("unarmed repeat ignored");
                 stop();require(!enabled()&&count()==0&&granted(),"disable did not clear while OS grant remains");
+                if(backgroundOutput){
+                    long deadline=SystemClock.elapsedRealtime()+10000L;
+                    while(ownResult()!=null&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(250L);
+                    require(ownResult()==null,"result not removed on disable");
+                    ok("distinct output removed by production stop");
+                }
                 ownPost();SystemClock.sleep(4000);require(count()==0,"disabled event counted");
                 ok("production stop clears count and leaves OS grant; subsequent own event ignored");
             }

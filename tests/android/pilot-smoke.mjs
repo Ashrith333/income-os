@@ -185,12 +185,21 @@ async function backgroundFixture(){
   await until(()=>{
     // Debug-only, disposable own-app preferences: verify receipt while WebView is not foregrounded.
     const x=shell('run-as '+app+' cat shared_prefs/income_agent_pilot.xml');
-    return /name="fixture_background" value="true"/.test(x)&&/name="fixture_rate" value="30000"/.test(x)&&x.includes('>C02<');
+    return /name="fixture_background" value="true"/.test(x)&&/name="fixture_rate" value="30000"/.test(x)&&x.includes('>C02<')&&/name="fixture_result_posted" value="true"/.test(x);
   },'background fixture decision');
+  await until(()=>shell('cmd notification list').includes('incomeos_fictional_result'),'distinct fictional output notification while launcher focused');
+  // Only the own synthetic output in the isolated emulator, never a worker's shade.
+  shell('cmd statusbar expand-notifications');
+  await until(()=>{
+    const xml=shell('uiautomator dump /data/local/tmp/income-shade.xml >/dev/null && cat /data/local/tmp/income-shade.xml');
+    return xml.includes('Income OS · fictional test')&&xml.includes('₹300/hour')&&xml.includes('not live');
+  },'actual fictional result visible in notification shade');
+  shell('cmd statusbar collapse');
   open();await attach();
-  assert.deepEqual((await status()).fixture,{version:1,caseId:'C02',ratePaisePerHour:30000,backgroundPost:true});
+  assert.deepEqual((await status()).fixture,{version:1,caseId:'C02',ratePaisePerHour:30000,backgroundPost:true,resultPosted:true});
   await evaluate('window.Capacitor.Plugins.IncomeAgent.setEnabled({enabled:false})');
   assert.equal((await status()).fixture,undefined);
+  await until(()=>!shell('cmd notification list').includes('incomeos_fictional_result'),'fictional output removed on disable');
   console.log('PASS background self-notification produces isolated fictional decision and disable clears it');
 }
 const stage=process.argv[2]||'all';

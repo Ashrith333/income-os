@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Latest signed debug APK c6bf497c8541bddbb3edc829048b1d9146e0452b6b4794af45fd62ab7e7aef88 exact installed disposable API33; mic permission ungranted. Prior actual native listener, compact 4x2 widget, one-use text Intent and OS revocation component proofs. API33/API36 full normal WebView native renderer SIGTRAP, independent minimal offline control reproduced, native recovery screen works; no full UI/device acceptance. No Mac, hosted or real provider capture. Independent earlier device check also reproduced black frame/system instability; no additional app-level pass.",
-      "updated": "2026-12-22T10:16:13.285Z"
+      "note": "Latest signed debug APK c6bf497c8541bddbb3edc829048b1d9146e0452b6b4794af45fd62ab7e7aef88 exact installed disposable API33; mic permission ungranted. Prior actual native listener, compact 4x2 widget, one-use text Intent and OS revocation component proofs. API33/API36 full normal WebView native renderer SIGTRAP, independent minimal offline control reproduced, native recovery screen works; no full UI/device acceptance. No Mac, hosted or real provider capture. Independent earlier device check also reproduced black frame/system instability; no additional app-level pass. Fresh API33 isolated read-only alternate GLES ANGLE/SwiftShader with Vulkan disabled (TCG, no KVM) did not complete boot: stable system_server reported BOOTING, sys.boot_completed empty through bounded readiness timeout. No APK installed or launch tested at that stage. Initialized alternate AVD retry underway. No Mac.",
+      "updated": "2026-12-22T10:53:19.486Z"
     },
     "R17": {
       "status": "done",
@@ -63,8 +63,8 @@
     },
     "R11": {
       "status": "running",
-      "note": "Actual API33 production widget bound and published fictional estimate, source/time/deadline/clear-on-tap visible, compact 4x2 picker and actual screenshot, expired input rejected/clear. Native installed production listener accepted C02 via test-only OS dispatch, deny/revoke/off-list/stop passes. Browser mock shift/permissions/restart/widget UI and pure golden cases pass. Normal WebView unavailable on both emulators; actual UI-driven background fixture not yet proven. Keep R11 running, no external live adapters enabled. India design and 4-language preview tested separately in agent/INDIA-DESIGN.md. Proposed 500 ms median and 1 s p95 unmeasured. Independent bdd6ef2 install matched but launch black. c3fcf88 compiled only, 68 suites and PGlite passed. Resume integrated device test. Additional actual responsive app layout acceptance 320/360/390/430/1024 px, equal-width aligned numeric controls, full date-time fields, compact shift controls, six tappable navigation items, collapsed day planner and original fictional markers. 78 CJS plus PGlite and local Auth/API/browser passed. New ANGLE software AVD probe still booting; full native not claimed.",
-      "updated": "2026-12-22T10:47:55.439Z"
+      "note": "Actual older API33 component tests: 4x2 widget bound/published fictional estimate, deadline/expiry/clear; installed listener C02, deny/revoke/off-list/stop; browser and native golden logic. New explicit synthetic background callback posts distinct low-priority SECRET result C02 ₹300/hour, 30 min, not live; API26+, consent/grant/alerts/channel, interactive unlocked screen; 60s expiry; stop/disconnect clears, never consumed as input. Static guard + 79 CJS + PGlite pass; actual latest notification shade visibility and disable plus direct component probe ready but not run. No true source or native integrated launch. Previous API33/API36 WebView SIGTRAP including independent control; fresh alternate AVD boot failed. Initialized alternate retry underway. 500ms median / 1s p95 unmeasured. Actual responsive India UI 320/360/390/430/1024 passed. No auto acceptance, overlay, or live capture.",
+      "updated": "2026-12-22T10:53:25.530Z"
     },
     "R27": {
       "status": "done",

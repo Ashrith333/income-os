@@ -26,12 +26,17 @@ public class PilotNotificationListener extends NotificationListenerService {
             long posted=prefs.getLong("pending_at",0);
             if(posted<=0||sbn.getPostTime()<posted||sbn.getPostTime()>posted+30000)return;
             SyntheticRideDecision.Result result=SyntheticRideDecision.fixture();
+            boolean background=prefs.getBoolean("pending_background",false);
             prefs.edit().remove("pending_at").remove("pending_background")
                 .putInt("count", prefs.getInt("count", 0) + 1)
                 .putInt("fixture_version",SyntheticRideDecision.VERSION)
                 .putString("fixture_case",result.caseId)
                 .putLong("fixture_rate",Math.round(result.ratePaisePerHour))
-                .putBoolean("fixture_background",prefs.getBoolean("pending_background",false)).apply();
+                .putBoolean("fixture_background",background)
+                .putBoolean("fixture_result_posted",false).apply();
+            // A distinct output notification cannot be consumed as a new input.
+            if(background&&IncomeAgentPlugin.postFictionalResult(this,result))
+                prefs.edit().putBoolean("fixture_result_posted",true).apply();
         }
     }
 }

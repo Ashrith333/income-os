@@ -1,6 +1,7 @@
 package com.incomeos.pilot;
 import android.Manifest;
 import android.app.Notification;
+import android.app.KeyguardManager;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ComponentName;
@@ -11,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -26,6 +28,10 @@ public class IncomeAgentPlugin extends Plugin {
     static final String CHANNEL = "incomeos_pilot_test";
     static final String TAG = "incomeos_synthetic_test";
     static final int TEST_ID = 9124;
+    static final String RESULT_CHANNEL = "incomeos_fictional_result";
+    static final String RESULT_TAG = "incomeos_fictional_result";
+    static final int RESULT_ID = 9125;
+    static final long RESULT_TTL_MS = 60000;
 
     static final int CONSENT_VERSION = 2;
 
@@ -58,7 +64,33 @@ public class IncomeAgentPlugin extends Plugin {
         synchronized (STATE_LOCK) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
             NotificationManager manager = context.getSystemService(NotificationManager.class);
-            if (manager != null) manager.cancel(TAG, TEST_ID);
+            if (manager != null) { manager.cancel(TAG, TEST_ID); manager.cancel(RESULT_TAG, RESULT_ID); }
+        }
+    }
+    /** Output only for the explicitly armed fictional background test. No action
+     * or real ride, private fields, overlay, service or platform handoff. */
+    static boolean postFictionalResult(Context context,SyntheticRideDecision.Result result) {
+        synchronized(STATE_LOCK) {
+            SharedPreferences p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE);
+            NotificationManager manager=context.getSystemService(NotificationManager.class);
+            KeyguardManager keyguard=context.getSystemService(KeyguardManager.class);
+            PowerManager power=context.getSystemService(PowerManager.class);
+            if(Build.VERSION.SDK_INT<26||!isEnabled(p)||!granted(context)||manager==null||!manager.areNotificationsEnabled()
+                ||keyguard==null||keyguard.isDeviceLocked()||power==null||!power.isInteractive()
+                ||(Build.VERSION.SDK_INT>=33&&context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED))return false;
+            if(Build.VERSION.SDK_INT>=26){
+                manager.createNotificationChannel(new NotificationChannel(RESULT_CHANNEL,"Income OS fictional decision test",NotificationManager.IMPORTANCE_LOW));
+                NotificationChannel channel=manager.getNotificationChannel(RESULT_CHANNEL);
+                if(channel==null||channel.getImportance()==NotificationManager.IMPORTANCE_NONE)return false;
+            }
+            Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(context,RESULT_CHANNEL):new Notification.Builder(context);
+            builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Income OS · fictional test")
+                .setContentText(result.caseId+" · ₹"+Math.round(result.ratePaisePerHour/100.0)+"/hour · "+result.cycleMinutes+" min · not live")
+                .setVisibility(Notification.VISIBILITY_SECRET).setAutoCancel(true);
+            if(Build.VERSION.SDK_INT>=26)builder.setTimeoutAfter(RESULT_TTL_MS);
+            try{manager.notify(RESULT_TAG,RESULT_ID,builder.build());return true;}
+            catch(RuntimeException e){return false;}
         }
     }
     // The Share sheet is an untrusted, explicit input path, not notification access.
@@ -117,6 +149,7 @@ public class IncomeAgentPlugin extends Plugin {
                 f.put("caseId",p.getString("fixture_case",""));
                 f.put("ratePaisePerHour",p.getLong("fixture_rate",0));
                 f.put("backgroundPost",p.getBoolean("fixture_background",false));
+                f.put("resultPosted",p.getBoolean("fixture_result_posted",false));
                 r.put("fixture",f);
             }
         }
@@ -133,7 +166,7 @@ public class IncomeAgentPlugin extends Plugin {
             SharedPreferences p = prefs();
             SharedPreferences.Editor edit = p.edit().putBoolean("enabled", enabled);
             if (!enabled || !isEnabled(p)) edit.remove("count").remove("pending_at").remove("pending_background")
-                .remove("fixture_version").remove("fixture_case").remove("fixture_rate").remove("fixture_background").remove("background_token");
+                .remove("fixture_version").remove("fixture_case").remove("fixture_rate").remove("fixture_background").remove("fixture_result_posted").remove("background_token");
             if (enabled) edit.putInt("consent_version", CONSENT_VERSION);
             else edit.remove("consent_version");
             edit.putBoolean("had_grant", granted(getContext()));
