@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),D=require('../www/eligibility-directory'),C=require('../www/core');
+const now=Date.parse('2026-12-22T12:00:00+05:30');
+const worker={skills:[{name:'AC servicing'}],preferred:['service'],toolsStatus:'none'};
+const rows=D.trainingRank(D.trainingRecords,worker,{},now).organic;
+assert.equal(rows[0].entry.id,'uc-ac-training');assert.ok(rows[0].gaps.some(x=>x.includes('No tools')));
+assert.equal(rows.every(x=>!x.eligible),true);
+assert.ok(rows.find(x=>x.entry.id==='nqr-electrician').gaps.some(x=>x.includes('hazardous')));
+assert.equal(D.trainingRank(D.trainingRecords,worker,{completed:['nqr-electrician']},now).organic.find(x=>x.entry.id==='nqr-electrician').completion,'self-declared');
+assert.ok(D.trainingRank(D.trainingRecords,worker,{category:'cleaning'},now).organic.length);
+assert.ok(D.trainingRank(D.trainingRecords,worker,{freeOnly:true},now).organic.every(x=>x.entry.free));
+const sponsor={...D.trainingRecords[0],id:'hypothetical',sponsored:true};
+assert.equal(D.trainingRank([...D.trainingRecords,sponsor],worker,{hideSponsored:true},now).sponsored.length,0);
+const grouped=D.trainingRank([...D.trainingRecords,sponsor],worker,{hideSponsored:false},now);
+assert.equal(grouped.sponsored.length,1);assert.equal(grouped.organic.some(r=>r.entry.id==='hypothetical'),false);
+assert.equal(D.trainingRank(D.trainingRecords,worker,{},Date.parse('2027-02-01')).organic.every(x=>x.stale),true);
+assert.deepEqual(C.normalizeTraining({completed:['uc-ac-training','uc-ac-training','<bad>'],hideSponsored:false}),{completed:['uc-ac-training'],hideSponsored:false});
+console.log('PASS training source scope, relevant technician route, tool gaps, hazardous-work permission never inferred, stale sources, self-reported completion, separate optional sponsorship');

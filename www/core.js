@@ -174,6 +174,10 @@
     return {quietFrom:validReminderClock(r.quietFrom)?r.quietFrom:'22:00',quietUntil:validReminderClock(r.quietUntil)?r.quietUntil:'08:00',rows:[...map.values()],
       reviewedDate:typeof r.reviewedDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.reviewedDate)?r.reviewedDate:'',reviewedKeys:Array.isArray(r.reviewedKeys)?[...new Set(r.reviewedKeys.filter(k=>typeof k==='string'&&k.length<=100))].slice(0,3):[]};
   }
+  function normalizeTraining(raw){
+    const r=object(raw)?raw:{},completed=Array.isArray(r.completed)?[...new Set(r.completed.filter(v=>typeof v==='string'&&/^[a-z0-9-]{1,48}$/.test(v)))].slice(0,100):[];
+    return {completed,hideSponsored:r.hideSponsored!==false};
+  }
   function normalizeDiscovery(raw){
     const r=object(raw)?raw:{},ids=x=>Array.isArray(x)?[...new Set(x.filter(v=>typeof v==='string'&&/^[a-z0-9-]{1,48}$/.test(v)))].slice(0,100):[];
     return {saved:ids(r.saved),registered:ids(r.registered),...(object(r.pathways)?{pathways:Object.fromEntries(Object.entries(r.pathways).filter(([k,v])=>/^[a-z0-9-]{1,48}$/.test(k)&&['check','missing','qualified','stale','outside','unavailable','unknown'].includes(v)).slice(0,100))}:{})};
@@ -297,6 +301,7 @@
       ...(Object.hasOwn(x,'workProfile')?{workProfile:normalizeWorkProfile(x.workProfile)}:{}),
       ...(Object.hasOwn(x,'directoryProfile')?{directoryProfile:normalizeDirectory(x.directoryProfile)}:{}),
       ...(Object.hasOwn(x,'reminders')?{reminders:normalizeReminders(x.reminders)}:{}),
+      ...(Object.hasOwn(x,'training')?{training:normalizeTraining(x.training)}:{}),
       ...(Object.hasOwn(x,'discovery')?{discovery:normalizeDiscovery(x.discovery)}:{}),
       ...(Object.hasOwn(x,'activationRecords')?{activationRecords:normalizeActivation(x.activationRecords)}:{}),
       ledger:list(x.ledger,entry,'transaction'),
@@ -312,5 +317,5 @@
   };
   const net = entries => entries.reduce((s,r)=>s+(r.kind==='Income'?paise(r):r.kind==='Expense'?-paise(r):0),0)/100;
   const score = r => (Number(r.gross)-Number(r.cost))*60/Math.max(1,Number(r.pickup)+Number(r.duration)+Number(r.wait));
-  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
+  return Object.freeze({clean,offer,offerPool,entry,ledgerSummary,actualRecap,cleanRecaps,commitment,lastDrop,afterDropFresh,normalizeWorkProfile,normalizeDirectory,normalizeReminders,normalizeTraining,normalizeDiscovery,normalizeActivation,normalizeReadiness,normalizeProfile,normalizeShift,normalizeCost,checkShift,istMs,routeCostPaise,rideValue,net,score,ASSETS:Object.freeze(ASSETS),JOBS:Object.freeze(JOBS),WORK_VEHICLES:Object.freeze(WORK_VEHICLES),WORK_LANGS:Object.freeze(WORK_LANGS),WORK_LEVELS:Object.freeze(WORK_LEVELS)});
 });

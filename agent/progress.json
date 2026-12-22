@@ -8,8 +8,8 @@
     },
     "R02": {
       "status": "running",
-      "note": "Latest signed APK SHA256 43cb1a6c7e26768e81d3568c9f8ed0033167864759e29136eff8af0f3cd84480 with 13 exact assets and widget declarations, assembleDebug passed. Isolated AOSP API33 reported sys.boot_completed=1; initial harness stopped at nonexistent phone service before install; corrected and retried. Native runtime gates remain open. Extra Gradle lint/unit-test invocation blocked by uncached dependency, prior pure Java/browser tests pass.",
-      "updated": "2026-12-22T07:10:50.132Z"
+      "note": "API33 AOSP disposable AVD fully booted, APK 43cb1a6c7e26768e81d3568c9f8ed0033167864759e29136eff8af0f3cd84480 installed successfully and device base.apk SHA exactly matches. Separate synthetic sender installed. Native decisions stage underway; no assertion yet. Build/signature/13 assets verified; R26/R42 web sources newer. Retest latest once native run ends. No Mac or external accounts.",
+      "updated": "2026-12-22T07:19:38.519Z"
     },
     "R17": {
       "status": "done",
@@ -100,6 +100,11 @@
       "status": "done",
       "note": "Real disposable GoTrue/PostgreSQL/PostgREST: independent reviewer, two employers and worker, server role membership, direct table denial, default-off flags, publication review, fee/scam/expired/invalid-link/duplicate quarantine, report/block and takedown audit, appeal/support review, recipient+listing consent and revoke, unrelated applicant denied. Actual local mobile browser employer submit/reviewer publish/worker explicit consent/revoke and account switch. 38 top-level suites plus PGlite. Only synthetic .invalid sources; no hosted or real applicant data.",
       "updated": "2026-12-22T07:15:55.959Z"
+    },
+    "R42": {
+      "status": "done",
+      "note": "40 top-level suites incl. 20 browser, plus PGlite and real disposable Auth/API/browser passed. Eight source-labelled training/qualification routes: UC AC training, NCVET/NQR Assistant Electrician 600h reference, NCS PMKVY, SIDH, NQR mobility/cleaning/logistics and NCS career. Duration/cost/eligibility/issuer/validity/placement/tool gaps and unknowns explicit. Declared skills, free search filter, self-report completion and undo, no hazardous-work authorization, sponsorship separate/hideable synthetic test and none connected. No actual course seat, placement, paid referral or enrolment.",
+      "updated": "2026-12-22T07:19:38.415Z"
     }
   }
 }

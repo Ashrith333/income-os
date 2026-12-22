@@ -207,5 +207,49 @@
     }
     return rows.sort((a,b)=>b.rankScore-a.rankScore||a.entry.id.localeCompare(b.entry.id));
   }
-  return Object.freeze({records:Object.freeze(records),eligibility,rank,workType,types:Object.freeze(TYPES),labels,allChecks:Object.freeze(allChecks)});
+  const trainingRecords=[
+    {id:'uc-ac-training',title:'AC service partner training',provider:'Urban Company',category:'trades',skills:['ac servicing','ac service training','ac repair','air conditioning repair','technician'],kind:'Provider training information',free:false,
+      duration:null,cost:null,prerequisites:'Confirm trade skill, provider onboarding and any local requirements.',tools:'Ask for the required tool list, PPE, supervised practical work and any kit charge.',issuer:'Urban Company partner training; individual credential and validity not established.',placement:'Provider onboarding pathway, not a training seat or job guarantee.',expires:null,hazard:true,
+      url:'https://www.urbancompany.com/blog/setting-up-service-partners-for-success-upskilling-at-urban-company'},
+    {id:'nqr-electrician',title:'Assistant Electrician qualification reference',provider:'National Qualification Register',category:'trades',skills:['electrician','electrical','technician'],kind:'Official qualification reference',free:false,
+      duration:'600 notional hours including 60 hours workplace training',cost:null,prerequisites:'One published entry route: class 10 with no experience. Other prior-qualification routes exist; verify with centre.',tools:'Supervised workplace training and role-specific protective equipment; obtain actual centre list.',issuer:'MSME Technology Centre (awarding/certifying body in register)',placement:'Qualification reference only, no training seat or employment promise.',expires:'2027-04-30',hazard:true,
+      url:'https://www.nqr.gov.in/qualifications/10741'},
+    {id:'pmkvy-training',title:'PMKVY 4.0 approved training search',provider:'National Career Service / Skill India',category:'general',skills:[],kind:'Government scheme information',free:true,
+      duration:'Short-term training usually 300–600 hours; actual course varies.',cost:'Government-funded approved training and assessment; confirm current batch and any associated costs.',prerequisites:'Adult pilot only. Indian nationality, age and education for specific track, identity verification in official portal; no ID collected here.',tools:'Depends on job role and training centre.',issuer:'Recognized skill certificate after assessment; specific awarding body and credential expiry depend on course.',placement:'Placement and apprenticeship assistance, no guaranteed job, stipend or seat.',expires:null,hazard:false,
+      url:'https://ncs.gov.in/pmKaushalYojna'},
+    {id:'sidh-free',title:'Skill India free online course search',provider:'Skill India Digital Hub',category:'general',skills:[],kind:'Training search directory',free:true,
+      duration:null,cost:'Free-course directory only; exam, certificate or other charges must be checked for selected course.',prerequisites:'Course-specific eligibility and access, confirm before registration.',tools:'Internet device may be needed; actual course requirements unknown.',issuer:'Course-specific awarding body; check before enrolling.',placement:'Online learning search, not employment.',expires:null,hazard:false,
+      url:'https://www.skillindiadigital.gov.in/free-online-courses'},
+    {id:'nqr-mobility',title:'Automotive and mobility qualification search',provider:'National Qualification Register',category:'mobility',skills:['driver','driving','mechanic','vehicle'],kind:'Official standards search',free:false,
+      duration:null,cost:null,prerequisites:'Check the current automotive qualification, centre and transport licence/permit separately.',tools:'Match the vehicle type, PPE and practical supervision to actual role; not established.',issuer:'Varies by qualification in register.',placement:'Reference search; no approved local class or job verified.',expires:null,hazard:true,url:'https://www.nqr.gov.in/'},
+    {id:'nqr-cleaning',title:'Housekeeping and cleaning qualification search',provider:'National Qualification Register',category:'cleaning',skills:['cleaning','cleaner','housekeeping','janitor'],kind:'Official standards search',free:false,
+      duration:null,cost:null,prerequisites:'Confirm current domestic work or hospitality role standard and training-centre requirements.',tools:'Ask for safe cleaning equipment, protective supplies and employer training requirements.',issuer:'Varies by qualification in register.',placement:'Reference search only; no current vacancy or training seat.',expires:null,hazard:false,url:'https://www.nqr.gov.in/'},
+    {id:'nqr-logistics',title:'Courier, delivery and warehouse qualification search',provider:'National Qualification Register',category:'logistics',skills:['delivery','courier','warehouse','cargo','logistics'],kind:'Official standards search',free:false,
+      duration:null,cost:null,prerequisites:'Check specific role, vehicle/use permissions and supervised equipment training separately.',tools:'Depends on courier/warehouse role. Forklift or other equipment requires separate authorization and training.',issuer:'Varies by qualification in register.',placement:'Reference search only; no local batch, vacancy or placement guarantee.',expires:null,hazard:true,url:'https://www.nqr.gov.in/'},
+    {id:'ncs-career',title:'Career skills and local training-centre search',provider:'National Career Service',category:'staffing',skills:['retail','security','staffing','customer service','office'],kind:'Official career and training portal',free:true,
+      duration:null,cost:'NCS search and job services free; training-provider and course charges must be checked.',prerequisites:'Check specific course and role requirements, not inferred from profile.',tools:'Role and course specific, unknown.',issuer:'Training issuer varies; no individual credential verified.',placement:'Exploration and job search; employment not guaranteed.',expires:null,hazard:false,url:'https://ncs.gov.in/'}
+  ].map(r=>Object.freeze({...r,checked:CHECKED,reviewBy:EXPIRES,sponsored:false}));
+  function trainingRank(entries,worker={},filter={},now=Date.now()){
+    const skills=(Array.isArray(worker.skills)?worker.skills:[]).map(s=>String(s?.name??'').trim().toLowerCase());
+    const prefs=Array.isArray(worker.preferred)?worker.preferred:[];
+    const categories={passenger:'mobility',delivery:'logistics',cargo:'logistics',service:'trades'};
+    const organic=[],sponsored=[];
+    for(const e of entries){
+      if(!e||!e.url?.startsWith('https://')||!e.checked||!e.reviewBy||filter.category&&filter.category!=='all'&&filter.category!==e.category||filter.freeOnly&&!e.free)continue;
+      const stale=!Number.isFinite(now)||now<dateMs(e.checked)||now>=dateMs(e.reviewBy)||(e.expires&&now>=dateMs(e.expires));
+      const matched=e.skills.some(s=>skills.includes(s)),pref=prefs.some(p=>categories[p]===e.category);
+      const reasons=[],gaps=['Confirm current course/batch, actual costs and eligibility'];
+      if(matched)reasons.push('Related to a declared skill (not certified)');
+      if(pref)reasons.push('Related to preferred work type');
+      if(e.free)reasons.push('Free scheme or search route; confirm actual costs');
+      if(worker.toolsStatus==='none')gaps.push('No tools declared; confirm equipment supplied or available before paying');
+      if(e.hazard)gaps.push('Training never establishes permission for hazardous work, commercial driving or equipment operation');
+      if(stale)gaps.push('Source review due; do not rely on this listing');
+      const row={entry:e,reasons,gaps,stale,eligible:false,completion:filter.completed?.includes(e.id)?'self-declared':'not-recorded',score:(stale?-1000:0)+(matched?30:0)+(pref?10:0)+(e.free?2:0)};
+      if(e.sponsored){if(!filter.hideSponsored)sponsored.push(row);}else organic.push(row);
+    }
+    organic.sort((a,b)=>b.score-a.score||a.entry.id.localeCompare(b.entry.id));
+    return {organic,sponsored};
+  }
+  return Object.freeze({records:Object.freeze(records),eligibility,rank,workType,trainingRecords:Object.freeze(trainingRecords),trainingRank,types:Object.freeze(TYPES),labels,allChecks:Object.freeze(allChecks)});
 });

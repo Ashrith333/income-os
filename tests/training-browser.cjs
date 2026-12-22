@@ -1,0 +1,20 @@
+'use strict';
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']});
+try{
+ const p=await b.newPage({viewport:{width:360,height:800}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.clock.install({time:Date.parse('2026-12-22T12:00:00+05:30')});await p.goto(process.env.TEST_URL);
+ await p.click('#mobileNav [data-nav=profile]');await p.click('[data-nav=workProfile]');await p.click('#addSkill');await p.fill('#skillName0','AC servicing');await p.selectOption('#toolsStatus','none');await p.click('#workProfileForm .action');
+ const open=async()=>{await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=training]');};
+ await open();assert.equal(await p.locator('[data-training-id]').first().getAttribute('data-training-id'),'uc-ac-training');
+ assert.match(await p.locator('[data-training-id=uc-ac-training]').innerText(),/No tools declared/);
+ assert.match(await p.locator('[data-training-id=nqr-electrician]').innerText(),/Training never establishes permission/);
+ await p.click('[data-training-complete=nqr-electrician]');assert.match(await p.locator('[data-training-id=nqr-electrician]').innerText(),/Completed \(self-reported\)/);
+ await p.selectOption('#trainingCategory','cleaning');assert.equal(await p.locator('[data-training-id]').count(),1);
+ await p.selectOption('#trainingCategory','all');await p.check('#trainingFree');assert.equal(await p.locator('[data-training-id]').count(),3);
+ await p.uncheck('#hideSponsored');assert.match(await p.locator('#content').innerText(),/No sponsored referrals/);
+ await p.reload();await open();assert.match(await p.locator('[data-training-id=nqr-electrician]').innerText(),/Completed \(self-reported\)/);await p.click('[data-training-complete=nqr-electrician]');assert.match(await p.locator('[data-training-id=nqr-electrician]').innerText(),/Record completion/);
+ await p.clock.setSystemTime(Date.parse('2027-02-01T12:00:00+05:30'));await open();assert.match(await p.locator('[data-training-id]').first().innerText(),/Review due/);
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);
+ console.log('PASS mobile training relevance, missing tools, self-reported completion persists/undo, free filter, sponsorship separation and source expiry');
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

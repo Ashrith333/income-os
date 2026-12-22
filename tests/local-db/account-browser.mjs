@@ -76,10 +76,14 @@ export async function runAccountBrowser({auth,rest,a,b,request,smtp,moderation})
     await p.click('#mobileNav [data-nav=compare]');
     for(const [k,v] of Object.entries({platform:'Account A synthetic estimate',gross:'120',cost:'10',pickup:'5',duration:'20',wait:'0'}))await p.fill('#'+k,v);
     await p.click('#offerForm [type=submit]');assert.match(await p.innerText('#content'),/Account A synthetic estimate/);
+    await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=training]');await p.click('[data-training-complete=nqr-electrician]');
+    assert.match(await p.locator('[data-training-id=nqr-electrician]').innerText(),/Completed \(self-reported\)/);
     await p.click('#mobileNav [data-nav=profile]');await p.click('[data-nav=account]');await p.click('#devSignOut');await p.locator('#devEmail').waitFor();
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),guestKey),guest);
     await login(b);await p.click('#mobileNav [data-nav=earn]');assert.match(await p.innerText('#content'),/No records imported yet/);assert.equal((await remoteRows(b)).length,0);
     await p.click('#mobileNav [data-nav=compare]');assert.doesNotMatch(await p.innerText('#content'),/Account A synthetic estimate/);
+    await p.click('#mobileNav [data-nav=discover]');await p.click('[data-nav=training]');
+    assert.match(await p.locator('[data-training-id=nqr-electrician]').innerText(),/Record completion/);
     assert.equal(await p.evaluate(k=>localStorage.getItem(k),guestKey),guest);
     await p.clock.fastForward(3605000);
     await p.locator('#devEmail').waitFor({timeout:15000});
